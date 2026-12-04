@@ -1,0 +1,50 @@
+---
+title: "Write a Typed groupBy"
+order: 10
+language: typescript
+difficulty: Easy
+excerpt: "Group a list by any key, using generics so the item type is kept."
+tags: ["typescript", "generics", "data"]
+functionName: groupBy
+starterCode: |
+  function groupBy<T>(items: T[], getKey: (item: T) => string): Record<string, T[]> {
+    // Return the items grouped by key
+  }
+tests:
+  - name: "Groups numbers by parity"
+    run: |
+      return groupBy([1, 2, 3, 4], (n) => n % 2 ? 'odd' : 'even');
+    expected: {"odd": [1, 3], "even": [2, 4]}
+  - name: "Keeps whole objects"
+    run: |
+      return groupBy([{ team: 'a', id: 1 }], (u) => u.team);
+    expected: {"a": [{"team": "a", "id": 1}]}
+  - name: "Handles an empty list"
+    run: |
+      return groupBy([], () => 'x');
+    expected: {}
+  - name: "Preserves order inside a group"
+    run: |
+      return groupBy(['bb', 'a', 'cc'], (s) => String(s.length));
+    expected: {"2": ["bb", "cc"], "1": ["a"]}
+hints:
+  - "Start with an empty object of type Record<string, T[]>."
+  - "For each item, compute its key once."
+  - "result[key] ??= [] creates the list the first time."
+solution: |
+  function groupBy<T>(items: T[], getKey: (item: T) => string): Record<string, T[]> {
+    const result: Record<string, T[]> = {};
+    for (const item of items) {
+      (result[getKey(item)] ??= []).push(item);
+    }
+    return result;
+  }
+---
+
+Grouping orders by customer or logs by service comes up constantly.
+
+## Your task
+
+Write `groupBy(items, getKey)`. It returns an object whose keys come from `getKey` and whose values are the matching items, in their original order.
+
+Tests check behaviour. TypeScript types are stripped before running and are not checked.

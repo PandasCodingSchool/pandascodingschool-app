@@ -1,0 +1,67 @@
+---
+title: "Validate App Configuration"
+order: 11
+language: typescript
+difficulty: Medium
+excerpt: "Turn untrusted environment variables into a typed config, with clear errors."
+tags: ["typescript", "backend", "devops"]
+functionName: loadConfig
+starterCode: |
+  type Env = Record<string, string | undefined>;
+  type Config = { port: number; apiKey: string; debug: boolean };
+
+  function loadConfig(env: Env): Config {
+    // Throw an Error naming the variable when something is wrong
+  }
+tests:
+  - name: "Reads valid values"
+    run: |
+      return loadConfig({ PORT: '8080', API_KEY: 'k', DEBUG: 'true' });
+    expected: {"port": 8080, "apiKey": "k", "debug": true}
+  - name: "Applies defaults"
+    run: |
+      return loadConfig({ API_KEY: 'k' });
+    expected: {"port": 3000, "apiKey": "k", "debug": false}
+  - name: "Requires API_KEY"
+    run: |
+      try { loadConfig({}); return 'no error'; }
+      catch (e) { return e.message.includes('API_KEY'); }
+    expected: true
+  - name: "Rejects a non-numeric port"
+    run: |
+      try { loadConfig({ API_KEY: 'k', PORT: '80a' }); return 'no error'; }
+      catch (e) { return e.message.includes('PORT'); }
+    expected: true
+  - name: "Rejects an out of range port"
+    run: |
+      try { loadConfig({ API_KEY: 'k', PORT: '70000' }); return 'no error'; }
+      catch (e) { return e.message.includes('PORT'); }
+    expected: true
+hints:
+  - "Check API_KEY first and include its name in the message."
+  - "Number('80a') is NaN, while parseInt would accept it."
+  - "A valid port is a whole number from 1 to 65535."
+solution: |
+  type Env = Record<string, string | undefined>;
+  type Config = { port: number; apiKey: string; debug: boolean };
+
+  function loadConfig(env: Env): Config {
+    if (!env.API_KEY) throw new Error("API_KEY is required");
+    const port = Number(env.PORT ?? "3000");
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("PORT must be a number from 1 to 65535");
+    }
+    return { port, apiKey: env.API_KEY, debug: env.DEBUG === "true" };
+  }
+---
+
+A service that starts with bad configuration fails later, in confusing ways. Fail fast instead.
+
+## Your task
+
+Write `loadConfig(env)` returning `{ port, apiKey, debug }`:
+
+- `API_KEY` is required.
+- `PORT` defaults to 3000 and must be a whole number from 1 to 65535.
+- `debug` is true only when `DEBUG` is `"true"`.
+- Error messages must name the offending variable.

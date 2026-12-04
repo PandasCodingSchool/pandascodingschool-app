@@ -1,0 +1,38 @@
+---
+title: "SQL: Latest Status from an Event Log"
+order: 17
+language: sql
+difficulty: Medium
+excerpt: "Rebuild the current state of each order from its events."
+tags: ["sql", "event-driven-architecture", "database"]
+relatedPost: event-driven-architecture-with-kafka
+setup: |
+  CREATE TABLE order_events (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT);
+  INSERT INTO order_events (order_id, status) VALUES
+    (1, 'created'), (2, 'created'), (1, 'paid'), (1, 'shipped'), (2, 'cancelled'), (3, 'created');
+starterCode: |
+  -- Return order_id and its latest status, ordered by order_id
+  SELECT * FROM order_events;
+tests:
+  - name: "Returns the newest status of each order"
+    expected: [[1, "shipped"], [2, "cancelled"], [3, "created"]]
+  - name: "Follows later events"
+    run: |
+      INSERT INTO order_events (order_id, status) VALUES (3, 'paid');
+    expected: [[1, "shipped"], [2, "cancelled"], [3, "paid"]]
+hints:
+  - "A higher id means a later event."
+  - "Find the largest id for each order_id first."
+  - "Filter with WHERE id IN (SELECT MAX(id) ... GROUP BY order_id)."
+solution: |
+  SELECT order_id, status
+  FROM order_events
+  WHERE id IN (SELECT MAX(id) FROM order_events GROUP BY order_id)
+  ORDER BY order_id;
+---
+
+In an event-sourced system the current state is derived from the log.
+
+## Your task
+
+Return `order_id` and the status from that order's **latest** event (highest `id`), ordered by `order_id`.

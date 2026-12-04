@@ -4,10 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { Reveal } from "@/components/reveal";
+import { DailyChallenge } from "@/components/daily-challenge";
 import type { Challenge } from "@/types";
 
 const benefits = [
-  { icon: Play, text: "Write and run JavaScript right in your browser" },
+  { icon: Play, text: "Write JavaScript, TypeScript, Python or SQL in your browser" },
   { icon: CheckCircle2, text: "Instant test results showing expected vs. actual" },
   { icon: Lightbulb, text: "Step-by-step hints and a full solution when stuck" },
   { icon: Flame, text: "Track solved problems and keep a daily streak" },
@@ -94,7 +95,17 @@ export function ChallengesHighlight({ challenges }: { challenges: Challenge[] })
           </Reveal>
         </div>
 
-        <div className="mt-12 grid gap-5 sm:grid-cols-3">
+        <div className="mt-12">
+          <DailyChallenge
+            challenges={challenges.map(({ slug, title, difficulty }) => ({
+              slug,
+              title,
+              difficulty,
+            }))}
+          />
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-3">
           {challenges.slice(0, 3).map((challenge) => (
             <Link
               key={challenge.slug}

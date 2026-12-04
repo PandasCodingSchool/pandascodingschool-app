@@ -9,6 +9,8 @@ import { getAllChallenges, getBlogPost, getChallenge } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd } from "@/lib/json-ld";
+import { Comments } from "@/components/comments";
+import { LANGUAGES } from "@/types";
 
 export const dynamicParams = false;
 
@@ -31,7 +33,7 @@ export async function generateMetadata({
   return {
     title,
     description: challenge.excerpt,
-    keywords: [...challenge.tags, "coding challenge", "javascript"],
+    keywords: [...challenge.tags, "coding challenge", challenge.language],
     alternates: { canonical: url },
     openGraph: { title, description: challenge.excerpt, url },
     twitter: { card: "summary_large_image", title, description: challenge.excerpt },
@@ -55,7 +57,7 @@ export default async function ChallengePage({
     : null;
   const [statement, solution] = await Promise.all([
     renderMDX(challenge.content),
-    renderMDX(`\`\`\`js\n${challenge.solution.trimEnd()}\n\`\`\``),
+    renderMDX(`\`\`\`${challenge.language}\n${challenge.solution.trimEnd()}\n\`\`\``),
   ]);
 
   const breadcrumbs = [
@@ -86,6 +88,9 @@ export default async function ChallengePage({
           </h1>
           <div className="mb-6 mt-3 flex flex-wrap gap-2">
             <DifficultyBadge difficulty={challenge.difficulty} />
+            <Badge variant="outline" className="text-xs">
+              {LANGUAGES[challenge.language]}
+            </Badge>
             {challenge.tags.map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs">
                 {tag}
@@ -93,6 +98,16 @@ export default async function ChallengePage({
             ))}
           </div>
           {statement}
+          {challenge.setup && (
+            <details className="mb-4" open>
+              <summary className="cursor-pointer text-sm font-medium text-foreground">
+                Database schema and sample data
+              </summary>
+              <pre className="mt-2 overflow-x-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-xs text-foreground">
+                {challenge.setup.trim()}
+              </pre>
+            </details>
+          )}
           {relatedPost && !relatedPost.draft && (
             <Link
               href={`/blog/${relatedPost.slug}`}
@@ -111,7 +126,10 @@ export default async function ChallengePage({
         <ChallengeWorkspace
           key={challenge.slug}
           slug={challenge.slug}
+          title={challenge.title}
+          language={challenge.language}
           functionName={challenge.functionName}
+          setup={challenge.setup}
           starterCode={challenge.starterCode}
           tests={challenge.tests}
           hints={challenge.hints}
@@ -119,6 +137,7 @@ export default async function ChallengePage({
           next={next && { slug: next.slug, title: next.title }}
         />
       </div>
+      <Comments />
     </div>
   );
 }

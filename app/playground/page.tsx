@@ -3,9 +3,9 @@ import Link from "next/link";
 import { Playground } from "@/components/playground";
 import { siteConfig } from "@/lib/config";
 
-const title = "Online JavaScript Playground";
+const title = "Online Code Playground";
 const description =
-  "Write and run JavaScript in your browser. Free online code editor with console output, no signup needed.";
+  "Run JavaScript, TypeScript, Python and SQL in your browser. Free online code editor, no signup needed.";
 
 export const metadata: Metadata = {
   title,

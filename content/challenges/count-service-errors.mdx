@@ -1,0 +1,50 @@
+---
+title: "Find the Noisiest Services"
+order: 13
+language: python
+difficulty: Easy
+excerpt: "Parse log lines and rank services by how many errors they produce."
+tags: ["python", "devops", "monitoring"]
+functionName: top_errors
+starterCode: |
+  def top_errors(lines, n):
+      # Each line looks like: "ERROR payments timeout contacting bank"
+      pass
+tests:
+  - name: "Counts errors per service"
+    run: |
+      top_errors(['ERROR api x', 'ERROR api y', 'ERROR db z'], 2)
+    expected: [["api", 2], ["db", 1]]
+  - name: "Ignores other levels"
+    run: |
+      top_errors(['INFO api ok', 'ERROR db z'], 5)
+    expected: [["db", 1]]
+  - name: "Breaks ties by name"
+    run: |
+      top_errors(['ERROR web a', 'ERROR auth b'], 2)
+    expected: [["auth", 1], ["web", 1]]
+  - name: "Skips blank lines"
+    run: |
+      top_errors(['', 'ERROR api x'], 1)
+    expected: [["api", 1]]
+hints:
+  - "line.split() gives you the level and the service as the first two parts."
+  - "collections.Counter counts for you."
+  - "Sort by the tuple (-count, name), then slice."
+solution: |
+  from collections import Counter
+
+  def top_errors(lines, n):
+      counts = Counter(
+          parts[1] for parts in (line.split() for line in lines)
+          if len(parts) > 1 and parts[0] == "ERROR"
+      )
+      ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+      return [[name, count] for name, count in ranked[:n]]
+---
+
+During an incident you need to know where the errors come from, fast.
+
+## Your task
+
+Write `top_errors(lines, n)`. Each line starts with a level and a service name. Return up to `n` pairs `[service, error_count]`, highest count first, ties in alphabetical order.

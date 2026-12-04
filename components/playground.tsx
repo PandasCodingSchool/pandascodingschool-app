@@ -1,80 +1,111 @@
 "use client";
 
-import { useState } from "react";
-import { track } from "@vercel/analytics";
 import { Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/code-editor";
-import { ConsoleOutput } from "@/components/console-output";
-import { runCode, type RunResult } from "@/lib/runner";
+import { RunOutput } from "@/components/run-output";
+import { useRunner } from "@/lib/runner/use-runner";
 import { useStoredString } from "@/lib/storage";
+import { LANGUAGES, type Language } from "@/types";
 
-const SAMPLE = `// Write any JavaScript and press Run
+const SAMPLES: Record<Language, string> = {
+  javascript: `// Write any JavaScript and press Run
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 console.log("Hello from Panda Coding School");
 await sleep(200);
 console.log([1, 2, 3].map((n) => n * n));
-`;
+`,
+  typescript: `type User = { name: string; score: number };
+
+const users: User[] = [
+  { name: "Asha", score: 91 },
+  { name: "Ben", score: 78 },
+];
+
+const best = users.reduce((a, b) => (a.score >= b.score ? a : b));
+console.log(best);
+`,
+  python: `# Python runs in your browser (standard library)
+from collections import Counter
+
+words = "to be or not to be".split()
+print(Counter(words).most_common(2))
+`,
+  sql: `-- SQLite. Create your own tables and query them.
+CREATE TABLE users (name TEXT, score INTEGER);
+INSERT INTO users VALUES ('Asha', 91), ('Ben', 78);
+
+SELECT * FROM users ORDER BY score DESC;
+`,
+};
 
 export function Playground() {
-  const [draft, setDraft] = useStoredString("pcs:playground");
-  const code = draft ?? SAMPLE;
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [running, setRunning] = useState(false);
-
-  async function run() {
-    if (running) return;
-    setRunning(true);
-    setResult(null);
-    setResult(await runCode({ code }));
-    setRunning(false);
-    track("playground_run");
-  }
+  const [storedLanguage, setLanguage] = useStoredString("pcs:playground:language");
+  const language: Language =
+    storedLanguage && storedLanguage in SAMPLES
+      ? (storedLanguage as Language)
+      : "javascript";
+  // JavaScript keeps the original key so saved code is not lost
+  const [draft, setDraft] = useStoredString(
+    language === "javascript" ? "pcs:playground" : `pcs:playground:${language}`
+  );
+  const code = draft ?? SAMPLES[language];
+  const { result, running, status, run, clear } = useRunner("playground_run");
+  const start = () => run(language, code);
 
   function reset() {
     if (draft !== null && !window.confirm("Replace your code with the sample?")) {
       return;
     }
     setDraft(null);
-    setResult(null);
+    clear();
   }
 
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-xl border border-border">
-        <div className="flex items-center justify-between border-b border-border bg-card px-3 py-2">
-          <span className="text-xs font-medium text-muted-foreground">
-            JavaScript
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
+          <select
+            value={language}
+            onChange={(e) => {
+              setLanguage(e.target.value);
+              clear();
+            }}
+            disabled={running}
+            aria-label="Language"
+            className="rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-foreground"
+          >
+            {Object.entries(LANGUAGES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={reset}>
               <RotateCcw /> Reset
             </Button>
-            <Button size="sm" onClick={run} disabled={running}>
+            <Button size="sm" onClick={start} disabled={running}>
               <Play /> {running ? "Running..." : "Run"}
             </Button>
           </div>
         </div>
-        <CodeEditor value={code} onChange={setDraft} onRun={run} label="Playground code" />
+        <CodeEditor
+          value={code}
+          onChange={setDraft}
+          onRun={start}
+          label="Playground code"
+          language={language}
+        />
       </div>
       <p className="text-xs text-muted-foreground">
-        Ctrl/⌘ + Enter runs the code. Code runs in your browser without network access.
+        Ctrl/⌘ + Enter runs the code. Your code runs in your browser. Python and
+        SQL download their runtime on first use. TypeScript types are not checked.
       </p>
-      <div aria-live="polite" className="space-y-2">
-        <h2 className="text-sm font-semibold text-foreground">Output</h2>
-        {result?.logs.length ? <ConsoleOutput logs={result.logs} /> : null}
-        {result?.error && (
-          <p className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 font-mono text-xs text-red-500">
-            {result.error}
-          </p>
-        )}
-        {!result?.logs.length && !result?.error && (
-          <p className="text-sm text-muted-foreground">
-            {result ? "Finished with no output." : "Nothing yet."}
-          </p>
-        )}
-      </div>
+      <h2 className="text-sm font-semibold text-foreground">Output</h2>
+      <RunOutput result={result} status={status} />
+      {!result && !status && <p className="text-sm text-muted-foreground">Nothing yet.</p>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 import readingTime from "reading-time";
-import type { BlogPost, Challenge, Tool } from "@/types";
+import { LANGUAGES, type BlogPost, type Challenge, type Tool } from "@/types";
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
 const TOOLS_DIR = path.join(process.cwd(), "content/tools");
@@ -206,9 +206,13 @@ function readChallenge(filename: string): Challenge {
   const { data, content } = matter(fs.readFileSync(filePath, "utf-8"));
 
   // Fail the build early on a challenge that could never be solved
-  if (!data.functionName || !data.starterCode || !data.tests?.length) {
+  const language = data.language || "javascript";
+  const entry = language === "sql" ? data.setup : data.functionName;
+  if (!(language in LANGUAGES) || !entry || !data.starterCode || !data.tests?.length) {
     throw new Error(
-      `Challenge ${filename} needs functionName, starterCode and tests`
+      `Challenge ${filename} needs a known language, starterCode, tests and ${
+        language === "sql" ? "setup" : "functionName"
+      }`
     );
   }
 
@@ -216,10 +220,12 @@ function readChallenge(filename: string): Challenge {
     slug: filename.replace(".mdx", ""),
     title: data.title || "Untitled",
     excerpt: data.excerpt || "",
+    language,
     difficulty: data.difficulty || "Easy",
     tags: data.tags || [],
     order: data.order ?? 999,
     functionName: data.functionName,
+    setup: data.setup,
     starterCode: data.starterCode,
     tests: data.tests,
     hints: data.hints || [],

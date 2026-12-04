@@ -1,0 +1,50 @@
+---
+title: "Trim Chat History to a Token Budget"
+order: 12
+language: python
+difficulty: Easy
+excerpt: "Keep the newest messages that fit in a model's context window."
+tags: ["python", "ai-engineering", "llm"]
+functionName: trim_history
+relatedPost: production-ai-agent-architecture
+starterCode: |
+  def trim_history(messages, budget):
+      # messages: list of {"text": str, "tokens": int}, oldest first
+      pass
+tests:
+  - name: "Keeps everything that fits"
+    run: |
+      trim_history([{'text': 'a', 'tokens': 2}, {'text': 'b', 'tokens': 3}], 10)
+    expected: [{"text": "a", "tokens": 2}, {"text": "b", "tokens": 3}]
+  - name: "Drops the oldest first"
+    run: |
+      [m['text'] for m in trim_history([{'text': 'a', 'tokens': 5}, {'text': 'b', 'tokens': 5}, {'text': 'c', 'tokens': 5}], 10)]
+    expected: ["b", "c"]
+  - name: "Stops at the first message that does not fit"
+    run: |
+      [m['text'] for m in trim_history([{'text': 'a', 'tokens': 1}, {'text': 'b', 'tokens': 9}, {'text': 'c', 'tokens': 2}], 5)]
+    expected: ["c"]
+  - name: "Returns nothing when the newest is too big"
+    run: |
+      trim_history([{'text': 'a', 'tokens': 9}], 5)
+    expected: []
+hints:
+  - "Walk the messages from newest to oldest with reversed()."
+  - "Stop with break as soon as one does not fit, so the history has no gaps."
+  - "Reverse your result before returning it."
+solution: |
+  def trim_history(messages, budget):
+      kept = []
+      for message in reversed(messages):
+          if message["tokens"] > budget:
+              break
+          budget -= message["tokens"]
+          kept.append(message)
+      return kept[::-1]
+---
+
+Every model has a limited context window. Send too much history and the request fails.
+
+## Your task
+
+Write `trim_history(messages, budget)`. Return the longest run of **most recent** messages whose total `tokens` is at most `budget`, oldest first.

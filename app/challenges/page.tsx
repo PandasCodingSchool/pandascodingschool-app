@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChallengesExplorer } from "@/components/challenges-explorer";
+import { DailyChallenge } from "@/components/daily-challenge";
 import { getAllChallenges } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
 
@@ -18,10 +19,11 @@ export const metadata: Metadata = {
 export default function ChallengesPage() {
   // Send only what the list needs to the browser, not tests and solutions
   const challenges = getAllChallenges().map(
-    ({ slug, title, excerpt, difficulty, tags, order }) => ({
+    ({ slug, title, excerpt, language, difficulty, tags, order }) => ({
       slug,
       title,
       excerpt,
+      language,
       difficulty,
       tags,
       order,
@@ -35,8 +37,9 @@ export default function ChallengesPage() {
           {title}
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Problems you actually meet at work. Write JavaScript in the browser,
-          run the tests and learn from the hints. No signup needed.
+          Problems you actually meet at work. Write JavaScript, TypeScript,
+          Python or SQL in the browser, run the tests and learn from the hints.
+          No signup needed.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
           Just want to experiment?{" "}
@@ -46,6 +49,7 @@ export default function ChallengesPage() {
           .
         </p>
       </div>
+      <DailyChallenge challenges={challenges} />
       <ChallengesExplorer challenges={challenges} />
     </div>
   );

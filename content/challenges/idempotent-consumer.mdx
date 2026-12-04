@@ -1,0 +1,54 @@
+---
+title: "Build an Idempotent Consumer"
+order: 14
+language: python
+difficulty: Medium
+excerpt: "Kafka can deliver a message twice. Make sure you only apply it once."
+tags: ["python", "kafka", "reliability"]
+functionName: process
+relatedPost: event-driven-architecture-with-kafka
+starterCode: |
+  def process(events, balances):
+      # events: list of {"id": str, "account": str, "amount": int}
+      # Apply each event id once and return the new balances
+      pass
+tests:
+  - name: "Applies events"
+    run: |
+      process([{'id': '1', 'account': 'a', 'amount': 5}], {})
+    expected: {"a": 5}
+  - name: "Ignores duplicates"
+    run: |
+      process([{'id': '1', 'account': 'a', 'amount': 5}, {'id': '1', 'account': 'a', 'amount': 5}], {})
+    expected: {"a": 5}
+  - name: "Adds to existing balances"
+    run: |
+      process([{'id': '2', 'account': 'a', 'amount': -3}], {'a': 10})
+    expected: {"a": 7}
+  - name: "Does not modify the input"
+    run: |
+      start = {'a': 1}
+      process([{'id': '3', 'account': 'a', 'amount': 1}], start)
+      start
+    expected: {"a": 1}
+hints:
+  - "Remember the ids you have already applied in a set."
+  - "Copy the input with dict(balances)."
+  - "result.get(account, 0) handles new accounts."
+solution: |
+  def process(events, balances):
+      result = dict(balances)
+      seen = set()
+      for event in events:
+          if event["id"] in seen:
+              continue
+          seen.add(event["id"])
+          result[event["account"]] = result.get(event["account"], 0) + event["amount"]
+      return result
+---
+
+With at-least-once delivery, a retry can send you the same payment event again.
+
+## Your task
+
+Write `process(events, balances)`. Apply each event `id` only once and return new balances without changing the input.
