@@ -41,6 +41,7 @@ export function getAllBlogPosts(): BlogPost[] {
         image: data.image,
         draft: data.draft || false,
         readingTime: stats.text,
+        faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
         content,
       } as BlogPost;
     })
@@ -73,6 +74,7 @@ export function getBlogPost(slug: string): BlogPost | null {
     image: data.image,
     draft: data.draft || false,
     readingTime: stats.text,
+    faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
     content,
   };
 }

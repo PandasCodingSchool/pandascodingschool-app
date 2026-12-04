@@ -25,6 +25,9 @@ export const siteConfig = {
     "RAG",
     "LangChain",
     "LangGraph",
+    "DevOps",
+    "Learn Linux",
+    "Linux for DevOps",
   ],
   links: {
     linkedin: "https://linkedin.com/company/pandacodingschool",

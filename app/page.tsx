@@ -39,7 +39,7 @@ const faqs = [
   {
     question: "What topics do you cover?",
     answer:
-      "We cover AI coding tools (Cursor, GitHub Copilot, Claude), agent architectures (LangGraph, RAG systems), voice AI, real-time analytics, vector databases, and startup engineering. Everything is hands-on and production-focused.",
+      "We cover AI coding tools (Cursor, GitHub Copilot, Claude), DevOps & Linux fundamentals with AI, agent architectures (LangGraph, RAG systems), voice AI, real-time analytics, vector databases, and startup engineering. Everything is hands-on and production-focused.",
   },
   {
     question: "Is the content free?",
@@ -142,11 +142,20 @@ export default function Home() {
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </Link>
-              <Link href="/newsletter">
+              <Link href="/blog/learn-linux-for-devops">
                 <Button
                   variant="outline"
                   size="lg"
                   className="h-12 px-8 text-base"
+                >
+                  Learn Linux for DevOps
+                </Button>
+              </Link>
+              <Link href="/newsletter">
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  className="h-12 px-6 text-base"
                 >
                   Join the Newsletter
                 </Button>

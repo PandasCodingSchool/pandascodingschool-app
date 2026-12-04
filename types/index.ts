@@ -1,3 +1,8 @@
+export interface FAQItem {
+  question: string;
+  answer: string;
+}
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -10,6 +15,7 @@ export interface BlogPost {
   image?: string;
   draft?: boolean;
   readingTime: string;
+  faqs?: FAQItem[];
   content: string;
 }
 

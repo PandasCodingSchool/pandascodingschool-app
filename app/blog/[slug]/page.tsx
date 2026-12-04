@@ -10,11 +10,16 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { AuthorBio } from "@/components/author-bio";
 import { ArticleChallenges } from "@/components/article-challenges";
 import { Comments } from "@/components/comments";
+import { FaqAccordion } from "@/components/faq-accordion";
 import { getBlogPost, getAllBlogPosts, getRelatedPosts } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
 import { format } from "date-fns";
-import { getArticleJsonLd, getBreadcrumbJsonLd } from "@/lib/json-ld";
+import {
+  getArticleJsonLd,
+  getBreadcrumbJsonLd,
+  getFAQJsonLd,
+} from "@/lib/json-ld";
 
 export async function generateStaticParams() {
   const posts = getAllBlogPosts();
@@ -171,6 +176,24 @@ export default async function BlogPostPage({
       <Separator className="mb-10" />
 
       <div className="prose-custom">{content}</div>
+
+      {post.faqs && post.faqs.length > 0 && (
+        <section className="mt-12" aria-labelledby="article-faq-heading">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(getFAQJsonLd(post.faqs)),
+            }}
+          />
+          <h2
+            id="article-faq-heading"
+            className="mb-4 text-2xl font-semibold tracking-tight text-foreground"
+          >
+            Frequently Asked Questions
+          </h2>
+          <FaqAccordion faqs={post.faqs} />
+        </section>
+      )}
 
       <ArticleChallenges postSlug={post.slug} />
 

@@ -53,8 +53,12 @@ export default async function BlogPage({
   const { q } = await searchParams;
   const initialQuery = q ?? "";
 
-  // Strip heavy content field to keep the client search payload small
-  const posts = getAllBlogPosts().map((post) => ({ ...post, content: "" }));
+  // Strip heavy content fields to keep the client search payload small
+  const posts = getAllBlogPosts().map((post) => ({
+    ...post,
+    content: "",
+    faqs: undefined,
+  }));
   const categories = getAllBlogCategories();
 
   // Structured data
