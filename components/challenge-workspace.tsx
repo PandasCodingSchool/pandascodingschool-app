@@ -15,14 +15,18 @@ import { Button } from "@/components/ui/button";
 import { CodeEditor } from "@/components/code-editor";
 import { ConsoleOutput } from "@/components/console-output";
 import { NewsletterForm } from "@/components/newsletter-form";
+import { ShareSolve } from "@/components/share-solve";
 import { runCode, type RunResult } from "@/lib/runner";
 import { recordSolve, useProgress } from "@/lib/progress";
 import { useStoredString } from "@/lib/storage";
-import type { ChallengeTest } from "@/types";
+import { LANGUAGES, type ChallengeTest, type Language } from "@/types";
 
 interface ChallengeWorkspaceProps {
   slug: string;
-  functionName: string;
+  title: string;
+  language: Language;
+  functionName?: string;
+  setup?: string;
   starterCode: string;
   tests: ChallengeTest[];
   hints: string[];
@@ -33,7 +37,10 @@ interface ChallengeWorkspaceProps {
 
 export function ChallengeWorkspace({
   slug,
+  title,
+  language,
   functionName,
+  setup,
   starterCode,
   tests,
   hints,
@@ -44,9 +51,10 @@ export function ChallengeWorkspace({
   const code = draft ?? starterCode;
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState("");
   const [hintCount, setHintCount] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
-  const { solved } = useProgress();
+  const { solved, streak } = useProgress();
 
   const passedCount = result?.tests.filter((t) => t.passed).length ?? 0;
   const allPassed =
@@ -56,7 +64,15 @@ export function ChallengeWorkspace({
     if (running) return;
     setRunning(true);
     setResult(null);
-    const outcome = await runCode({ code, functionName, tests });
+    const outcome = await runCode({
+      language,
+      code,
+      functionName,
+      setup,
+      tests,
+      onStatus: setStatus,
+    });
+    setStatus("");
     setResult(outcome);
     setRunning(false);
 
@@ -64,7 +80,7 @@ export function ChallengeWorkspace({
       !outcome.error &&
       outcome.tests.length === tests.length &&
       outcome.tests.every((t) => t.passed);
-    track("challenge_run", { slug, success });
+    track("challenge_run", { slug, language, success });
     if (success) {
       if (!solved[slug]) track("challenge_solved", { slug });
       recordSolve(slug);
@@ -84,7 +100,7 @@ export function ChallengeWorkspace({
       <div className="overflow-hidden rounded-xl border border-border">
         <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2">
           <span className="text-xs font-medium text-muted-foreground">
-            JavaScript
+            {LANGUAGES[language]}
             {solved[slug] && (
               <span className="ml-2 inline-flex items-center gap-1 text-primary">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Solved
@@ -105,6 +121,7 @@ export function ChallengeWorkspace({
           onChange={setDraft}
           onRun={run}
           label="Your solution"
+          language={language}
         />
       </div>
       <p className="text-xs text-muted-foreground">
@@ -112,6 +129,7 @@ export function ChallengeWorkspace({
       </p>
 
       <div aria-live="polite" className="space-y-3">
+        {status && <p className="text-sm text-muted-foreground">{status}</p>}
         {result && (
           <p
             className={
@@ -157,14 +175,16 @@ export function ChallengeWorkspace({
                     </dd>
                   </dl>
                 )}
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs text-muted-foreground">
-                    Show test code
-                  </summary>
-                  <pre className="mt-2 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs text-foreground">
-                    {test.run.trim()}
-                  </pre>
-                </details>
+                {test.run && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs text-muted-foreground">
+                      {language === "sql" ? "Show extra data" : "Show test code"}
+                    </summary>
+                    <pre className="mt-2 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-xs text-foreground">
+                      {test.run.trim()}
+                    </pre>
+                  </details>
+                )}
               </li>
             );
           })}
@@ -188,7 +208,8 @@ export function ChallengeWorkspace({
               <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>
           )}
-          <p className="mb-3 text-sm text-muted-foreground">
+          <ShareSolve slug={slug} title={title} streak={streak} />
+          <p className="mb-3 mt-5 text-sm text-muted-foreground">
             Get more real-world engineering problems in your inbox.
           </p>
           <NewsletterForm />

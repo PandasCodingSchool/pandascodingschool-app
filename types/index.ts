@@ -35,10 +35,23 @@ export const CHALLENGE_DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
 
 export type ChallengeDifficulty = (typeof CHALLENGE_DIFFICULTIES)[number];
 
+export const LANGUAGES = {
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  python: "Python",
+  sql: "SQL",
+} as const;
+
+export type Language = keyof typeof LANGUAGES;
+
 export interface ChallengeTest {
   name: string;
-  /** JavaScript function body that calls the user's function and returns a value */
-  run: string;
+  /**
+   * JavaScript/TypeScript: function body that returns a value.
+   * Python: code whose last expression is the value.
+   * SQL: optional extra seed statements run before the visitor's query.
+   */
+  run?: string;
   expected: unknown;
 }
 
@@ -46,13 +59,17 @@ export interface ChallengeSummary {
   slug: string;
   title: string;
   excerpt: string;
+  language: Language;
   difficulty: ChallengeDifficulty;
   tags: string[];
   order: number;
 }
 
 export interface Challenge extends ChallengeSummary {
-  functionName: string;
+  /** Not used by SQL challenges */
+  functionName?: string;
+  /** SQL schema and seed data */
+  setup?: string;
   starterCode: string;
   tests: ChallengeTest[];
   hints: string[];

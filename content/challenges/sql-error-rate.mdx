@@ -1,0 +1,39 @@
+---
+title: "SQL: Error Rate per Service"
+order: 16
+language: sql
+difficulty: Medium
+excerpt: "Compute the percentage of server errors for each service."
+tags: ["sql", "monitoring", "devops"]
+setup: |
+  CREATE TABLE requests (id INTEGER PRIMARY KEY, service TEXT, status INTEGER);
+  INSERT INTO requests (service, status) VALUES
+    ('api', 200), ('api', 500), ('api', 200), ('api', 200),
+    ('auth', 503), ('auth', 200),
+    ('web', 200), ('web', 404);
+starterCode: |
+  -- Return service and error percentage, worst first
+  SELECT service FROM requests;
+tests:
+  - name: "Calculates percentages"
+    expected: [["auth", 50.0], ["api", 25.0], ["web", 0.0]]
+  - name: "Counts every 5xx status"
+    run: |
+      INSERT INTO requests (service, status) VALUES ('web', 502), ('web', 599);
+    expected: [["auth", 50.0], ["web", 50.0], ["api", 25.0]]
+hints:
+  - "Only statuses of 500 and above are server errors. A 404 is not."
+  - "In SQLite a comparison is 1 or 0, so AVG(status >= 500) is the error share."
+  - "Multiply by 100.0, then order by the rate descending and the service name."
+solution: |
+  SELECT service, 100.0 * AVG(status >= 500) AS error_rate
+  FROM requests
+  GROUP BY service
+  ORDER BY error_rate DESC, service;
+---
+
+Your alerting dashboard needs the share of failed requests per service.
+
+## Your task
+
+Return `service` and the percentage of requests with status 500 or higher, highest first. Break ties by service name.

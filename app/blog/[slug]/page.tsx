@@ -8,6 +8,8 @@ import { Separator } from "@/components/ui/separator";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { ReadingProgress } from "@/components/reading-progress";
 import { AuthorBio } from "@/components/author-bio";
+import { ArticleChallenges } from "@/components/article-challenges";
+import { Comments } from "@/components/comments";
 import { getBlogPost, getAllBlogPosts, getRelatedPosts } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
@@ -170,6 +172,8 @@ export default async function BlogPostPage({
 
       <div className="prose-custom">{content}</div>
 
+      <ArticleChallenges postSlug={post.slug} />
+
       <Separator className="my-12" />
 
       {/* Author bio */}
@@ -189,6 +193,8 @@ export default async function BlogPostPage({
           <NewsletterForm />
         </div>
       </div>
+
+      <Comments />
 
       {/* Related Posts */}
       {relatedPosts.length > 0 && (

@@ -1,5 +1,6 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
+import { TryIt } from "@/components/try-it";
 
 function Callout({
   children,
@@ -152,4 +153,5 @@ export const mdxComponents: MDXComponents = {
     />
   ),
   Callout,
+  TryIt,
 };

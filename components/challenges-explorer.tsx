@@ -7,7 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { DifficultyBadge } from "@/components/difficulty-badge";
 import { useProgress } from "@/lib/progress";
-import { CHALLENGE_DIFFICULTIES, type ChallengeSummary } from "@/types";
+import {
+  CHALLENGE_DIFFICULTIES,
+  LANGUAGES,
+  type ChallengeSummary,
+  type Language,
+} from "@/types";
 
 export function ChallengesExplorer({
   challenges,
@@ -16,12 +21,14 @@ export function ChallengesExplorer({
 }) {
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<string | null>(null);
+  const [language, setLanguage] = useState<Language | null>(null);
   const { solved, streak } = useProgress();
 
   const normalized = query.trim().toLowerCase();
   const filtered = challenges.filter(
     (c) =>
       (!difficulty || c.difficulty === difficulty) &&
+      (!language || c.language === language) &&
       [c.title, c.excerpt, ...c.tags].join(" ").toLowerCase().includes(normalized)
   );
   const solvedCount = challenges.filter((c) => solved[c.slug]).length;
@@ -51,6 +58,21 @@ export function ChallengesExplorer({
         />
       </div>
 
+      <div className="mb-3 flex flex-wrap gap-2">
+        {[null, ...(Object.keys(LANGUAGES) as Language[])].map((option) => (
+          <button
+            key={option ?? "all"}
+            type="button"
+            aria-pressed={language === option}
+            onClick={() => setLanguage(option)}
+          >
+            <Badge variant={language === option ? "default" : "outline"}>
+              {option ? LANGUAGES[option] : "All languages"}
+            </Badge>
+          </button>
+        ))}
+      </div>
+
       <div className="mb-8 flex flex-wrap gap-2">
         {[null, ...CHALLENGE_DIFFICULTIES].map((level) => (
           <button
@@ -60,7 +82,7 @@ export function ChallengesExplorer({
             onClick={() => setDifficulty(level)}
           >
             <Badge variant={difficulty === level ? "default" : "outline"}>
-              {level ?? "All"}
+              {level ?? "All levels"}
             </Badge>
           </button>
         ))}
@@ -68,7 +90,7 @@ export function ChallengesExplorer({
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-12 text-center text-muted-foreground">
-          No challenges match. Try a different search or difficulty.
+          No challenges match. Try a different search or filter.
         </div>
       ) : (
         <ul className="space-y-3">
@@ -89,6 +111,9 @@ export function ChallengesExplorer({
                       {challenge.title}
                     </h2>
                     <DifficultyBadge difficulty={challenge.difficulty} />
+                    <Badge variant="outline" className="text-xs">
+                      {LANGUAGES[challenge.language]}
+                    </Badge>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {challenge.excerpt}
