@@ -35,7 +35,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
           <Image
-            src="/logo.png"
+            src="/favicon.png"
             alt={siteConfig.name}
             width={36}
             height={36}

@@ -30,7 +30,7 @@ export function SiteFooter() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2">
               <Image
-                src="/logo.png"
+                src="/favicon.png"
                 alt={siteConfig.name}
                 width={32}
                 height={32}
