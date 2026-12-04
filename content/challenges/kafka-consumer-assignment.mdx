@@ -1,0 +1,59 @@
+---
+title: "Assign Kafka Partitions to Consumers"
+order: 9
+difficulty: Medium
+excerpt: "Share a topic's partitions across a consumer group as evenly as possible."
+tags: ["kafka", "distributed-systems", "backend"]
+functionName: assignPartitions
+relatedPost: event-driven-architecture-with-kafka
+starterCode: |
+  function assignPartitions(partitionCount, consumers) {
+    // Return an object: { consumerName: [partition numbers] }
+  }
+tests:
+  - name: "Splits evenly"
+    run: |
+      return assignPartitions(4, ['a', 'b']);
+    expected: {"a": [0, 1], "b": [2, 3]}
+  - name: "Gives extra partitions to the first consumers"
+    run: |
+      return assignPartitions(5, ['a', 'b', 'c']);
+    expected: {"a": [0, 1], "b": [2, 3], "c": [4]}
+  - name: "Sorts consumers by name"
+    run: |
+      return assignPartitions(2, ['b', 'a']);
+    expected: {"a": [0], "b": [1]}
+  - name: "Leaves surplus consumers idle"
+    run: |
+      return assignPartitions(1, ['a', 'b']);
+    expected: {"a": [0], "b": []}
+  - name: "Handles an empty group"
+    run: |
+      return assignPartitions(3, []);
+    expected: {}
+hints:
+  - "Every consumer gets at least Math.floor(partitionCount / consumers.length) partitions."
+  - "The remainder tells you how many consumers get one extra."
+  - "Walk the sorted consumers, keeping track of the next unassigned partition."
+solution: |
+  function assignPartitions(partitionCount, consumers) {
+    const result = {};
+    let next = 0;
+    [...consumers].sort().forEach((name, i) => {
+      const extra = i < partitionCount % consumers.length ? 1 : 0;
+      const size = Math.floor(partitionCount / consumers.length) + extra;
+      result[name] = Array.from({ length: size }, () => next++);
+    });
+    return result;
+  }
+---
+
+Kafka shares a topic's partitions among the consumers of a group. This challenge follows the idea of the **range** strategy for a single topic.
+
+## Your task
+
+Write `assignPartitions(partitionCount, consumers)`:
+
+- Partitions are numbered from 0.
+- Sort consumers by name and give each a **contiguous** range, in that order.
+- Sizes differ by at most one. Earlier consumers get the extras.

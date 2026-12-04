@@ -2,10 +2,11 @@ import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 import readingTime from "reading-time";
-import type { BlogPost, Tool } from "@/types";
+import type { BlogPost, Challenge, Tool } from "@/types";
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
 const TOOLS_DIR = path.join(process.cwd(), "content/tools");
+const CHALLENGES_DIR = path.join(process.cwd(), "content/challenges");
 
 function ensureDir(dir: string) {
   if (!fs.existsSync(dir)) {
@@ -198,4 +199,47 @@ export function getRelatedPosts(
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((s) => s.post);
+}
+
+function readChallenge(filename: string): Challenge {
+  const filePath = path.join(CHALLENGES_DIR, filename);
+  const { data, content } = matter(fs.readFileSync(filePath, "utf-8"));
+
+  // Fail the build early on a challenge that could never be solved
+  if (!data.functionName || !data.starterCode || !data.tests?.length) {
+    throw new Error(
+      `Challenge ${filename} needs functionName, starterCode and tests`
+    );
+  }
+
+  return {
+    slug: filename.replace(".mdx", ""),
+    title: data.title || "Untitled",
+    excerpt: data.excerpt || "",
+    difficulty: data.difficulty || "Easy",
+    tags: data.tags || [],
+    order: data.order ?? 999,
+    functionName: data.functionName,
+    starterCode: data.starterCode,
+    tests: data.tests,
+    hints: data.hints || [],
+    solution: data.solution || "",
+    relatedPost: data.relatedPost,
+    draft: data.draft || false,
+    content,
+  };
+}
+
+export function getAllChallenges(): Challenge[] {
+  ensureDir(CHALLENGES_DIR);
+  return fs
+    .readdirSync(CHALLENGES_DIR)
+    .filter((f) => f.endsWith(".mdx"))
+    .map(readChallenge)
+    .filter((challenge) => !challenge.draft)
+    .sort((a, b) => a.order - b.order);
+}
+
+export function getChallenge(slug: string): Challenge | null {
+  return getAllChallenges().find((c) => c.slug === slug) ?? null;
 }

@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/lib/config";
-import { getAllBlogPosts, getAllTools } from "@/lib/content";
+import {
+  getAllBlogPosts,
+  getAllChallenges,
+  getAllTools,
+} from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllBlogPosts();
@@ -20,7 +24,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  const challengeEntries: MetadataRoute.Sitemap = getAllChallenges().map(
+    (challenge) => ({
+      url: `${siteConfig.url}/challenges/${challenge.slug}`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    })
+  );
+
   const staticPages: MetadataRoute.Sitemap = [
+    {
+      url: `${siteConfig.url}/challenges`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteConfig.url}/playground`,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
     {
       url: siteConfig.url,
       lastModified: new Date(),
@@ -59,5 +82,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  return [...staticPages, ...blogEntries, ...toolEntries];
+  return [...staticPages, ...challengeEntries, ...blogEntries, ...toolEntries];
 }

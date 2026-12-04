@@ -1,0 +1,83 @@
+---
+title: "Build a Sliding Window Rate Limiter"
+order: 7
+difficulty: Medium
+excerpt: "Protect an API by allowing each user only a fixed number of requests per time window."
+tags: ["backend", "system-design", "reliability"]
+functionName: createRateLimiter
+starterCode: |
+  function createRateLimiter(limit, windowMs, now) {
+    return function allow(userId) {
+      // Return true if the request is allowed
+    };
+  }
+tests:
+  - name: "Allows requests up to the limit"
+    run: |
+      const allow = createRateLimiter(2, 1000, () => 0);
+      return [allow('u'), allow('u'), allow('u')];
+    expected: [true, true, false]
+  - name: "Tracks users separately"
+    run: |
+      const allow = createRateLimiter(1, 1000, () => 0);
+      return [allow('a'), allow('b'), allow('a')];
+    expected: [true, true, false]
+  - name: "Frees a slot after the window passes"
+    run: |
+      let time = 0;
+      const allow = createRateLimiter(1, 1000, () => time);
+      const first = allow('u');
+      time = 999;
+      const early = allow('u');
+      time = 1000;
+      return [first, early, allow('u')];
+    expected: [true, false, true]
+  - name: "The window slides"
+    run: |
+      let time = 0;
+      const allow = createRateLimiter(2, 1000, () => time);
+      allow('u');
+      time = 600;
+      allow('u');
+      time = 1100;
+      return [allow('u'), allow('u')];
+    expected: [true, false]
+  - name: "Rejected requests do not use a slot"
+    run: |
+      let time = 0;
+      const allow = createRateLimiter(1, 1000, () => time);
+      allow('u');
+      time = 500;
+      allow('u');
+      time = 1000;
+      return allow('u');
+    expected: true
+hints:
+  - "Store the timestamps of each user's accepted requests."
+  - "A timestamp t still counts while now() - t < windowMs."
+  - "Drop expired timestamps first, then compare the count with the limit. Record only accepted requests."
+solution: |
+  function createRateLimiter(limit, windowMs, now) {
+    const hits = new Map();
+    return function allow(userId) {
+      const time = now();
+      const recent = (hits.get(userId) ?? []).filter((t) => time - t < windowMs);
+      const allowed = recent.length < limit;
+      if (allowed) recent.push(time);
+      hits.set(userId, recent);
+      return allowed;
+    };
+  }
+---
+
+One noisy client should not take down your API, or run up your model bill.
+
+## Your task
+
+Write `createRateLimiter(limit, windowMs, now)` returning `allow(userId)`:
+
+- Allow at most `limit` accepted requests per user within any window of `windowMs`.
+- A request made exactly `windowMs` ago no longer counts.
+- Rejected requests do not count.
+
+`now()` returns the current time in milliseconds, so tests can control the clock.

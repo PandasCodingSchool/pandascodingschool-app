@@ -1,0 +1,77 @@
+---
+title: "Retry with Exponential Backoff"
+order: 4
+difficulty: Medium
+excerpt: "Make a flaky API call reliable: retry failures and wait longer after each one."
+tags: ["backend", "async", "reliability", "ai-agents"]
+functionName: retry
+relatedPost: production-ai-agent-architecture
+starterCode: |
+  async function retry(task, { retries, baseDelay, sleep }) {
+    // Call task() and retry it when it fails
+  }
+tests:
+  - name: "Returns the first successful result"
+    run: |
+      let calls = 0;
+      const value = await retry(async () => { calls++; return 'ok'; }, { retries: 3, baseDelay: 100, sleep: async () => {} });
+      return [value, calls];
+    expected: ["ok", 1]
+  - name: "Retries until the task succeeds"
+    run: |
+      let calls = 0;
+      const value = await retry(async () => { if (++calls < 3) throw new Error('busy'); return 'ok'; }, { retries: 3, baseDelay: 100, sleep: async () => {} });
+      return [value, calls];
+    expected: ["ok", 3]
+  - name: "Doubles the delay each time"
+    run: |
+      const delays = [];
+      await retry(async () => { throw new Error('down'); }, { retries: 3, baseDelay: 100, sleep: async (ms) => delays.push(ms) }).catch(() => {});
+      return delays;
+    expected: [100, 200, 400]
+  - name: "Throws the last error after all retries"
+    run: |
+      let calls = 0;
+      try {
+        await retry(async () => { throw new Error('fail ' + ++calls); }, { retries: 2, baseDelay: 10, sleep: async () => {} });
+        return 'did not throw';
+      } catch (error) {
+        return error.message;
+      }
+    expected: "fail 3"
+  - name: "Waits for the delay before retrying"
+    run: |
+      const log = [];
+      let calls = 0;
+      await retry(async () => { log.push('call'); if (++calls < 2) throw new Error('x'); }, { retries: 1, baseDelay: 5, sleep: async () => { await null; log.push('slept'); } });
+      return log;
+    expected: ["call", "slept", "call"]
+hints:
+  - "retries: 3 means up to 4 calls in total."
+  - "Use a loop with try/catch, and use return await so rejections are caught."
+  - "The delay before retry number n (starting at 0) is baseDelay * 2 ** n."
+solution: |
+  async function retry(task, { retries, baseDelay, sleep }) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await task();
+      } catch (error) {
+        if (attempt >= retries) throw error;
+        await sleep(baseDelay * 2 ** attempt);
+      }
+    }
+  }
+---
+
+LLM and third-party APIs fail now and then. Retrying immediately makes an overloaded service worse, so wait longer after each failure.
+
+## Your task
+
+Write `retry(task, { retries, baseDelay, sleep })`:
+
+- Return the result of the first successful `task()` call.
+- After a failure, `await sleep(delay)` and try again, at most `retries` more times.
+- The delay starts at `baseDelay` and doubles each time.
+- If every call fails, throw the **last** error.
+
+`sleep` is passed in so the tests run instantly.

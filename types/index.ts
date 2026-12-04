@@ -31,6 +31,37 @@ export interface Tool {
   content: string;
 }
 
+export const CHALLENGE_DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
+
+export type ChallengeDifficulty = (typeof CHALLENGE_DIFFICULTIES)[number];
+
+export interface ChallengeTest {
+  name: string;
+  /** JavaScript function body that calls the user's function and returns a value */
+  run: string;
+  expected: unknown;
+}
+
+export interface ChallengeSummary {
+  slug: string;
+  title: string;
+  excerpt: string;
+  difficulty: ChallengeDifficulty;
+  tags: string[];
+  order: number;
+}
+
+export interface Challenge extends ChallengeSummary {
+  functionName: string;
+  starterCode: string;
+  tests: ChallengeTest[];
+  hints: string[];
+  solution: string;
+  relatedPost?: string;
+  draft: boolean;
+  content: string;
+}
+
 export interface NavItem {
   title: string;
   href: string;

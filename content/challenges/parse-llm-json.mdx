@@ -1,0 +1,59 @@
+---
+title: "Parse JSON from an LLM Response"
+order: 5
+difficulty: Medium
+excerpt: "Models wrap JSON in chat text and code fences. Extract it safely."
+tags: ["ai-engineering", "llm", "parsing"]
+functionName: parseModelJson
+relatedPost: production-ai-agent-architecture
+starterCode: |
+  function parseModelJson(reply) {
+    // Return the parsed object, or null if there is no valid object
+  }
+tests:
+  - name: "Parses plain JSON"
+    run: |
+      return parseModelJson('{"score": 7}');
+    expected: {"score": 7}
+  - name: "Handles a fenced code block"
+    run: |
+      return parseModelJson('```json\n{"score": 8}\n```');
+    expected: {"score": 8}
+  - name: "Ignores surrounding chat text"
+    run: |
+      return parseModelJson('Sure! Here it is: {"ok": true} Hope that helps.');
+    expected: {"ok": true}
+  - name: "Keeps nested objects intact"
+    run: |
+      return parseModelJson('Result: {"a": {"b": [1, 2]}}');
+    expected: {"a": {"b": [1, 2]}}
+  - name: "Returns null when there is no JSON"
+    run: |
+      return parseModelJson('I cannot answer that.');
+    expected: null
+  - name: "Returns null for broken JSON"
+    run: |
+      return parseModelJson('{"score": }');
+    expected: null
+hints:
+  - "You only need to handle one object per reply."
+  - "The object starts at the first { and ends at the last }."
+  - "JSON.parse throws on bad input. Catch it and return null."
+solution: |
+  function parseModelJson(reply) {
+    const start = reply.indexOf("{");
+    const end = reply.lastIndexOf("}");
+    if (start === -1 || end < start) return null;
+    try {
+      return JSON.parse(reply.slice(start, end + 1));
+    } catch {
+      return null;
+    }
+  }
+---
+
+You asked a model for JSON. It replied with a friendly sentence, a code fence, and then the JSON. Your pipeline must not crash.
+
+## Your task
+
+Write `parseModelJson(reply)`. Each reply contains **at most one** JSON object. Return it parsed, or `null` if there is no valid object.

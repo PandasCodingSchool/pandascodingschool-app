@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@vercel/analytics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
@@ -43,6 +44,7 @@ export function NewsletterForm({
       }
 
       setStatus("success");
+      track("newsletter_signup", { page: window.location.pathname });
       setEmail("");
     } catch {
       setStatus("error");
