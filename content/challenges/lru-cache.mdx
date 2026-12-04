@@ -1,0 +1,85 @@
+---
+title: "Design an LRU Cache"
+order: 8
+difficulty: Hard
+excerpt: "Keep the most recently used items and evict the rest, with a fixed capacity."
+tags: ["data-structures", "caching", "system-design"]
+functionName: createCache
+starterCode: |
+  function createCache(capacity) {
+    return {
+      get(key) {},
+      set(key, value) {},
+    };
+  }
+tests:
+  - name: "Returns stored values"
+    run: |
+      const cache = createCache(2);
+      cache.set('a', 1);
+      return cache.get('a');
+    expected: 1
+  - name: "Returns -1 for a missing key"
+    run: |
+      return createCache(1).get('nope');
+    expected: -1
+  - name: "Evicts the least recently used key"
+    run: |
+      const cache = createCache(2);
+      cache.set('a', 1);
+      cache.set('b', 2);
+      cache.set('c', 3);
+      return [cache.get('a'), cache.get('b'), cache.get('c')];
+    expected: [-1, 2, 3]
+  - name: "Reading a key keeps it fresh"
+    run: |
+      const cache = createCache(2);
+      cache.set('a', 1);
+      cache.set('b', 2);
+      cache.get('a');
+      cache.set('c', 3);
+      return [cache.get('a'), cache.get('b')];
+    expected: [1, -1]
+  - name: "Updating a key keeps it fresh without evicting"
+    run: |
+      const cache = createCache(2);
+      cache.set('a', 1);
+      cache.set('b', 2);
+      cache.set('a', 10);
+      cache.set('c', 3);
+      return [cache.get('a'), cache.get('b'), cache.get('c')];
+    expected: [10, -1, 3]
+hints:
+  - "A JavaScript Map remembers the order keys were inserted."
+  - "To mark a key as recently used, delete it and set it again."
+  - "The oldest key is map.keys().next().value."
+solution: |
+  function createCache(capacity) {
+    const items = new Map();
+    return {
+      get(key) {
+        if (!items.has(key)) return -1;
+        const value = items.get(key);
+        items.delete(key);
+        items.set(key, value);
+        return value;
+      },
+      set(key, value) {
+        items.delete(key);
+        items.set(key, value);
+        if (items.size > capacity) items.delete(items.keys().next().value);
+      },
+    };
+  }
+---
+
+Caching model responses saves time and money, but memory is limited.
+
+## Your task
+
+Write `createCache(capacity)` with:
+
+- `get(key)`: the value, or `-1` if missing.
+- `set(key, value)`: add or update. When over capacity, evict the **least recently used** key.
+
+Both reading and writing count as use. Aim for constant time per operation.

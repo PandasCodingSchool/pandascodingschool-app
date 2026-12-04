@@ -15,7 +15,12 @@ import { FeaturedPost } from "@/components/featured-post";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { Reveal } from "@/components/reveal";
 import { NewsletterForm } from "@/components/newsletter-form";
-import { getAllBlogPosts, getAllTools } from "@/lib/content";
+import {
+  getAllBlogPosts,
+  getAllChallenges,
+  getAllTools,
+} from "@/lib/content";
+import { ChallengesHighlight } from "@/components/challenges-highlight";
 import { HeroGridBg } from "@/components/hero-grid-bg";
 import { getWebsiteJsonLd, getFAQJsonLd } from "@/lib/json-ld";
 import { HelpCircle } from "lucide-react";
@@ -164,6 +169,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <ChallengesHighlight challenges={getAllChallenges()} />
 
       {/* Features Grid */}
       <section className="border-b border-border/40 py-20">

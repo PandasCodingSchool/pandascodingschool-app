@@ -41,7 +41,7 @@ export function SiteHeader() {
             height={36}
             className="rounded-md"
           />
-          <span className="text-lg font-bold tracking-tight hidden sm:inline">
+          <span className="text-lg font-bold tracking-tight hidden sm:inline md:hidden lg:inline">
             {siteConfig.name}
           </span>
         </Link>
@@ -64,7 +64,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <form onSubmit={handleSearch} className="hidden lg:block">
+          <form onSubmit={handleSearch} className="hidden xl:block">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input

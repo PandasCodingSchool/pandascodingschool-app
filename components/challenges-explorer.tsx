@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, Flame, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { DifficultyBadge } from "@/components/difficulty-badge";
+import { useProgress } from "@/lib/progress";
+import { CHALLENGE_DIFFICULTIES, type ChallengeSummary } from "@/types";
+
+export function ChallengesExplorer({
+  challenges,
+}: {
+  challenges: ChallengeSummary[];
+}) {
+  const [query, setQuery] = useState("");
+  const [difficulty, setDifficulty] = useState<string | null>(null);
+  const { solved, streak } = useProgress();
+
+  const normalized = query.trim().toLowerCase();
+  const filtered = challenges.filter(
+    (c) =>
+      (!difficulty || c.difficulty === difficulty) &&
+      [c.title, c.excerpt, ...c.tags].join(" ").toLowerCase().includes(normalized)
+  );
+  const solvedCount = challenges.filter((c) => solved[c.slug]).length;
+
+  return (
+    <div>
+      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <CheckCircle2 className="h-4 w-4 text-primary" />
+          {solvedCount} of {challenges.length} solved
+        </span>
+        <span className="flex items-center gap-1.5">
+          <Flame className="h-4 w-4 text-orange-500" />
+          {streak} day streak
+        </span>
+      </div>
+
+      <div className="relative mb-4">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search challenges..."
+          aria-label="Search challenges"
+          className="h-11 pl-9 text-base"
+        />
+      </div>
+
+      <div className="mb-8 flex flex-wrap gap-2">
+        {[null, ...CHALLENGE_DIFFICULTIES].map((level) => (
+          <button
+            key={level ?? "All"}
+            type="button"
+            aria-pressed={difficulty === level}
+            onClick={() => setDifficulty(level)}
+          >
+            <Badge variant={difficulty === level ? "default" : "outline"}>
+              {level ?? "All"}
+            </Badge>
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-12 text-center text-muted-foreground">
+          No challenges match. Try a different search or difficulty.
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {filtered.map((challenge) => (
+            <li key={challenge.slug}>
+              <Link
+                href={`/challenges/${challenge.slug}`}
+                className="group flex items-start gap-3 rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
+              >
+                {solved[challenge.slug] ? (
+                  <CheckCircle2 aria-label="Solved" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                ) : (
+                  <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border border-border" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-semibold text-foreground group-hover:text-primary">
+                      {challenge.title}
+                    </h2>
+                    <DifficultyBadge difficulty={challenge.difficulty} />
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {challenge.excerpt}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {challenge.tags.map((tag) => (
+                      <Badge key={tag} variant="secondary" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

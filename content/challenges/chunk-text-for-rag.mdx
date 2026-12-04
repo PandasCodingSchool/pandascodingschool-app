@@ -1,0 +1,59 @@
+---
+title: "Chunk Text for a RAG Pipeline"
+order: 2
+difficulty: Easy
+excerpt: "Split a document into overlapping word chunks, the first step of most retrieval pipelines."
+tags: ["ai-engineering", "rag", "strings"]
+functionName: chunkText
+relatedPost: how-i-built-ai-resume-matcher
+starterCode: |
+  function chunkText(text, size, overlap) {
+    // Return an array of strings
+  }
+tests:
+  - name: "Splits without overlap"
+    run: |
+      return chunkText('a b c d e', 2, 0);
+    expected: ["a b", "c d", "e"]
+  - name: "Neighbouring chunks share words"
+    run: |
+      return chunkText('a b c d e', 3, 1);
+    expected: ["a b c", "c d e"]
+  - name: "Does not emit a redundant tail"
+    run: |
+      return chunkText('a b c d', 4, 2);
+    expected: ["a b c d"]
+  - name: "Ignores extra whitespace"
+    run: |
+      return chunkText('  a   b\n\nc  ', 2, 0);
+    expected: ["a b", "c"]
+  - name: "Empty text gives no chunks"
+    run: |
+      return chunkText('   ', 3, 1);
+    expected: []
+hints:
+  - "Split on any run of whitespace, and drop empty strings."
+  - "Each new chunk starts size - overlap words after the previous one."
+  - "Stop as soon as a chunk reaches the last word."
+solution: |
+  function chunkText(text, size, overlap) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const chunks = [];
+    for (let start = 0; start < words.length; start += size - overlap) {
+      chunks.push(words.slice(start, start + size).join(" "));
+      if (start + size >= words.length) break;
+    }
+    return chunks;
+  }
+---
+
+Embedding models work best on small pieces of text. Overlap keeps a sentence that crosses a boundary from losing its context.
+
+## Your task
+
+Write `chunkText(text, size, overlap)`:
+
+- A word is any run of non-whitespace characters.
+- Each chunk has at most `size` words, joined by single spaces.
+- Each chunk repeats the last `overlap` words of the previous one. `overlap` is always smaller than `size`.
+- Stop once a chunk includes the final word.
