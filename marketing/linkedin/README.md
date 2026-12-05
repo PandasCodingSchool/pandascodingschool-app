@@ -8,6 +8,10 @@
 | 4 | Thu, 17 Dec 2026 | Playground and articles | [text](posts/2026-12-17-thu-playground.txt) | [image](4-playground.png) | [ ] |
 | 5 | Tue, 22 Dec 2026 | Daily habit | [text](posts/2026-12-22-tue-daily-habit.txt) | [image](5-daily-habit.png) | [ ] |
 
+## Page banner
+
+Upload [banner.png](banner.png) as the LinkedIn page cover image.
+
 ## On each posting day
 
 1. Copy the whole text file into a new LinkedIn post.
@@ -20,8 +24,8 @@ LinkedIn may show posts with links to fewer people. You could try putting the li
 
 ## Changing the images
 
-Edit the text in `generate.js`, then run this from the project root:
+Edit the text in `../generate.js`, then run this from the project root. It renders the LinkedIn and Instagram images:
 
 ```
-node marketing/linkedin/generate.js
+node marketing/generate.js
 ```

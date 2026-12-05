@@ -1,0 +1,15 @@
+Code failing and no idea why? 😩
+
+See exactly what broke:
+
+1️⃣ Read a short, realistic problem
+2️⃣ Write your solution
+3️⃣ Run the tests: expected vs actual
+4️⃣ Reveal hints one at a time
+5️⃣ Still stuck? Study the solution
+
+Can you spot both pagination bugs? 🐛
+
+🔗 Link in bio
+
+#debugging #coding #programmingtips #learntocode #webdeveloper

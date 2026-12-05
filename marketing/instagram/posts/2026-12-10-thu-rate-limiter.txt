@@ -1,0 +1,16 @@
+One noisy client can take down your API. 🚨
+
+Can you build the thing that stops it?
+
+This week's challenge: a sliding window rate limiter.
+
+• A fixed number of requests per user per window
+• Old requests stop counting as time moves
+• Rejected requests don't use a slot
+
+How would you store the timestamps? Tell us below 👇
+
+Save this for your next practice session 📌
+🔗 Link in bio
+
+#codingchallenge #javascript #backend #systemdesign #developers
