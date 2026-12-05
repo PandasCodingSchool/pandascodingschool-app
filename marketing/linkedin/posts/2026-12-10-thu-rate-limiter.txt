@@ -1,0 +1,19 @@
+One noisy client can take down your API. 🚨
+
+Can you stop it?
+
+This week's challenge: build a sliding window rate limiter.
+
+The rules:
+• Each user gets a fixed number of requests per time window
+• Old requests stop counting as the window moves
+• Rejected requests don't use up a slot
+
+Sounds simple. The edge cases are where it gets interesting.
+
+Try it here:
+https://pandascodingschool.com/challenges/sliding-window-rate-limiter
+
+How would you store the timestamps? Tell us in the comments.
+
+#backend #systemdesign #javascript #codingchallenge

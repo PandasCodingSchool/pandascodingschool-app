@@ -1,0 +1,15 @@
+🐼 Reading about code is easy. Writing it is where you learn.
+
+Today we're launching Coding Challenges on Panda Coding School.
+
+✅ 17 practical engineering problems
+✅ JavaScript, TypeScript, Python and SQL
+✅ Write and run code in your browser
+✅ Free, with no signup or setup
+
+Fix a pagination bug. Chunk text for a RAG pipeline. Design an LRU cache.
+
+Which one will you try first? 👇
+https://pandascodingschool.com/challenges
+
+#coding #softwareengineering #developers #learntocode

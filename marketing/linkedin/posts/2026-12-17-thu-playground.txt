@@ -1,0 +1,12 @@
+Want to test an idea without installing anything? ⚡
+
+Our online playground runs JavaScript, TypeScript, Python and SQL in your browser.
+
+And some of our articles now have editable examples. Read about the Observer pattern or Kafka partitioning, change the code, and press Run.
+
+🔗 Playground: https://pandascodingschool.com/playground
+🔗 Try it in an article: https://pandascodingschool.com/blog/event-driven-architecture-with-kafka
+
+What should we make runnable next?
+
+#python #sql #typescript #kafka #webdevelopment

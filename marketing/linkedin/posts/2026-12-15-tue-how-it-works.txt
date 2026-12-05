@@ -1,0 +1,14 @@
+Stuck on a coding problem with no idea why? 😩
+
+Here's how our challenges help:
+
+1️⃣ Read a short, realistic problem
+2️⃣ Write your solution in the browser
+3️⃣ Run the tests and compare expected with actual results
+4️⃣ Need a nudge? Reveal hints one at a time
+5️⃣ Still stuck? Study the solution
+
+Start with an easy one: find two bugs in a pagination function.
+https://pandascodingschool.com/challenges/fix-pagination-bug
+
+#debugging #programming #developers #learning
