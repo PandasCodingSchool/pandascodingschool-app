@@ -52,3 +52,77 @@ First-class support for streaming responses, intermediate states, and real-time 
 ## When to Use LangGraph
 
 Use LangGraph when you need complex, stateful AI workflows that go beyond simple chain-of-thought prompting. It excels at multi-agent coordination, workflows with branching logic, and systems that need human oversight. If you just need simple LLM calls, LangGraph is overkill.
+
+## LangGraph Quick Start: A Minimal Stateful Agent
+
+Install it with `pip install langgraph`. Here is the smallest useful graph: a shared state, two nodes and the edges between them.
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class State(TypedDict):
+    question: str
+    draft: str
+    approved: bool
+
+
+def write_draft(state: State) -> dict:
+    # Call your LLM here
+    return {"draft": f"Answer to: {state['question']}"}
+
+
+def review(state: State) -> dict:
+    return {"approved": len(state["draft"]) > 0}
+
+
+builder = StateGraph(State)
+builder.add_node("write_draft", write_draft)
+builder.add_node("review", review)
+builder.add_edge(START, "write_draft")
+builder.add_edge("write_draft", "review")
+builder.add_edge("review", END)
+
+graph = builder.compile()
+print(graph.invoke({"question": "What is LangGraph?"}))
+```
+
+Add `add_conditional_edges` to branch, loop back for retries, or route to a human approval step. Pair it with a checkpointer to persist state between runs.
+
+## LangGraph vs LangChain vs CrewAI
+
+| Question | LangGraph | LangChain (chains) | CrewAI |
+| --- | --- | --- | --- |
+| Control flow | Explicit graph, loops and branches | Mostly linear chains | Role-based agents and tasks |
+| State and memory | First-class, checkpointed | Manual | Built-in but less granular |
+| Human-in-the-loop | Native interrupts | Custom | Limited |
+| Best for | Production agents that need control | Simple LLM pipelines | Fast multi-agent prototypes |
+
+## Pricing
+
+LangGraph itself is free and open source. You pay for the LLM calls you make. LangChain also offers paid hosted tooling (LangSmith and LangGraph Platform) for tracing, deployment and monitoring, but you don't need them to get started.
+
+## Pros and Cons in Practice
+
+LangGraph rewards you when your workflow has loops, retries or human approval. The cost is a steeper learning curve than a plain prompt chain, and debugging a large graph is easier with tracing turned on. If your task is a single LLM call, skip it.
+
+## Learn More
+
+- Designing agents for real traffic: [Production AI agent architecture](/blog/production-ai-agent-architecture)
+- Practice the building blocks: [Chunk text for RAG](/challenges/chunk-text-for-rag), [Parse LLM JSON](/challenges/parse-llm-json) and [Trim chat history](/challenges/trim-chat-history)
+- Compare more tools in [Best AI coding tools in 2026](/blog/best-ai-coding-tools-2026)
+
+## LangGraph FAQ
+
+### What is LangGraph used for?
+Building stateful, multi-step AI agents where you need explicit control over branching, loops, memory and human approval, such as support bots, research assistants and complex RAG pipelines.
+
+### Do I need LangChain to use LangGraph?
+LangGraph is built by the LangChain team and integrates tightly with it, but its core graph API can be used on its own with any LLM client.
+
+### Is LangGraph free?
+Yes. The library is open source. Costs come from the model providers you call and any optional hosted LangChain services.
+
+### Is LangGraph good for beginners?
+It helps to know Python and basic LLM calls first. Start with a two-node graph like the one above, then add conditional edges and a checkpointer.

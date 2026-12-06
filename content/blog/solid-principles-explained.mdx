@@ -1,7 +1,7 @@
 ---
-title: "SOLID Principles Explained with Real-World Examples | Complete Guide for Developers"
+title: "SOLID Principles Explained with JavaScript & TypeScript Examples"
 date: "2026-06-02"
-excerpt: "Learn the SOLID principles with simple explanations, real-world analogies, and TypeScript examples. Improve your software design and write cleaner, scalable, maintainable code."
+excerpt: "SOLID principles explained simply, with real-world analogies and TypeScript examples that also apply to JavaScript, Python and Java. Includes a cheat sheet and FAQ."
 author: "Panda Coding School"
 category: "Tutorials"
 tags:
@@ -14,6 +14,18 @@ tags:
     "clean-code",
   ]
 image: "/assets/solid.png"
+updated: "2026-12-06"
+faqs:
+  - question: "What are the SOLID principles in programming?"
+    answer: "SOLID is five object-oriented design principles: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation and Dependency Inversion. Together they help you write code that is easier to change, test and extend."
+  - question: "Do SOLID principles apply to JavaScript and TypeScript?"
+    answer: "Yes. TypeScript interfaces and classes map directly to the principles, and in plain JavaScript you apply the same ideas with modules, composition, duck typing and dependency injection through function arguments."
+  - question: "Who created the SOLID principles?"
+    answer: "Robert C. Martin (Uncle Bob) introduced the principles in the early 2000s, and Michael Feathers coined the SOLID acronym."
+  - question: "Are SOLID principles still valid today?"
+    answer: "Yes, as guidelines rather than strict rules. They matter most as codebases and teams grow. In small scripts, over-applying them just adds needless abstraction."
+  - question: "What is the easiest SOLID principle to start with?"
+    answer: "Single Responsibility. If you can describe a class or function with an and (it validates and saves and emails), split it."
 draft: false
 readingTime: 12
 ---
@@ -462,6 +474,22 @@ These principles are heavily used in:
 - ASP.NET Core
 - Django
 - Enterprise applications
+
+---
+
+# SOLID Cheat Sheet
+
+| Principle | Smell it fixes | Quick test | JS/TS tip |
+| --- | --- | --- | --- |
+| **S**ingle Responsibility | God classes | Can you describe it without "and"? | Small modules, one reason to change |
+| **O**pen/Closed | Growing `if/else` or `switch` chains | Can you add a case without editing old code? | Strategy objects or a lookup map of handlers |
+| **L**iskov Substitution | Subclass throws or ignores parent behavior | Can you swap child for parent safely? | Prefer composition over inheritance |
+| **I**nterface Segregation | Interfaces with unused methods | Does every implementer use every method? | Several small `interface` types |
+| **D**ependency Inversion | Classes that `new` their own dependencies | Can you swap a dependency in a test? | Pass dependencies as constructor or function arguments |
+
+## SOLID in JavaScript, Python and Other Languages
+
+The examples above use TypeScript, but the ideas are language-agnostic. In JavaScript, use modules and factory functions instead of interfaces. In Python, use abstract base classes or protocols. Related reading: [7 design patterns every developer should know](/blog/7-design-patterns-every-developer-should-know) and our [Kafka event-driven architecture guide](/blog/event-driven-architecture-with-kafka), where these principles show up in service design.
 
 ---
 

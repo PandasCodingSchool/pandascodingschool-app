@@ -56,3 +56,62 @@ PostHog was built for developers. The SDK is clean, the API is well-documented, 
 ## Who Should Use PostHog
 
 Any product team that wants a unified analytics platform without vendor lock-in. Particularly strong for startups and developer tools companies.
+
+## PostHog Pricing in Short
+
+PostHog has a free tier of 1 million events per month and then usage-based pricing, so cost scales with the events, recordings and flag requests you use. You can also self-host the open-source version, trading a bill for maintenance work. Check posthog.com for current rates before you budget.
+
+## Quick Setup in Next.js
+
+Install the client:
+
+```bash
+npm install posthog-js
+```
+
+Initialize it once on the client, for example in a provider component:
+
+```tsx
+"use client";
+import posthog from "posthog-js";
+import { useEffect } from "react";
+
+export function PostHogProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+      api_host: "https://us.i.posthog.com",
+      capture_pageview: true,
+    });
+  }, []);
+  return <>{children}</>;
+}
+```
+
+Then capture a custom event anywhere: `posthog.capture("signup_clicked", { plan: "free" })`.
+
+## PostHog vs Mixpanel vs Google Analytics
+
+| | PostHog | Mixpanel | Google Analytics |
+| --- | --- | --- | --- |
+| Open source / self-host | Yes | No | No |
+| Session recordings | Included | Add-on / separate tool | No |
+| Feature flags and A/B tests | Included | Limited | No |
+| Best for | Product teams that want one tool | Event analytics at scale | Marketing and traffic reporting |
+
+## What PostHog Is Not
+
+PostHog is a product analytics suite, not a search-traffic tool. To see how people find your site, pair it with Google Search Console. Our [guide to the best AI tools in 2026](/blog/best-ai-coding-tools-2026) covers more tools worth adding to your stack.
+
+## PostHog FAQ
+
+### What is PostHog used for?
+Tracking what users do in your product (events, funnels, retention), watching session recordings, shipping features behind flags and running A/B tests, all in one platform.
+
+### Is PostHog free?
+There is a generous free tier (1 million events a month) and the open-source edition can be self-hosted.
+
+### Is PostHog legit and safe?
+It is a widely used open-source product with public code. For privacy, you can self-host, mask inputs in recordings and configure consent for EU users.
+
+### Is PostHog better than Google Analytics?
+They solve different problems. Google Analytics is stronger for marketing and traffic reporting. PostHog is stronger for in-product behavior, experiments and debugging UX.
