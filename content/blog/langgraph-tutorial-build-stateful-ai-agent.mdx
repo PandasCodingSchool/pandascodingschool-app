@@ -1,0 +1,360 @@
+---
+title: "LangGraph Tutorial: Build a Stateful AI Agent in Python (Step by Step)"
+date: "2026-12-06"
+updated: "2026-12-06"
+excerpt: "A friendly LangGraph tutorial for beginners. Build a stateful AI agent in Python step by step: state, nodes, conditional edges, loops, memory and human approval, with code you can run."
+author: "Panda Coding School"
+category: "Tutorials"
+tags:
+  [
+    "langgraph",
+    "ai-agents",
+    "python",
+    "langchain",
+    "llm",
+    "tutorial",
+    "agent-orchestration",
+    "ai-engineering",
+  ]
+faqs:
+  - question: "What is LangGraph and what is it used for?"
+    answer: "LangGraph is an open-source Python (and JavaScript) framework for building stateful AI agents as graphs. Nodes do the work, edges decide what runs next, and a shared state carries information between steps. It is used for agents that need loops, branching, memory or human approval."
+  - question: "Is LangGraph better than LangChain?"
+    answer: "They are not rivals. LangChain is great for simple chains and integrations, while LangGraph gives you explicit control over loops, branching and state. If your flow is a straight line, a chain is fine. If it needs retries, decisions or a human in the middle, reach for LangGraph."
+  - question: "Do I need an API key to follow a LangGraph tutorial?"
+    answer: "Not for the first steps. The graph, state and routing parts run with plain Python functions. You only need an API key (for example Anthropic or OpenAI) when you swap a node for a real LLM call."
+  - question: "How does LangGraph remember things between runs?"
+    answer: "Through checkpointers. Compile the graph with a checkpointer such as MemorySaver and call it with a thread_id. LangGraph saves the state after each step, so you can pause, resume or continue the same conversation later."
+  - question: "Is LangGraph hard to learn?"
+    answer: "The ideas are small: state, nodes, edges. Most beginners get a first graph running in under an hour. The harder part is designing a good flow for your problem, which comes with practice."
+image: "/assets/production-ai-agent-architecture.png"
+draft: false
+---
+
+Most AI agent tutorials show you something that works once, on a good day, with a friendly prompt. Then you try to add a retry, or a "wait, ask a human first" step, and the whole thing turns into a pile of `if` statements around an LLM call.
+
+That is exactly the problem **LangGraph** is built for. In this **LangGraph tutorial** we'll build a small but real **stateful AI agent in Python**, one step at a time. It writes a short answer, critiques itself, rewrites if needed, and then pauses for a human to approve it.
+
+You don't need to know LangChain. If you can read Python, you're good.
+
+Here's what we'll cover:
+
+1. The big idea (in plain English)
+2. A first graph that runs without any API key
+3. Branching and looping with conditional edges
+4. Plugging in a real LLM
+5. Memory with checkpointers
+6. Pausing for human approval
+7. The mistakes I'd help you skip
+
+---
+
+# The Big Idea: An Agent Is a Flowchart With Memory
+
+Forget the jargon for a second. Think about how you'd draw an agent on a whiteboard:
+
+```
+  [Write draft] ──► [Critique] ──► good enough? ──yes──► [Done]
+        ▲                              │
+        └──────────── no ──────────────┘
+```
+
+Boxes, arrows, and one decision. That's it. LangGraph lets you write that whiteboard drawing as code, using three ideas:
+
+| Idea | What it is | In the drawing |
+| --- | --- | --- |
+| **State** | A shared notebook every step can read and update | The notes you scribble next to the boxes |
+| **Nodes** | Python functions that do one piece of work | The boxes |
+| **Edges** | Rules for what runs next (fixed or conditional) | The arrows |
+
+The word **stateful** just means the notebook survives between steps, and, with the right setup, between runs too. If you want the production-grade view of the same ideas, our [AI agent architecture guide](/blog/production-ai-agent-architecture) goes deeper. For a quick overview of the tool itself, see the [LangGraph review](/tools/langgraph).
+
+---
+
+# Setup
+
+You'll need Python 3.10 or newer.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install langgraph
+```
+
+We'll add an LLM library later. For now, no API key needed.
+
+---
+
+# Step 1: Your First Graph
+
+Let's build the smallest graph that does anything: one node that writes a "draft".
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class State(TypedDict):
+    topic: str
+    draft: str
+
+
+def write_draft(state: State) -> dict:
+    # Later this will be an LLM call. For now, a placeholder.
+    return {"draft": f"A short note about {state['topic']}."}
+
+
+builder = StateGraph(State)
+builder.add_node("write_draft", write_draft)
+builder.add_edge(START, "write_draft")
+builder.add_edge("write_draft", END)
+
+graph = builder.compile()
+
+result = graph.invoke({"topic": "LangGraph"})
+print(result)
+```
+
+Run it and you'll get something like:
+
+```
+{'topic': 'LangGraph', 'draft': 'A short note about LangGraph.'}
+```
+
+Three things worth noticing:
+
+- **The state is a plain `TypedDict`.** No magic base class to learn.
+- **Nodes return only what changed.** `write_draft` returns `{"draft": ...}` and LangGraph merges it into the state. You don't hand back the whole thing.
+- **`START` and `END` are just markers** for where the flow begins and finishes.
+
+That's a complete graph. Everything else is variations on this shape.
+
+---
+
+# Step 2: Branching and Looping
+
+Here's where a graph starts to beat a straight chain. We'll add a critic, and a router that decides whether to loop back.
+
+To keep it easy to follow, the "writing" and "critiquing" are fake for now. The control flow is the real lesson.
+
+```python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+class State(TypedDict):
+    topic: str
+    draft: str
+    feedback: str
+    attempts: int
+
+
+def write_draft(state: State) -> dict:
+    attempts = state.get("attempts", 0) + 1
+    # Pretend each rewrite gets a little longer and better
+    draft = f"Note about {state['topic']}. " + "More detail. " * attempts
+    return {"draft": draft, "attempts": attempts}
+
+
+def critique(state: State) -> dict:
+    if len(state["draft"]) < 40:
+        return {"feedback": "Too short, add more detail."}
+    return {"feedback": "OK"}
+
+
+def route_after_critique(state: State) -> str:
+    # Stop if it's good, or if we've tried enough times
+    if state["feedback"] == "OK" or state["attempts"] >= 3:
+        return "done"
+    return "revise"
+
+
+builder = StateGraph(State)
+builder.add_node("write_draft", write_draft)
+builder.add_node("critique", critique)
+
+builder.add_edge(START, "write_draft")
+builder.add_edge("write_draft", "critique")
+builder.add_conditional_edges(
+    "critique",
+    route_after_critique,
+    {"revise": "write_draft", "done": END},
+)
+
+graph = builder.compile()
+print(graph.invoke({"topic": "LangGraph"}))
+```
+
+The star of the show is `add_conditional_edges`. After `critique` runs, LangGraph calls `route_after_critique`, takes the string it returns, and looks it up in the dictionary to find the next node. `"revise"` sends us back to `write_draft`, which is the loop. `"done"` ends the run.
+
+> **Notice the `attempts >= 3` guard.** Every loop needs an exit. An agent that keeps "improving" forever will happily burn through your API budget. I always add a hard cap, even when I'm sure the model will behave.
+
+Doing this with a chain of function calls is possible, but you'd be hand-rolling the loop, the counter, and the bookkeeping. Here the structure is visible in one place.
+
+---
+
+# Step 3: Swap In a Real LLM
+
+Now let's replace the fake writer and critic with a real model. I'll use Anthropic's Claude through the LangChain integration, but any chat model works the same way.
+
+```bash
+pip install langchain-anthropic
+export ANTHROPIC_API_KEY="your-key-here"
+```
+
+```python
+from langchain_anthropic import ChatAnthropic
+
+llm = ChatAnthropic(model="claude-sonnet-5-5")
+
+
+def write_draft(state: State) -> dict:
+    attempts = state.get("attempts", 0) + 1
+    prompt = f"Write a clear 3-sentence explanation of: {state['topic']}."
+    if state.get("feedback") and state["feedback"] != "OK":
+        prompt += (
+            f"\n\nYour previous draft was:\n{state['draft']}"
+            f"\n\nFix this problem: {state['feedback']}"
+        )
+    response = llm.invoke(prompt)
+    return {"draft": response.content, "attempts": attempts}
+
+
+def critique(state: State) -> dict:
+    prompt = (
+        "You are a strict editor. Review the draft below. "
+        "If it is clear and accurate, reply with exactly: OK. "
+        "Otherwise reply with one short sentence describing the main problem.\n\n"
+        f"Draft:\n{state['draft']}"
+    )
+    response = llm.invoke(prompt)
+    return {"feedback": response.content.strip()}
+```
+
+Everything else, the graph, the router, the edges, stays exactly the same. That's the payoff of keeping nodes small: you can change what a step does without touching the flow.
+
+A few honest notes from experience:
+
+- **LLM judges are inconsistent.** Sometimes the critic says "OK" to a mediocre draft, sometimes it nitpicks a good one. That's why the attempts cap matters.
+- **Free-text feedback is fragile.** Checking `== "OK"` works for a demo. In real projects, ask for structured output (JSON) and validate it. Our [Parse LLM JSON challenge](/challenges/parse-llm-json) is good practice for exactly this.
+- **Model names change.** If the model name above doesn't work for you, check your provider's current model list.
+
+---
+
+# Step 4: Give It Memory With a Checkpointer
+
+So far each `invoke` starts from scratch. To make the agent remember, we compile the graph with a **checkpointer**, which saves the state after every step.
+
+```python
+from langgraph.checkpoint.memory import MemorySaver
+
+graph = builder.compile(checkpointer=MemorySaver())
+
+config = {"configurable": {"thread_id": "demo-1"}}
+
+graph.invoke({"topic": "LangGraph"}, config)
+
+# Later: read what the agent knows for this thread
+print(graph.get_state(config).values)
+```
+
+The `thread_id` is like a conversation ID. Use the same one and you're continuing the same thread. Use a new one and you start fresh. That's how one agent can serve many users at once without mixing them up.
+
+`MemorySaver` keeps everything in RAM, which is perfect for learning and tests. In production you'd swap it for a database-backed checkpointer so state survives restarts. Also remember that long conversations grow the state, so you'll want to trim history. The [Trim chat history challenge](/challenges/trim-chat-history) is a nice way to practice that.
+
+---
+
+# Step 5: Pause for a Human
+
+This is my favourite feature, and the one that makes agents actually safe to deploy. Before anything gets published, sent or deleted, let a person say yes or no.
+
+LangGraph does this with `interrupt`. The graph pauses, saves its state, and waits. It needs the checkpointer from the last step, because that's where it parks the paused run.
+
+```python
+from langgraph.types import interrupt, Command
+
+
+class State(TypedDict):
+    topic: str
+    draft: str
+    feedback: str
+    attempts: int
+    approved: bool
+
+
+def human_approval(state: State) -> dict:
+    decision = interrupt(
+        {"question": "Publish this draft?", "draft": state["draft"]}
+    )
+    return {"approved": decision == "yes"}
+```
+
+Wire it in after the critique loop. In the router, send `"done"` to `human_approval` instead of `END`, then connect `human_approval` to `END`:
+
+```python
+builder.add_node("human_approval", human_approval)
+builder.add_conditional_edges(
+    "critique",
+    route_after_critique,
+    {"revise": "write_draft", "done": "human_approval"},
+)
+builder.add_edge("human_approval", END)
+
+graph = builder.compile(checkpointer=MemorySaver())
+config = {"configurable": {"thread_id": "post-1"}}
+
+# 1) Runs until it hits interrupt(), then pauses
+graph.invoke({"topic": "LangGraph"}, config)
+
+# ...a human reads the draft, then decides...
+
+# 2) Resume the same thread with their answer
+final = graph.invoke(Command(resume="yes"), config)
+print(final["approved"])  # True
+```
+
+The first call stops at the approval step and returns. Hours later, even, if your checkpointer is persistent, you resume with `Command(resume="yes")` and the graph continues from exactly where it stopped. No polling, no custom state machine.
+
+---
+
+# The Mistakes I'd Help You Skip
+
+**1. Putting everything in one giant node.** If a node does "search, summarize, decide, and format", you've rebuilt a script. Small nodes are easier to test, swap and debug.
+
+**2. Forgetting the exit condition.** Every loop needs a cap or a clear stopping rule. Always.
+
+**3. Stuffing huge objects into state.** State gets saved at every step. Keep it lean, and store big files or documents elsewhere, keeping just an ID in the state.
+
+**4. Skipping tracing.** When a graph misbehaves, you want to see which node ran, in what order, with what input. Turn on a tracing tool early, before you need it.
+
+**5. Reaching for LangGraph when you don't need it.** If your task is one prompt in, one answer out, a plain function is better. LangGraph pays off when you have loops, branches, memory or approvals.
+
+---
+
+# LangGraph vs LangChain vs CrewAI
+
+| | LangGraph | LangChain chains | CrewAI |
+| --- | --- | --- | --- |
+| Flow | Explicit graph with loops and branches | Mostly linear | Role-based agents and tasks |
+| State | First-class and checkpointed | Manual | Built in, less granular |
+| Human in the loop | Native | Custom work | Limited |
+| Good for | Agents you want control over | Quick pipelines | Fast multi-agent prototypes |
+
+None of these is "the best". Pick the one that matches how much control you need.
+
+---
+
+# Where to Go Next
+
+You now have the whole mental model: **state, nodes, edges, loops, memory and interrupts**. From here:
+
+- Add **tools** (search, a database, an API) as nodes the agent can call.
+- Read about running agents safely under real traffic in [Production-Grade AI Agent Architecture](/blog/production-ai-agent-architecture).
+- Practice the building blocks with the [Chunk text for RAG](/challenges/chunk-text-for-rag) and [Cosine similarity search](/challenges/cosine-similarity-search) challenges, since many agents sit on top of retrieval.
+- See how LangGraph stacks up against other tools in the [best AI tools of 2026](/blog/best-ai-coding-tools-2026).
+
+My advice: build something tiny and slightly useful this week. A support-reply drafter, a PR summarizer, a note-taker. A real, small project teaches more than any tutorial, this one included.
+
+If you get stuck, or build something fun with it, I'd love to hear about it.
+
+Happy building! 🚀
