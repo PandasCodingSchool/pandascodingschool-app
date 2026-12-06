@@ -48,7 +48,7 @@ export const authorProfile = {
   name: "Panda Coding School",
   role: "AI Engineer & Builder",
   bio: "I build production AI systems and write about what actually works, what broke, and the lessons in between. Follow along for practical AI engineering, no hype.",
-  avatar: "/assets/Panda-developer.png",
+  avatar: "/assets/panda-avatar.png",
   twitter: "https://twitter.com/pandacodingschool",
 };
 
