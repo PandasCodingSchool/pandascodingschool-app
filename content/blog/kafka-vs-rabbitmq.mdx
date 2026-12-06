@@ -1,0 +1,289 @@
+---
+title: "Kafka vs RabbitMQ: Which Should You Choose? (With Code Examples)"
+date: "2026-12-06"
+updated: "2026-12-06"
+excerpt: "Kafka vs RabbitMQ explained in plain English: how each works, where each shines, side-by-side Node.js code, and a simple decision guide for event-driven microservices."
+author: "Panda Coding School"
+category: "Architecture"
+tags:
+  [
+    "kafka",
+    "rabbitmq",
+    "message-queue",
+    "event-driven-architecture",
+    "microservices",
+    "system-design",
+    "backend",
+    "nodejs",
+  ]
+faqs:
+  - question: "What is the main difference between Kafka and RabbitMQ?"
+    answer: "RabbitMQ is a message broker built around queues: it routes messages to consumers and normally removes them once they are acknowledged. Kafka is a distributed event log: it appends events to partitioned topics and keeps them for a retention period, so many consumers can read, and re-read, the same history."
+  - question: "Is Kafka faster than RabbitMQ?"
+    answer: "For sustained, high-volume throughput Kafka generally wins, because it writes sequentially to partitioned logs and scales out by adding partitions and brokers. For low-latency delivery of individual messages at moderate volume, RabbitMQ is often just as good or better. Always benchmark with your own workload."
+  - question: "Can RabbitMQ replay messages like Kafka?"
+    answer: "Classic RabbitMQ queues delete messages after acknowledgement, so there is no replay. RabbitMQ Streams, a newer feature, add a log-like structure that supports re-reading, but replay remains Kafka's core strength."
+  - question: "When should I use RabbitMQ instead of Kafka?"
+    answer: "Pick RabbitMQ for task queues and background jobs, flexible routing (topic, direct, fanout exchanges), per-message priorities or TTLs, request/reply patterns, and teams that want simpler operations at moderate scale."
+  - question: "Can I use Kafka and RabbitMQ together?"
+    answer: "Yes, and many companies do. A common pattern is Kafka as the durable event backbone and RabbitMQ for job queues and routing inside specific services."
+  - question: "Is Kafka overkill for a small project?"
+    answer: "Often, yes. If you have a handful of services and just need to hand work to background workers, a simple queue is easier to run and reason about. Choose Kafka when you need replay, streaming, or very high throughput."
+image: "/assets/Kafka.png"
+draft: false
+---
+
+Every few months, someone on a team asks the same question: "Should we use **Kafka or RabbitMQ**?" And the conversation usually goes badly, because both tools move messages between services, so they look like substitutes. They're not. They're built on two different ideas.
+
+Once you see that idea, the choice gets much easier. In this guide I'll explain how each works in plain English, show the same scenario in code with both, and finish with a simple way to decide.
+
+If you're new to the Kafka side, our [Kafka event-driven architecture guide](/blog/event-driven-architecture-with-kafka) covers topics, partitions and consumer groups in depth. You don't need it to follow along here.
+
+---
+
+# The Short Answer
+
+| If you need... | Reach for |
+| --- | --- |
+| Background jobs, task queues, work distribution | **RabbitMQ** |
+| Flexible routing rules and per-message control | **RabbitMQ** |
+| Event streaming, replay, event sourcing | **Kafka** |
+| Very high throughput and long retention | **Kafka** |
+| Many independent consumers reading the same history | **Kafka** |
+| A small system and simple operations | **RabbitMQ** (usually) |
+
+Now let's understand *why*.
+
+---
+
+# The Core Difference: A Mailbox vs a Logbook
+
+Here's the mental model I use.
+
+**RabbitMQ is a post office.** A producer drops a message in. The broker looks at the rules (the "exchange"), puts the message in the right mailbox (a queue), and delivers it to a consumer. Once the consumer says "got it" (an acknowledgement), the message is gone. The broker's job is *delivery*.
+
+**Kafka is a logbook.** Producers append events to the end of a long, ordered log. Consumers keep a bookmark (an "offset") of how far they've read. Reading doesn't remove anything. The event stays until the retention period expires. The broker's job is *storing the history*.
+
+```
+RabbitMQ (queue):                    Kafka (log):
+
+ Producer ─► [Exchange]               Producer ─► [ e1 e2 e3 e4 e5 e6 ... ]
+                │                                     ▲        ▲
+                ▼                                     │        │
+            [ Queue ] ─► Consumer              Consumer A   Consumer B
+         (message removed after ack)           (each has its own bookmark)
+```
+
+That single difference explains almost everything else.
+
+---
+
+# How Each One Works
+
+## RabbitMQ in a nutshell
+
+- **Producers** publish to an **exchange**.
+- The exchange routes messages to **queues** using rules: *direct* (exact key match), *topic* (pattern match like `orders.*`), *fanout* (copy to all queues), or *headers*.
+- **Consumers** receive messages from queues, and the broker **pushes** them out.
+- Messages are **acknowledged**. If a consumer crashes before acking, the message goes back for redelivery.
+- It has handy built-ins: per-message TTL, priorities, dead-letter exchanges and request/reply patterns.
+
+## Kafka in a nutshell
+
+- Producers write **events** to a **topic**, which is split into **partitions**.
+- The **key** of an event decides its partition, and order is guaranteed *within* a partition.
+- **Consumer groups** share the partitions of a topic. Each group tracks its own offsets, so multiple groups read the same data independently.
+- Events are **retained** for a configured time (or size), whether or not anyone has read them.
+- Consumers **pull** data at their own pace, and can rewind to reprocess history.
+
+---
+
+# Side by Side: The Same Scenario in Code
+
+Imagine an `order.created` event that a payment service needs to handle. Here it is in both tools, using Node.js.
+
+## RabbitMQ with `amqplib`
+
+```bash
+npm install amqplib
+```
+
+```ts
+// producer.ts
+import amqp from "amqplib";
+
+const conn = await amqp.connect("amqp://localhost");
+const channel = await conn.createChannel();
+
+await channel.assertQueue("order.created", { durable: true });
+
+channel.sendToQueue(
+  "order.created",
+  Buffer.from(JSON.stringify({ orderId: "ORD-1001", amount: 1999 })),
+  { persistent: true }
+);
+```
+
+```ts
+// consumer.ts
+import amqp from "amqplib";
+
+const conn = await amqp.connect("amqp://localhost");
+const channel = await conn.createChannel();
+
+await channel.assertQueue("order.created", { durable: true });
+await channel.prefetch(10); // don't flood a single worker
+
+channel.consume("order.created", async (msg) => {
+  if (!msg) return;
+
+  const order = JSON.parse(msg.content.toString());
+  await processPayment(order);
+
+  channel.ack(msg); // only now is the message removed
+});
+```
+
+Notice the **`ack`**. Until you call it, RabbitMQ keeps the message and will redeliver it if your worker dies. Add more consumers on the same queue and RabbitMQ shares the work between them, which is why it's so good for job queues.
+
+## Kafka with `kafkajs`
+
+```bash
+npm install kafkajs
+```
+
+```ts
+// producer.ts
+import { Kafka } from "kafkajs";
+
+const kafka = new Kafka({ clientId: "orders", brokers: ["localhost:9092"] });
+const producer = kafka.producer();
+
+await producer.connect();
+await producer.send({
+  topic: "order.created",
+  messages: [
+    {
+      key: "ORD-1001", // same key => same partition => ordered
+      value: JSON.stringify({ orderId: "ORD-1001", amount: 1999 }),
+    },
+  ],
+});
+```
+
+```ts
+// consumer.ts
+import { Kafka } from "kafkajs";
+
+const kafka = new Kafka({ clientId: "payments", brokers: ["localhost:9092"] });
+const consumer = kafka.consumer({ groupId: "payment-service" });
+
+await consumer.connect();
+await consumer.subscribe({ topic: "order.created", fromBeginning: true });
+
+await consumer.run({
+  eachMessage: async ({ message }) => {
+    const order = JSON.parse(message.value!.toString());
+    await processPayment(order);
+    // The offset is committed for you. The event itself stays in the log.
+  },
+});
+```
+
+Now the interesting part. Next month a new **analytics service** needs every order event. With Kafka you start a consumer in a new group with `fromBeginning: true` and it reads the whole history. With RabbitMQ, those old messages were deleted as soon as the payment service acked them. You'd have to add a new queue and only get orders from that moment on.
+
+That's the logbook versus mailbox idea in action.
+
+---
+
+# Comparison Table
+
+| | RabbitMQ | Kafka |
+| --- | --- | --- |
+| Model | Message broker with queues | Distributed, partitioned event log |
+| Delivery | Broker pushes to consumers | Consumers pull at their own pace |
+| After consumption | Message removed (on ack) | Event retained until retention expires |
+| Replay history | Not with classic queues (Streams add it) | Yes, a core feature |
+| Ordering | Per queue | Per partition |
+| Routing | Rich: direct, topic, fanout, headers | Simple: topic plus key |
+| Scaling | Add consumers and nodes; vertical growth is common | Add partitions and brokers; built to scale out |
+| Throughput | Strong at moderate volume | Built for very high volume |
+| Priorities and per-message TTL | Built in | Not built in |
+| Operations | Generally lighter to run | More moving parts (brokers, partitions, schema tooling) |
+| Typical use | Task queues, RPC, workflows, notifications | Event streaming, event sourcing, data pipelines, analytics |
+
+Treat throughput claims with care. Real numbers depend on message size, durability settings and hardware, so benchmark with your own workload before betting a design on them.
+
+---
+
+# When RabbitMQ Is the Better Choice
+
+- **Background jobs.** Sending emails, resizing images, generating PDFs. Work is handed out, done, and forgotten.
+- **Complex routing.** You want "send `orders.eu.*` here and everything tagged `urgent` there" without writing code. Exchanges are great at this.
+- **Per-message needs.** Priorities, expiry times, delayed retries, dead-letter queues.
+- **Request/reply patterns** between services.
+- **A small team** that wants something simpler to operate.
+
+# When Kafka Is the Better Choice
+
+- **Event streaming at scale.** Clickstreams, IoT data, logs, metrics.
+- **Replay and reprocessing.** Fix a bug in a consumer, rewind the offset, process again.
+- **Event sourcing and audit trails**, where the history *is* the data.
+- **Many consumers** reading the same events for different reasons (payments, analytics, search indexing, ML).
+- **Stream processing** and data pipelines feeding other systems.
+
+To see how these ideas play out in a full design, read our [event-driven architecture with Kafka guide](/blog/event-driven-architecture-with-kafka), which includes patterns like fan-out, CQRS and event sourcing.
+
+---
+
+# Can You Use Both?
+
+Yes, and plenty of mature systems do. A common split:
+
+- **Kafka** is the durable backbone: every important business event is written once and kept.
+- **RabbitMQ** handles job queues and routing *inside* a service, such as "send this welcome email, retry three times".
+
+Don't add a second system just to follow a trend, though. Every broker you run is something to monitor, upgrade and get paged about.
+
+---
+
+# The Mistakes People Actually Make
+
+**1. Choosing Kafka because it's famous.** If your need is "run this job in the background", Kafka is a lot of machinery for a simple task.
+
+**2. Using a queue as a database.** A classic queue is for in-flight work. If you need to look at old events later, you want a log.
+
+**3. Ignoring duplicates.** Both systems can deliver a message more than once in failure scenarios. Make your consumers **idempotent**, meaning processing the same message twice has the same result as processing it once. The [Build an Idempotent Consumer challenge](/challenges/idempotent-consumer) is a good drill.
+
+**4. No retry strategy.** Hammering a failing service in a tight loop makes outages worse. Practice [retry with exponential backoff](/challenges/retry-with-backoff) and use a dead-letter queue or topic for poison messages.
+
+**5. Not thinking about ordering.** In Kafka, ordering holds *per partition*, so choose your keys deliberately. In RabbitMQ, multiple consumers on one queue can finish out of order.
+
+**6. Underestimating operations.** Kafka rewards you at scale but asks for more care: partition counts, replication, retention, monitoring consumer lag. Many teams choose a managed service to skip that work.
+
+---
+
+# A Simple Decision Guide
+
+Ask these questions in order:
+
+1. **Do I need to replay or re-read old events?** If yes, choose **Kafka**.
+2. **Will many different services consume the same stream independently?** Lean **Kafka**.
+3. **Is the load huge, or will it be?** Lean **Kafka**.
+4. **Is this mostly "do this task once, then forget it"?** Lean **RabbitMQ**.
+5. **Do I need fancy routing, priorities or delays?** Lean **RabbitMQ**.
+6. **Still unsure and the system is small?** Start with **RabbitMQ**, or even a managed queue. You can add Kafka later when replay and scale become real needs.
+
+---
+
+# Final Thoughts
+
+Kafka and RabbitMQ aren't rivals so much as different answers to different questions. RabbitMQ asks, "How do I get this message to the right worker?" Kafka asks, "How do I keep a durable history of what happened, and let anyone read it?"
+
+Decide which question you're really asking, and the choice makes itself.
+
+If you want to feel the difference rather than just read about it, build the producer and consumer above in both tools and then try adding a *second* consumer a day later. That little experiment teaches more than any comparison table.
+
+Next up: [Event-Driven Architecture with Apache Kafka](/blog/event-driven-architecture-with-kafka) for the deep dive, and the [Build an Event Bus challenge](/challenges/event-bus-observer) to implement the core idea yourself.
+
+Happy building! 🚀
