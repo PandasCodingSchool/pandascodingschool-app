@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import Script from "next/script";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -88,27 +87,6 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <head>
-        {/* Optimeleon Tracking Scripts - Must be in head to avoid race conditions */}
-        <Script
-          id="optimeleon-consent"
-          strategy="beforeInteractive"
-          data-cookieconsent="ignore"
-          dangerouslySetInnerHTML={{
-            __html: `window.setOptiCookieConsent = function(consent) { localStorage.setItem("opti_consent", consent); };
-        window.setOptiCookieConsent("yes");`,
-          }}
-        />
-        <Script
-          id="optimeleon-main"
-          strategy="beforeInteractive"
-          async
-          data-cookieconsent="ignore"
-          dangerouslySetInnerHTML={{
-            __html: `!(function (h, i, e) { var t = 2000; var n = h.createElement("style"); n.id = e; n.innerHTML = "body{opacity:0}"; h.head.appendChild(n); i.rmfk = function () { var t = h.getElementById(e); t && t.parentNode.removeChild(t); }; setTimeout(i.rmfk, t); })(document, window, "optimeleon-overlay"); !function(e,t,n,o,c,a,i){e.optimeleon||(c=e.optimeleon=function(){c.callMethod?c.callMethod.apply(c,arguments):c.queue.push(arguments)},c.push=c,c.queue=[],(a=t.createElement(n)).async=!0,a.src="https://cdn-dev.optimeleon.com/pan-1c8re/pan-1euz1/v1.main.js",a.setAttribute("data-cookieconsent","ignore"),(i=t.getElementsByTagName(n)[0]).parentNode.insertBefore(a,i))}(window,document,"script"); optimeleon("init",true,true);`,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
         {/* Organization Structured Data */}
         <script
