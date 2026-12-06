@@ -19,7 +19,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const toolEntries: MetadataRoute.Sitemap = tools.map((tool) => ({
     url: `${siteConfig.url}/tools/${tool.slug}`,
-    lastModified: new Date(),
     changeFrequency: "monthly",
     priority: 0.7,
   }));

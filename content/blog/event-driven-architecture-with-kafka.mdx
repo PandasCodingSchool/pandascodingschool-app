@@ -1,8 +1,8 @@
 ---
-title: "Event-Driven Architecture with Apache Kafka: A Complete Guide for Developers"
+title: "Kafka Event-Driven Architecture: Guide with Examples (2026)"
 date: "2026-06-10"
-updated: "2026-06-10"
-excerpt: "A complete guide to Event-Driven Architecture using Apache Kafka. Learn topics, partitions, producers, consumers, real-world patterns, and production best practices with code examples."
+updated: "2026-12-06"
+excerpt: "Kafka event-driven architecture explained with diagrams and Node.js code: topics, partitions, consumer groups, Kafka as an event bus, event sourcing, topic design best practices and production deployment."
 author: "Panda Coding School"
 category: "Architecture"
 tags:
@@ -19,8 +19,21 @@ tags:
     "software-engineering",
   ]
 image: "/assets/Kafka.png"
+faqs:
+  - question: "What is Kafka event-driven architecture?"
+    answer: "Kafka event-driven architecture is a design where services publish events (facts about something that happened) to Kafka topics instead of calling each other directly. Other services subscribe to those topics and react independently, which decouples producers from consumers and lets each side scale, fail and recover on its own."
+  - question: "Is Kafka an event bus?"
+    answer: "Kafka can act as an event bus, but it is more than that. Unlike a classic message queue, Kafka stores events in a durable, replayable log, so new consumers can read history and existing consumers can rewind. That makes it a good backbone for event buses, event sourcing and stream processing."
+  - question: "What is a Kafka event?"
+    answer: "A Kafka event (also called a record or message) is a key, a value, a timestamp and optional headers written to a topic partition. The value usually holds JSON, Avro or Protobuf describing what happened, such as an order.created event."
+  - question: "How does Kafka organize event data?"
+    answer: "Events are grouped into topics, and each topic is split into partitions. Order is guaranteed within a partition, and the event key decides which partition an event goes to. Consumer groups share the partitions of a topic so each event is processed by one consumer in the group."
+  - question: "Kafka vs RabbitMQ: which should I use for event-driven microservices?"
+    answer: "Choose Kafka when you need very high throughput, long retention, event replay or event sourcing. Choose RabbitMQ for traditional task queues, complex routing and low-volume workloads where messages can be deleted once consumed."
+  - question: "How many partitions should a Kafka topic have?"
+    answer: "Start from your target throughput and the maximum number of parallel consumers you want. Partitions cap consumer parallelism, and you can add them later but doing so changes key-to-partition mapping. A common starting point is 3 to 12 partitions per topic, adjusted by load testing."
 draft: false
-readingTime: 14
+readingTime: 17
 ---
 
 **Event-Driven Architecture with Apache Kafka** is one of the most powerful patterns for building scalable, decoupled backend systems. It's the backbone of platforms like LinkedIn, Uber, and Netflix.
@@ -31,7 +44,7 @@ But the more systems I built, the more I realized something was wrong with the t
 
 That's when Kafka changed the way I think about building systems.
 
-In this article, I'll walk you through **Event-Driven Architecture (EDA)** and show you how **Apache Kafka** makes it practical, scalable, and maintainable. We'll use real diagrams and examples the whole way through.
+In this article, I'll walk you through **Event-Driven Architecture (EDA)** and show you how **Apache Kafka** makes it practical, scalable, and maintainable. We'll use real diagrams and examples the whole way through. If you like to learn by doing, try the [Kafka consumer assignment challenge](/challenges/kafka-consumer-assignment) once you've read the partitions section.
 
 ---
 
@@ -86,6 +99,21 @@ There are plenty of message brokers out there: RabbitMQ, AWS SQS, Google Pub/Sub
 | Used by           | Netflix, Uber, LinkedIn | Traditional apps | AWS-native apps  |
 
 Kafka was originally built by LinkedIn to handle **billions of events per day**. It was later open-sourced and is now one of the most battle-tested distributed systems in the world.
+
+---
+
+# Kafka as an Event Bus vs a Message Queue
+
+A common question is: **is Kafka an event bus?** Yes, you can use it as one. But it behaves differently from a traditional message queue.
+
+| Question                  | Message queue (RabbitMQ, SQS)       | Kafka event bus / log               |
+| ------------------------- | ----------------------------------- | ----------------------------------- |
+| After a message is read   | Usually deleted                     | Kept until retention expires        |
+| New consumer joins        | Only sees new messages              | Can replay history from the start   |
+| Fan-out to many services  | Needs extra queues/exchanges        | Each consumer group reads the topic |
+| Typical use               | Background jobs, task distribution  | Event streams, event sourcing, CDC  |
+
+If you want to see the underlying idea in plain code, the [Event Bus (Observer Pattern) challenge](/challenges/event-bus-observer) builds an in-memory version, and our [design patterns guide](/blog/7-design-patterns-every-developer-should-know) explains why the Observer pattern powers it. Kafka is that same idea, made durable and distributed.
 
 ---
 
@@ -595,6 +623,49 @@ Consumer lag is the number of unprocessed messages in a topic. If it keeps growi
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
   --describe --group payment-service
 ```
+
+---
+
+# Kafka Topic Design Best Practices
+
+Good topic design saves you painful migrations later.
+
+- **Name topics after business events, not services.** Use `order.created`, `payment.completed`, not `order-service-output`. Consumers should not need to know who produced the event.
+- **One event type (or one closely related family) per topic.** Mixing unrelated events makes schemas, retention and access control hard to manage.
+- **Choose the key carefully.** Events with the same key land in the same partition and stay ordered. Use `orderId` or `userId`, whatever must be processed in order. A skewed key (one hot customer) creates a hot partition.
+- **Plan partition count up front.** Partitions cap consumer parallelism. You can add partitions later, but doing so changes which partition a key maps to and breaks ordering guarantees for existing keys.
+- **Set retention per topic.** Audit and event-sourcing topics may keep data for months; ephemeral notification topics only hours.
+- **Version your event schemas.** Add fields instead of renaming them, and use a schema registry (Avro, Protobuf or JSON Schema).
+
+Pair this with idempotent consumers (below). Kafka can deliver an event more than once, so try the [idempotent consumer challenge](/challenges/idempotent-consumer) to practice.
+
+---
+
+# Kafka Deployment Architecture: What a Production Setup Looks Like
+
+A production Kafka deployment is a **cluster**, not a single broker.
+
+```
+Production Kafka cluster (simplified):
+
+  Producers ──► [Broker 1] [Broker 2] [Broker 3]  ◄── Consumers
+                    │          │          │
+                    └── replicated partitions ──┘
+                    (replication factor 3, min.insync.replicas 2)
+
+  Controller: KRaft quorum (no ZooKeeper in modern Kafka)
+  Extras: Schema Registry, Kafka Connect, monitoring (lag, ISR, disk)
+```
+
+Key settings for reliability:
+
+- **Replication factor of 3** so a broker can fail without data loss.
+- **`min.insync.replicas=2` with producer `acks=all`** so writes survive a broker failure.
+- **Run at least 3 brokers** across availability zones.
+- **Use KRaft mode.** Modern Kafka no longer needs ZooKeeper.
+- **Managed options** (Confluent Cloud, Amazon MSK, Redpanda and others) remove most of this operational work if you don't want to run brokers yourself.
+
+For design principles that keep the services around Kafka clean, see [SOLID principles explained](/blog/solid-principles-explained).
 
 ---
 

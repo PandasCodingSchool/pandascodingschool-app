@@ -4,6 +4,7 @@ import { siteConfig } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: "Newsletter",
+  alternates: { canonical: `${siteConfig.url}/newsletter` },
   description: `Subscribe to the ${siteConfig.name} newsletter. Weekly AI tools, engineering insights, and startup lessons.`,
 };
 

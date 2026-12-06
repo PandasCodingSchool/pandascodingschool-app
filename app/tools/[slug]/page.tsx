@@ -29,7 +29,7 @@ export async function generateMetadata({
   const ogImage = tool.logo || "/assets/best-ai-tools.png";
 
   return {
-    title: `${tool.name} Review - ${tool.category} Tool`,
+    title: `${tool.name} Review (2026): Pros, Cons & Pricing`,
     description: tool.description || tool.excerpt,
     keywords: [
       ...tool.tags,
@@ -62,7 +62,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       site: "@pandacodingschool",
       creator: "@pandacodingschool",
-      title: `${tool.name} Review - ${tool.category} Tool`,
+      title: `${tool.name} Review (2026): Pros, Cons & Pricing`,
       description: tool.description || tool.excerpt,
       images: [
         ogImage.startsWith("http") ? ogImage : `${siteConfig.url}${ogImage}`,

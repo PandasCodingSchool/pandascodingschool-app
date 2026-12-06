@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getAllTools } from "@/lib/content";
+import { siteConfig } from "@/lib/config";
 
 export async function generateStaticParams() {
   const tools = getAllTools();
@@ -24,6 +25,7 @@ export async function generateMetadata({
   return {
     title: `${label.charAt(0).toUpperCase() + label.slice(1)} AI Tools`,
     description: `Browse the best ${label} tools for developers and builders.`,
+    alternates: { canonical: `${siteConfig.url}/tools/category/${category}` },
   };
 }
 
