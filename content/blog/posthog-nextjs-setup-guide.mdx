@@ -1,0 +1,356 @@
+---
+title: "PostHog Next.js Setup: Analytics, Feature Flags & Reverse Proxy (2026 Guide)"
+date: "2026-12-06"
+updated: "2026-12-06"
+excerpt: "How to set up PostHog in Next.js (App Router) the practical way: install, instrumentation-client, a reverse proxy to beat ad blockers, user identification, custom events, feature flags and server-side tracking."
+author: "Panda Coding School"
+category: "Tutorials"
+tags:
+  [
+    "posthog",
+    "nextjs",
+    "analytics",
+    "product-analytics",
+    "feature-flags",
+    "react",
+    "typescript",
+    "tutorial",
+  ]
+faqs:
+  - question: "How do I add PostHog to a Next.js app?"
+    answer: "Install posthog-js, create an instrumentation-client.ts file in your project root that calls posthog.init with your project key, and set NEXT_PUBLIC_POSTHOG_KEY in your environment variables. Pageviews and autocapture then start working with no extra code."
+  - question: "Do I need a reverse proxy for PostHog in Next.js?"
+    answer: "It is not required, but it is strongly recommended. Many ad blockers block requests to analytics domains, so routing events through a path on your own domain, such as /ingest, recovers a meaningful share of lost data."
+  - question: "Does PostHog work with the Next.js App Router and server components?"
+    answer: "Yes. Use posthog-js on the client (instrumentation-client.ts plus a client provider for hooks) and posthog-node on the server for route handlers, server actions and server components that need to capture events or evaluate flags."
+  - question: "Is PostHog GDPR compliant?"
+    answer: "PostHog gives you the controls you need, including EU cloud hosting, self-hosting, input masking and opt-in/opt-out APIs. Compliance still depends on how you configure it and what your consent flow looks like, so check your legal requirements."
+  - question: "How many PostHog events are free?"
+    answer: "PostHog has a free tier of 1 million events per month at the time of writing. Pricing changes, so check posthog.com for current limits before you plan around it."
+image: "/assets/best-ai-tools.png"
+draft: false
+---
+
+Adding analytics to a Next.js app sounds like a five-minute job. Then you hit the questions nobody mentions in the quick start. Where does the init code go in the App Router? Why are half my events missing? Why does my feature flag flicker on first load?
+
+This guide is the setup I'd want on a Friday afternoon when I just want **PostHog working in Next.js** properly. We'll cover:
+
+1. Installing PostHog and initializing it the modern way
+2. A reverse proxy so ad blockers don't eat your data
+3. Identifying users and capturing custom events
+4. Feature flags in React components
+5. Server-side tracking with `posthog-node`
+6. A short checklist of gotchas
+
+If you're still deciding whether PostHog is the right tool, read the [PostHog review](/tools/posthog) first. If you've decided, keep going.
+
+---
+
+# What You'll Need
+
+- A Next.js app using the **App Router** (this works with current Next.js versions, including 16)
+- A free PostHog account, either US or EU cloud, and a **project API key**
+- Node.js and your package manager of choice
+
+PostHog gives you product analytics, session recordings, feature flags and A/B tests in one place. For the full picture of what it does and who it suits, see our [PostHog review](/tools/posthog).
+
+---
+
+# Step 1: Install and Add Your Keys
+
+```bash
+npm install posthog-js
+```
+
+Add your project key to `.env.local`:
+
+```bash
+NEXT_PUBLIC_POSTHOG_KEY=phc_your_project_key_here
+NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
+```
+
+Use `https://eu.i.posthog.com` instead if your project lives in the EU region. The `NEXT_PUBLIC_` prefix matters: without it, the value won't be available in the browser.
+
+---
+
+# Step 2: Initialize PostHog With `instrumentation-client.ts`
+
+For a long time the standard advice was to write a `PostHogProvider` component with a `useEffect` and mount it in your layout. That still works, but newer Next.js versions give you a cleaner spot. A file called `instrumentation-client.ts` in the root of your project runs on the client before your app becomes interactive. It's built for exactly this kind of analytics and monitoring code.
+
+Create it next to `package.json` (or inside `src/` if you use one):
+
+```ts
+// instrumentation-client.ts
+import posthog from "posthog-js";
+
+posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+  api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  defaults: "2025-05-24", // opt in to PostHog's current recommended behavior
+  capture_pageview: true,
+});
+```
+
+That's the entire setup for basic tracking. Pageviews, clicks and form interactions (autocapture) start flowing immediately. No provider, no `useEffect`, no manual `pageview` call on route changes.
+
+> **A note on the `defaults` option.** It pins PostHog's behavior to a dated configuration, so a future library update doesn't quietly change how your pageviews or history tracking work. Check the PostHog docs for the latest recommended date when you set this up.
+
+Run `npm run dev`, click around, and open the **Activity** view in PostHog. You should see events arriving within seconds.
+
+If you want React hooks like `useFeatureFlagEnabled` (we'll use one below), you'll also wrap your app in the React provider. We'll do that in Step 5.
+
+---
+
+# Step 3: Add a Reverse Proxy (Don't Skip This)
+
+Here's the problem. Browsers with ad blockers and strict privacy settings often block requests to known analytics domains. People who run those are exactly the kind of technical users many products have, so you can end up missing a real chunk of your data.
+
+The fix is simple: send events to **your own domain**, and let Next.js forward them to PostHog. Add rewrites in `next.config.ts`:
+
+```ts
+// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  async rewrites() {
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: "https://us-assets.i.posthog.com/static/:path*",
+      },
+      {
+        source: "/ingest/:path*",
+        destination: "https://us.i.posthog.com/:path*",
+      },
+    ];
+  },
+  // Needed so PostHog's trailing-slash API requests aren't redirected
+  skipTrailingSlashRedirect: true,
+};
+
+export default nextConfig;
+```
+
+EU project? Swap the destinations for `eu-assets.i.posthog.com` and `eu.i.posthog.com`.
+
+Then point the client at your proxy:
+
+```ts
+// instrumentation-client.ts
+posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+  api_host: "/ingest",
+  ui_host: "https://us.posthog.com", // keeps toolbar and links working
+  defaults: "2025-05-24",
+});
+```
+
+Two small tips:
+
+- **Pick a boring path name.** Blockers can match words like `analytics` or `track` in URLs, so something neutral is safer.
+- **If your site already has a `redirects()` or rewrites setup**, merge the entries instead of overwriting them.
+
+Open your browser's network tab, reload, and confirm events now go to `/ingest/...` on your own domain.
+
+---
+
+# Step 4: Identify Users and Capture Custom Events
+
+Autocapture is great, but the interesting questions are about **meaningful actions**: signed up, started checkout, used a feature. That means custom events.
+
+## Capture an event
+
+```tsx
+"use client";
+import posthog from "posthog-js";
+
+export function UpgradeButton() {
+  return (
+    <button
+      onClick={() => {
+        posthog.capture("upgrade_clicked", { plan: "pro", source: "pricing_page" });
+      }}
+    >
+      Upgrade to Pro
+    </button>
+  );
+}
+```
+
+A few habits that save pain later:
+
+- **Use a consistent naming style.** `snake_case` with an object and a verb (`report_exported`, `invite_sent`) is easy to search.
+- **Put context in properties, not in the event name.** One `upgrade_clicked` event with a `plan` property beats three separate events.
+- **Don't track everything.** Ten well-named events you trust beat a hundred you don't.
+
+## Identify logged-in users
+
+Until you identify someone, PostHog treats them as an anonymous visitor. When they log in, connect their activity to their account:
+
+```ts
+posthog.identify(user.id, {
+  email: user.email,
+  plan: user.plan,
+});
+```
+
+On logout, reset so the next person on a shared device isn't merged into the same profile:
+
+```ts
+posthog.reset();
+```
+
+Use your own stable internal user ID, not an email address, as the first argument.
+
+---
+
+# Step 5: Feature Flags in React
+
+Feature flags let you ship code to production but turn it on only for some users, or switch it off in a hurry without a deploy. PostHog flags are tied to the same user data as your analytics, so measuring the impact is easy.
+
+To use the React hooks, wrap your app in the provider. Create a small client component:
+
+```tsx
+// app/providers.tsx
+"use client";
+import posthog from "posthog-js";
+import { PostHogProvider } from "posthog-js/react";
+
+export function PHProvider({ children }: { children: React.ReactNode }) {
+  return <PostHogProvider client={posthog}>{children}</PostHogProvider>;
+}
+```
+
+Because `posthog` was already initialized in `instrumentation-client.ts`, the provider just hands that same client to React.
+
+Use it in your root layout:
+
+```tsx
+// app/layout.tsx
+import { PHProvider } from "./providers";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <PHProvider>{children}</PHProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+Now check a flag in any client component:
+
+```tsx
+"use client";
+import { useFeatureFlagEnabled } from "posthog-js/react";
+
+export function NewDashboardBanner() {
+  const enabled = useFeatureFlagEnabled("new-dashboard");
+
+  if (!enabled) return null;
+  return <p>Welcome to the new dashboard!</p>;
+}
+```
+
+Create the `new-dashboard` flag in PostHog, set a rollout percentage, and watch it appear for just that slice of users.
+
+**About flicker:** flags are loaded over the network, so on the very first render a flag can be `undefined` before it resolves. If a flag changes what the page looks like, treat `undefined` as "not decided yet" and show a neutral state, rather than briefly showing the wrong version.
+
+---
+
+# Step 6: Server-Side Tracking With `posthog-node`
+
+Some events never touch the browser: a webhook arrives, a background job finishes, a payment succeeds. Others you simply don't trust the client to report. For these, use the Node library.
+
+```bash
+npm install posthog-node
+```
+
+Create a small helper:
+
+```ts
+// lib/posthog-server.ts
+import { PostHog } from "posthog-node";
+
+export function getPostHogServer() {
+  return new PostHog(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
+    host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+    flushAt: 1,
+    flushInterval: 0,
+  });
+}
+```
+
+Use it in a route handler:
+
+```ts
+// app/api/checkout/route.ts
+import { getPostHogServer } from "@/lib/posthog-server";
+
+export async function POST(req: Request) {
+  const { userId, amount } = await req.json();
+
+  // ...create the order...
+
+  const posthog = getPostHogServer();
+  posthog.capture({
+    distinctId: userId,
+    event: "order_completed",
+    properties: { amount },
+  });
+  await posthog.shutdown(); // make sure the event is sent before the function exits
+
+  return Response.json({ ok: true });
+}
+```
+
+The `flushAt: 1` and `flushInterval: 0` settings send events immediately, which suits short-lived serverless functions that might shut down before a batch would normally flush. That `await posthog.shutdown()` at the end matters for the same reason.
+
+Pass the **same `distinctId`** you use in `posthog.identify` on the client, so server and browser events join up in one user profile.
+
+---
+
+# Gotchas Checklist
+
+Before you call it done, run through this:
+
+- [ ] **Events show up in PostHog Activity** in development and production
+- [ ] **The proxy works:** network tab shows requests to `/ingest`, not a PostHog domain
+- [ ] **`NEXT_PUBLIC_POSTHOG_KEY` is set in your hosting provider**, not just locally (a classic "works on my machine")
+- [ ] **No sensitive data in properties.** Don't send passwords, tokens or full payment details as event properties
+- [ ] **Recordings mask inputs.** Check your session recording settings so form fields containing personal data aren't captured
+- [ ] **Consent is handled** if you serve visitors in regions that require it. PostHog has opt-in and opt-out APIs, and you can run it in a cookieless mode
+- [ ] **Internal traffic is filtered** so your own clicking doesn't pollute the numbers
+- [ ] **Event names are documented** somewhere your team can find them
+
+---
+
+# PostHog vs Google Analytics: Which Do You Need?
+
+People ask this a lot, and the honest answer is "they answer different questions."
+
+| | PostHog | Google Analytics |
+| --- | --- | --- |
+| Main question | What do users **do inside** my product? | Where does my traffic come from? |
+| Feature flags and A/B tests | Built in | No |
+| Session recordings | Built in | No |
+| Self-hosting | Yes | No |
+| Best for | Product teams and developers | Marketing and traffic reporting |
+
+Plenty of teams run both. One more thing worth saying: neither tool tells you how people find you in Google search. For that you need Search Console, which is where the data behind our own SEO work comes from.
+
+---
+
+# Where to Go From Here
+
+You now have pageviews, custom events, identified users, feature flags and server-side tracking. A sensible next move is to build one **funnel** (for example landing page, signup, first key action) and one **retention** chart, then look at them weekly. Insights beat dashboards.
+
+More from this site:
+
+- The [PostHog tool review](/tools/posthog) covers pricing, pros and cons, and alternatives
+- Planning an AI feature with flags? See [LangGraph tutorial: build a stateful AI agent](/blog/langgraph-tutorial-build-stateful-ai-agent)
+- More developer tooling picks in [best AI coding tools in 2026](/blog/best-ai-coding-tools-2026)
+
+If something in this setup breaks for you, or you've found a better pattern, tell me. Analytics setups are full of small tricks, and I'd like to keep this guide honest.
+
+Happy shipping! 🚀
