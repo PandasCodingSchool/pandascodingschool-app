@@ -1,0 +1,149 @@
+---
+name: "Amazon Ergo"
+description: "Amazon's first open-weight frontier model: a 1.1T-parameter mixture-of-experts reasoning model built for coding and long-running AI agents. Run it on Amazon Bedrock or self-host the weights."
+excerpt: "Amazon's open-weight coding and agent model, priced at $1 / $3 per million tokens."
+pricing: "Open weights (free license) / Bedrock: $1 input, $3 output per 1M tokens"
+pros:
+  - "Open weights: download, fine-tune, modify and redistribute, including in commercial products"
+  - "Very low Bedrock pricing ($1 input, $0.03 cached, $3 output per 1M tokens)"
+  - "Fast: 400+ output tokens/sec on Bedrock, with a Turbo mode Amazon says reaches 2,200"
+  - "1M-token context window and up to 128K output tokens"
+  - "Works with Claude Code, Codex, OpenCode and Kiro"
+cons:
+  - "Still trails top proprietary models (Opus 5.5, GPT-6 Astra, Fable 5.2) on hard coding and long-horizon tasks"
+  - "Most benchmark numbers are vendor-reported; independent testing is still thin"
+  - "Self-hosting a 1.1T-parameter model is heavy, and it is tuned for Amazon's own chips"
+  - "License carries an acceptable use policy, and self-hosters own their security"
+useCases:
+  - "Cost-sensitive, high-volume coding agents"
+  - "Turning design docs into working features"
+  - "Document review against company policy and error-finding in datasets"
+  - "Customer-support triage and accounts-payable automation"
+  - "Private, fine-tuned models on proprietary data"
+alternatives:
+  - "Claude Opus 5.5"
+  - "Kimi K3.1 Pro"
+  - "GLM 5.3"
+  - "GPT-6 Astra"
+tags: ["open-weights", "ai-coding", "ai-agents", "aws", "llm"]
+category: "AI Models"
+rating: 4.3
+url: "https://www.aboutamazon.com/amazon-ergo"
+---
+
+## Overview
+
+On December 1, 2026, Amazon released **Ergo**, its first open-weight frontier model. It is a 1.1 trillion-parameter reasoning model aimed at two jobs: writing software and running long, multi-step agent workflows with little human help.
+
+For builders, the pitch comes down to three things:
+
+- **Cost.** Amazon says Ergo ran about a tenth as much as Claude Opus 5.5 on a public coding benchmark, and about 10% cheaper than Kimi K3.1 Pro.
+- **Control.** The weights are downloadable, so you can run Ergo on your own hardware instead of sending every prompt to a model vendor.
+- **Speed.** Amazon co-designed the model with its Trainium3 chips, and it claims more than twice the output speed of comparable models.
+
+Amazon's own framing is honest about the tradeoff. Ergo is not meant to beat the best closed models. It is meant to be the cheap, fast, private option you route most agent traffic to. An AWS executive described the choice between Ergo and Claude as depending on whether time and cost per task are the main goal.
+
+## Ergo at a Glance
+
+| Spec | Value |
+|---|---|
+| Total parameters | 1.1 trillion |
+| Active parameters per token | 55 billion |
+| Architecture | Mixture-of-experts transformer |
+| Context window | 1 million tokens |
+| Max output | 128,000 tokens |
+| Speed on Bedrock | 400+ tokens/sec (Turbo: up to 2,200, vendor-reported) |
+| Bedrock price | $1.00 input / $0.03 cached input / $3.00 output per 1M tokens |
+| License | Amazon Ergo Open-Weights License (free, subject to acceptable use policy) |
+| Released | December 1, 2026 |
+
+## Key Features
+
+### Mixture-of-experts: big model, small bill
+
+Ergo has 1.1 trillion parameters, but a router sends each token through only about 55 billion of them (roughly 5%). You get the capacity of a very large model while paying the compute cost of a much smaller one. That is the main reason it can be both fast and cheap.
+
+![Diagram of Ergo's mixture-of-experts routing: an input token goes through a router that activates a few experts out of many](/images/tools/amazon-ergo-moe.svg)
+
+### Built for long-horizon agent work
+
+Ergo is trained to explore a problem, do the work, check its own output and decide when it is done. It supports native tool calling and structured outputs. Amazon published seven single-prompt demos to show this, including:
+
+- A complete chess app (with engine, castling, en passant and draw rules) from a 31-word prompt.
+- A rate-limiting library built from an empty directory, which passed all 48 hidden tests.
+- An accounts-payable run over 62 scanned invoices that caught two disguised duplicates, with all 62 payment decisions matching the answer key.
+- A weekend inbox of 60 support emails, classified, escalated and answered in English, German and Spanish.
+
+These are vendor-chosen demos, so treat them as a sign of capability rather than a guarantee on your own data.
+
+### Open weights with real deployment options
+
+You are not locked into one way of running it.
+
+![Diagram showing four ways to run Ergo: Amazon Bedrock, self-hosting with SGLang or vLLM, SageMaker AI fine-tuning, and coding tools](/images/tools/amazon-ergo-deployment.svg)
+
+- **Amazon Bedrock** is the managed route. AWS says Bedrock does not store Ergo prompts or outputs, and does not use them to train models.
+- **Self-host** the weights from Hugging Face with SGLang or vLLM, both supported at launch.
+- **SageMaker AI** lets you fine-tune and host your own version.
+- **Coding tools:** Ergo works with Claude Code, Codex, OpenCode and Kiro.
+
+### Safety and agent controls
+
+Amazon tested Ergo for harmful content, risky autonomous actions (such as deleting files or leaking credentials) and privacy. It was also trained to resist malicious instructions hidden in documents. External firms evaluated it under Amazon's Frontier Model Safety Framework, with more detail in the AI Service Card.
+
+## How Good Is It, Really?
+
+Ergo ranks first among US open-weight models on all seven coding benchmarks Amazon reported. Against closed frontier models, it is competitive on some tests and clearly behind on others.
+
+![Bar chart of the AI SWE benchmark: Opus 5.5 85.3, GPT-6 Astra 80.8, Fable 5.2 78.7, Ergo 65.4, Kimi K3.1 Pro 58.6, Inkling 2 Small 51.3](/images/tools/amazon-ergo-benchmarks.svg)
+
+| Benchmark | Ergo | Kimi K3.1 Pro | Opus 5.5 | GPT-6 Astra |
+|---|---|---|---|---|
+| DeepSWE | **74.2** | 77.9 | 71.3 | 71.2 |
+| AI SWE (pass@1) | 65.4 | 58.6 | **85.3** | 80.8 |
+| Terminal-Bench 4.0 | 46.2 | **63.3** | 65.2* | 58.3 |
+| Ultra Long Horizon | 20.5 | 13.1 | **60.1** | 44.9 |
+| AutomationBench-AA | 70.0 | **73.3** | 69.5 | 68.5 |
+
+*Opus 5.5 and Fable 5.2 both scored 65.2 on Terminal-Bench 4.0. Source: Amazon Frontier Model Research. Bold marks the top score in each row.
+
+How to read this:
+
+- **Where Ergo shines:** DeepSWE, where it beat Opus 5.5 and GPT-6 Astra, and efficiency. On Amazon's AI SWE tasks it averaged 14.3 minutes and $1.41 per task, versus 21.7 minutes and $1.58 for Kimi K3.1 Pro.
+- **Where it lags:** long-horizon work. On Ultra Long Horizon it scored 20.5 against 60.1 for Opus 5.5 and 72.6 for Fable 5.2. Kimi K3.1 Pro also beats it on several public benchmarks, such as Terminal-Bench 4.0.
+- **Caveat:** Amazon ran many of these tests itself. Some come from independent leaderboards, but wait for broader third-party results before betting production workloads on the numbers.
+
+## Who Should Use Amazon Ergo
+
+**A good fit if you:**
+
+- Run high-volume coding or agent pipelines where cost per task matters more than squeezing out the last few points of accuracy.
+- Work in a regulated or privacy-sensitive setting and want prompts to stay in your own environment.
+- Want to fine-tune a model on proprietary code or documents.
+- Already live on AWS and want a first-party model on Bedrock.
+- Like a two-model setup: a frontier model for hard, high-stakes reasoning and Ergo for the bulk of routine agent calls.
+
+**Think twice if you:**
+
+- Need the best possible result on very hard, long-running engineering tasks. Closed frontier models still lead there.
+- Plan to self-host on commodity GPUs. The model is optimized for Amazon's chips, and speed on other hardware is not yet independently verified. Expect a large infrastructure bill for a 1.1T-parameter model.
+- Are a solo developer or small team that just wants the easiest setup. Bedrock or a hosted API is simpler than running the weights yourself.
+
+## Getting Started
+
+1. **Try it on Bedrock first.** It is the quickest way to test quality and cost without any infrastructure.
+2. **Run your own mini-benchmark.** Pick a checkable job (a schema-bound query, a bug fix with tests) and compare Ergo with your current model on accuracy, time and cost.
+3. **Route by task.** Send routine, high-volume work to Ergo and keep a frontier model for the hardest cases.
+4. **Only then consider self-hosting or fine-tuning,** once the numbers justify the operational work. Read the acceptable use policy and license before redistributing anything.
+
+## The Bottom Line
+
+Ergo is not the strongest model available, and Amazon does not claim it is. What it offers is a rare combination: near-frontier coding ability on some tasks, very low prices, high speed and downloadable weights. For teams watching AI costs or data exposure, it is one of the most interesting open-weight releases of the year, and worth a serious test. Just verify the vendor's benchmark claims on your own workload before you migrate.
+
+## Sources
+
+- [Amazon Ergo (official page)](https://www.aboutamazon.com/amazon-ergo)
+- [Amazon launches Ergo, an US open-weights AI model for coding and agents, Beinsure](https://beinsure.com/news/amazon-launches-ergo/)
+- [Amazon Releases Ergo, Its First Open-Weight AI Model, Tech Jacks Solutions (summarizing TechCrunch)](https://techjacksolutions.com/ai-brief/amazon-ergo-open-weight-model-enterprise-context-exhaust/)
+- [Amazon launches Ergo as businesses seek lower AI costs, JournalArta](https://journalarta.com/en/2026/12/02/amazon-launches-ergo-as-businesses-seek-lower-ai-costs/)
+- [Amazon Ergo product record, AIToolly](https://aitoolly.com/product/amazon-ergo)
