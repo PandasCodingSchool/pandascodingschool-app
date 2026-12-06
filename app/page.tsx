@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,6 +25,22 @@ import { ChallengesHighlight } from "@/components/challenges-highlight";
 import { HeroGridBg } from "@/components/hero-grid-bg";
 import { getWebsiteJsonLd, getFAQJsonLd } from "@/lib/json-ld";
 import { HelpCircle } from "lucide-react";
+import { siteConfig } from "@/lib/config";
+
+export const metadata: Metadata = {
+  title: { absolute: siteConfig.homeTitle },
+  description: siteConfig.homeDescription,
+  alternates: { canonical: siteConfig.url },
+  openGraph: {
+    title: siteConfig.homeTitle,
+    description: siteConfig.homeDescription,
+    url: siteConfig.url,
+  },
+  twitter: {
+    title: siteConfig.homeTitle,
+    description: siteConfig.homeDescription,
+  },
+};
 
 const faqs = [
   {

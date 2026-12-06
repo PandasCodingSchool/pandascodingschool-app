@@ -6,6 +6,11 @@ export const siteConfig = {
     "Practical AI engineering, tools, experiments, and startup architectures. Learn to build with AI.",
   url: "https://pandascodingschool.com",
   author: "Panda Coding School",
+  // Short and misspelled ways people search for the brand. Used in structured data.
+  alternateNames: ["Panda Coding", "Panda Coders", "PandaCoding"],
+  homeTitle: "Panda Coding School: Learn to Build AI Systems That Ship",
+  homeDescription:
+    "Panda Coding School: practical AI engineering tutorials, coding challenges you can run in your browser, AI tool reviews and DevOps guides.",
   keywords: [
     "AI coding",
     "AI engineering",
@@ -33,6 +38,7 @@ export const siteConfig = {
     linkedin: "https://linkedin.com/company/pandacodingschool",
     github: "https://github.com/pandascodingschool",
     instagram: "https://instagram.com/pandacodingschool",
+    twitter: "https://twitter.com/pandacodingschool",
   },
 };
 

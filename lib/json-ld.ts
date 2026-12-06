@@ -7,6 +7,7 @@ export function getOrganizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: siteConfig.name,
+    alternateName: siteConfig.alternateNames,
     description: siteConfig.description,
     url: siteConfig.url,
     logo: `${siteConfig.url}/logo.png`,
@@ -14,6 +15,7 @@ export function getOrganizationJsonLd() {
       siteConfig.links.linkedin,
       siteConfig.links.github,
       siteConfig.links.instagram,
+      siteConfig.links.twitter,
     ].filter(Boolean),
   };
 }
@@ -114,6 +116,7 @@ export function getWebsiteJsonLd() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: siteConfig.name,
+    alternateName: siteConfig.alternateNames,
     description: siteConfig.description,
     url: siteConfig.url,
     potentialAction: {
