@@ -32,27 +32,27 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
             src="/favicon.png"
             alt={siteConfig.name}
             width={36}
             height={36}
-            className="rounded-md"
+            className="shrink-0 rounded-md"
           />
-          <span className="text-lg font-bold tracking-tight hidden sm:inline md:hidden lg:inline">
+          <span className="hidden whitespace-nowrap text-lg font-bold tracking-tight sm:inline md:hidden lg:inline">
             {siteConfig.name}
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-0.5 md:flex lg:gap-1">
           {mainNav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium transition-colors hover:text-foreground",
+                "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors hover:text-foreground",
                 pathname === item.href
                   ? "text-foreground"
                   : "text-muted-foreground",
@@ -63,7 +63,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <form onSubmit={handleSearch} className="hidden xl:block">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -73,7 +73,7 @@ export function SiteHeader() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search blog..."
                 aria-label="Search blog"
-                className="h-9 w-48 pl-8"
+                className="h-9 w-40 pl-8 2xl:w-48"
               />
             </div>
           </form>
