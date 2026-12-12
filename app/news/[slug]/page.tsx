@@ -10,7 +10,7 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { getAllNewsPosts, getNewsPost } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
-import { getBreadcrumbJsonLd } from "@/lib/json-ld";
+import { getBreadcrumbJsonLd, getFAQJsonLd } from "@/lib/json-ld";
 
 export async function generateStaticParams() {
   const posts = getAllNewsPosts();
@@ -31,10 +31,14 @@ export async function generateMetadata({
   return {
     title: post.title,
     description: post.description || post.excerpt,
-    keywords: [...post.tags, post.category, post.type, ...siteConfig.keywords].slice(
-      0,
-      10,
-    ),
+    keywords: [
+      ...(post.primaryKeyword ? [post.primaryKeyword] : []),
+      ...(post.secondaryKeywords || []),
+      ...post.tags,
+      post.category,
+      post.type,
+      ...siteConfig.keywords,
+    ].slice(0, 12),
     alternates: {
       canonical: canonicalUrl,
     },
@@ -77,6 +81,14 @@ export default async function NewsArticlePage({
           __html: JSON.stringify(getBreadcrumbJsonLd(breadcrumbItems)),
         }}
       />
+      {post.faqs && post.faqs.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(getFAQJsonLd(post.faqs)),
+          }}
+        />
+      )}
 
       <Link
         href="/news"

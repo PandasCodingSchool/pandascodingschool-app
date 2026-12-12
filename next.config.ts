@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
         destination: "/blog/learn-linux-for-devops",
         permanent: true,
       },
+      {
+        source: "/news/introducing-claude-managed-agents-for-amazon-bedrock-preview",
+        destination: "/news/claude-managed-agents-bedrock-preview-guide",
+        permanent: true,
+      },
     ];
   },
 };

@@ -101,8 +101,11 @@ export interface NewsPost {
   type: string;
   importance: number;
   tags: string[];
+  primaryKeyword?: string;
+  secondaryKeywords?: string[];
   sources: NewsSource[];
   canonicalUrl?: string;
+  faqs?: FAQItem[];
   draft?: boolean;
   readingTime: string;
   content: string;

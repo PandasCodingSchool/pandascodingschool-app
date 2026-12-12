@@ -287,8 +287,13 @@ export function getAllNewsPosts(): NewsPost[] {
         type: data.type || "release",
         importance: typeof data.importance === "number" ? data.importance : 0,
         tags: Array.isArray(data.tags) ? data.tags : [],
+        primaryKeyword: data.primaryKeyword,
+        secondaryKeywords: Array.isArray(data.secondaryKeywords)
+          ? data.secondaryKeywords
+          : undefined,
         sources: Array.isArray(data.sources) ? data.sources : [],
         canonicalUrl: data.canonicalUrl,
+        faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
         draft: data.draft || false,
         readingTime: stats.text,
         content,
@@ -330,8 +335,13 @@ export function getNewsPost(slug: string): NewsPost | null {
     type: data.type || "release",
     importance: typeof data.importance === "number" ? data.importance : 0,
     tags: Array.isArray(data.tags) ? data.tags : [],
+    primaryKeyword: data.primaryKeyword,
+    secondaryKeywords: Array.isArray(data.secondaryKeywords)
+      ? data.secondaryKeywords
+      : undefined,
     sources: Array.isArray(data.sources) ? data.sources : [],
     canonicalUrl: data.canonicalUrl,
+    faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
     draft: data.draft || false,
     readingTime: stats.text,
     content,
