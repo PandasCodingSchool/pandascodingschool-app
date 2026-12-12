@@ -1,0 +1,14 @@
+# Hand-maintained list of existing site pages, used to fill "Related" links by tag overlap.
+pages:
+  - title: Amazon Ergo review
+    url: https://pandascodingschool.com/tools/amazon-ergo
+    tags: [open-weights, aws, ai-coding, llm]
+  - title: "LangGraph Tutorial: Build a Stateful AI Agent in Python"
+    url: https://pandascodingschool.com/blog/langgraph-tutorial-build-stateful-ai-agent
+    tags: [ai-agents, llm]
+  - title: Cursor AI review
+    url: https://pandascodingschool.com/tools/cursor
+    tags: [ai-coding]
+  - title: Windsurf review
+    url: https://pandascodingschool.com/tools/windsurf
+    tags: [ai-coding]

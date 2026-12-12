@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Minor Blog</title>
+    <link>https://minor.example/</link>
+    <description>Small blog</description>
+    <item>
+      <title>Weekly webinar schedule and sponsored session list</title>
+      <link>https://minor.example/webinars</link>
+      <pubDate>Sun, 06 Dec 2026 05:00:00 GMT</pubDate>
+      <description>Sign up for upcoming sessions.</description>
+    </item>
+  </channel>
+</rss>

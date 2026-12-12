@@ -1,0 +1,68 @@
+{#- AI NEWS TEMPLATE (Jinja2)
+   Slot sources:  [S] scraped by code   [L] optional LLM   [H] human
+   Fallbacks for empty slots are applied in src/ainews/render.py, not here.
+   Filters: yq = safe inside "double quotes" in YAML, cell = safe inside a table cell. -#}
+---
+title: "{{ title | yq }}"
+description: "{{ description | yq }}"
+excerpt: "{{ excerpt | yq }}"
+date: "{{ date }}"
+category: "AI News"
+type: "{{ item_type }}"
+importance: {{ score }}
+tags: [{% for t in tags %}"{{ t | yq }}"{% if not loop.last %}, {% endif %}{% endfor %}]
+sources:
+{% for s in sources %}
+  - name: "{{ s.name | yq }}"
+    url: "{{ s.url | yq }}"
+{% endfor %}
+canonicalUrl: "{{ canonical_url }}"
+---
+
+> **TL;DR:** {{ tldr }}
+
+## What Happened
+
+{{ what_happened }}
+
+{% if key_facts %}
+## Key Facts
+
+{% for fact in key_facts %}
+- {{ fact }}
+{% endfor %}
+
+{% endif %}
+{% if table_rows %}
+## At a Glance
+
+| Detail | Value |
+|---|---|
+{% for row in table_rows %}
+| {{ row.label | cell }} | {{ row.value | cell }} |
+{% endfor %}
+
+{% endif %}
+## Why It Matters for Builders
+
+{{ why_it_matters }}
+
+## Our Take
+
+{{ our_take }}
+
+{% if related %}
+## Related on Panda Coding School
+
+{% for r in related %}
+- [{{ r.title }}]({{ r.url }})
+{% endfor %}
+
+{% endif %}
+## Sources
+
+{% for s in sources %}
+- [{{ s.name }}]({{ s.url }}){{ (" (" ~ s.published ~ ")") if s.published else "" }}
+{% endfor %}
+
+<sub>Summarized from the sources above. Details may change; check the original announcements. Last updated {{ date }}.</sub>

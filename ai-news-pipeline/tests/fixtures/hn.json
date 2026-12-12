@@ -1,0 +1,20 @@
+{
+  "hits": [
+    {
+      "objectID": "9001",
+      "title": "Amazon launches Ergo, its first open-weight AI model",
+      "url": "https://www.official.example/blog/ergo/?utm_source=hn#top",
+      "points": 300,
+      "num_comments": 120,
+      "created_at_i": 1796540400
+    },
+    {
+      "objectID": "9002",
+      "title": "Ask HN: Which local LLM setup do you use?",
+      "url": null,
+      "points": 80,
+      "num_comments": 40,
+      "created_at_i": 1796544000
+    }
+  ]
+}

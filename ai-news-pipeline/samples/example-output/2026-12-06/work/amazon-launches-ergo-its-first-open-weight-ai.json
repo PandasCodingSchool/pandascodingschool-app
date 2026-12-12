@@ -1,0 +1,124 @@
+{
+  "record": {
+    "title": "Amazon launches Ergo, its first open-weight AI model",
+    "slug": "amazon-launches-ergo-its-first-open-weight-ai",
+    "date": "2026-12-06",
+    "item_type": "release",
+    "score": 77.5,
+    "tags": [
+      "open-weights",
+      "aws",
+      "ai-agents"
+    ],
+    "sources": [
+      {
+        "name": "Official Blog",
+        "url": "https://official.example/blog/ergo",
+        "published": "2026-12-06"
+      },
+      {
+        "name": "News Site",
+        "url": "https://news.example/ergo-launch",
+        "published": "2026-12-06"
+      }
+    ],
+    "source_lead": "Amazon introduced Ergo on December 1, 2026, a 1.1 trillion-parameter open-weights model aimed at software engineering and long-running agent work.\n\nOnly 55 billion active parameters handle each token, and the model accepts a 1 million-token context window, so large codebases fit in a single prompt.",
+    "summary_short": "Amazon introduced Ergo, an open-weights reasoning model for coding and agents.",
+    "key_facts": [
+      "Size: 1.1 trillion parameters",
+      "Size: 55 billion active parameters",
+      "Context window: 1 million-token",
+      "Pricing: $1 per million input tokens",
+      "Pricing: $3 per million output tokens",
+      "Speed: more than 400 output tokens per second",
+      "Benchmark: 74.2% on DeepSWE"
+    ],
+    "table_rows": [
+      {
+        "label": "Released",
+        "value": "December 1, 2026"
+      },
+      {
+        "label": "License",
+        "value": "Amazon Ergo Open-Weights License"
+      },
+      {
+        "label": "Available on",
+        "value": "Hugging Face, SageMaker AI"
+      },
+      {
+        "label": "Price",
+        "value": "$1 per million input tokens"
+      }
+    ],
+    "related": [
+      {
+        "title": "Amazon Ergo review",
+        "url": "https://pandascodingschool.com/tools/amazon-ergo"
+      }
+    ],
+    "description": null,
+    "excerpt": null,
+    "tldr": null,
+    "what_happened": null,
+    "why_it_matters": null,
+    "our_take": null,
+    "flags": {
+      "extraction_failed": false,
+      "rewrite_needed": true
+    }
+  },
+  "score_breakdown": {
+    "source": 1.0,
+    "recency": 0.889,
+    "coverage": 0.333,
+    "community": 0.54,
+    "keywords": 1.0
+  },
+  "extracted_text": "Amazon launches Ergo, its first open-weight AI model\nAmazon introduced Ergo on December 1, 2026, a 1.1 trillion-parameter open-weights model aimed at software engineering and long-running agent work.\nOnly 55 billion active parameters handle each token, and the model accepts a 1 million-token context window, so large codebases fit in a single prompt.\nOn Amazon Bedrock the price is $1 per million input tokens and $3 per million output tokens. Amazon reports more than 400 output tokens per second on its Trainium3 chips.\nIn Amazon's own tests Ergo reached 74.2% on DeepSWE, ahead of two proprietary rivals, while still trailing the strongest closed models on long-horizon tasks.\nThe weights are available through Hugging Face under the Amazon Ergo Open-Weights License, and teams can serve the model with SGLang or vLLM or tune it on SageMaker AI.",
+  "extraction_errors": [],
+  "facts_debug": [
+    {
+      "kind": "params",
+      "text": "Size: 1.1 trillion parameters",
+      "matched": "1.1 trillion-parameter",
+      "sentence": "Amazon launches Ergo, its first open-weight AI model\nAmazon introduced Ergo on December 1, 2026, a 1.1 trillion-parameter open-weights model aimed at software engineering and long-running agent work."
+    },
+    {
+      "kind": "params",
+      "text": "Size: 55 billion active parameters",
+      "matched": "55 billion active parameters",
+      "sentence": "Only 55 billion active parameters handle each token, and the model accepts a 1 million-token context window, so large codebases fit in a single prompt."
+    },
+    {
+      "kind": "context",
+      "text": "Context window: 1 million-token",
+      "matched": "1 million-token context window",
+      "sentence": "Only 55 billion active parameters handle each token, and the model accepts a 1 million-token context window, so large codebases fit in a single prompt."
+    },
+    {
+      "kind": "price",
+      "text": "Pricing: $1 per million input tokens",
+      "matched": "$1 per million input tokens and",
+      "sentence": "On Amazon Bedrock the price is $1 per million input tokens and $3 per million output tokens."
+    },
+    {
+      "kind": "price",
+      "text": "Pricing: $3 per million output tokens",
+      "matched": "$3 per million output tokens",
+      "sentence": "On Amazon Bedrock the price is $1 per million input tokens and $3 per million output tokens."
+    },
+    {
+      "kind": "speed",
+      "text": "Speed: more than 400 output tokens per second",
+      "matched": "more than 400 output tokens per second",
+      "sentence": "Amazon reports more than 400 output tokens per second on its Trainium3 chips."
+    },
+    {
+      "kind": "benchmark",
+      "text": "Benchmark: 74.2% on DeepSWE",
+      "matched": "74.2% on DeepSWE",
+      "sentence": "In Amazon's own tests Ergo reached 74.2% on DeepSWE, ahead of two proprietary rivals, while still trailing the strongest closed models on long-horizon tasks."
+    }
+  ]
+}

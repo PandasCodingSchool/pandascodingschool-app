@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>News Site</title>
+    <link>https://news.example/</link>
+    <description>AI news</description>
+    <item>
+      <title>Amazon releases Ergo open-weight model for coding agents</title>
+      <link>https://news.example/ergo-launch</link>
+      <pubDate>Sun, 06 Dec 2026 08:00:00 GMT</pubDate>
+      <description>Amazon has released an open-weight model called Ergo.</description>
+    </item>
+    <item>
+      <title>An older story from last week about chips</title>
+      <link>https://news.example/old-chips</link>
+      <pubDate>Mon, 30 Nov 2026 08:00:00 GMT</pubDate>
+      <description>Too old to be collected.</description>
+    </item>
+  </channel>
+</rss>

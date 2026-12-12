@@ -2,9 +2,16 @@ import fs from "fs";
 import path from "path";
 import matter from "gray-matter";
 import readingTime from "reading-time";
-import { LANGUAGES, type BlogPost, type Challenge, type Tool } from "@/types";
+import {
+  LANGUAGES,
+  type BlogPost,
+  type Challenge,
+  type NewsPost,
+  type Tool,
+} from "@/types";
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
+const NEWS_DIR = path.join(process.cwd(), "content/news");
 const TOOLS_DIR = path.join(process.cwd(), "content/tools");
 const CHALLENGES_DIR = path.join(process.cwd(), "content/challenges");
 
@@ -250,4 +257,83 @@ export function getAllChallenges(): Challenge[] {
 
 export function getChallenge(slug: string): Challenge | null {
   return getAllChallenges().find((c) => c.slug === slug) ?? null;
+}
+
+export function getAllNewsPosts(): NewsPost[] {
+  ensureDir(NEWS_DIR);
+  const files = fs
+    .readdirSync(NEWS_DIR)
+    .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+
+  const posts = files
+    .map((filename) => {
+      const filePath = path.join(NEWS_DIR, filename);
+      const fileContent = fs.readFileSync(filePath, "utf-8");
+      const { data, content } = matter(fileContent);
+
+      if (data.draft) return null;
+
+      const slug = filename.replace(/\.(mdx|md)$/, "");
+      const stats = readingTime(content);
+
+      return {
+        slug,
+        title: data.title || "Untitled",
+        description: data.description,
+        excerpt: data.excerpt || data.description || "",
+        date: data.date || new Date().toISOString(),
+        updated: data.updated,
+        category: data.category || "AI News",
+        type: data.type || "release",
+        importance: typeof data.importance === "number" ? data.importance : 0,
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        canonicalUrl: data.canonicalUrl,
+        draft: data.draft || false,
+        readingTime: stats.text,
+        content,
+      } as NewsPost;
+    })
+    .filter(Boolean) as NewsPost[];
+
+  return posts.sort((a, b) => {
+    const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+    if (dateDiff !== 0) return dateDiff;
+    return b.importance - a.importance;
+  });
+}
+
+export function getNewsPost(slug: string): NewsPost | null {
+  ensureDir(NEWS_DIR);
+  const mdxPath = path.join(NEWS_DIR, `${slug}.mdx`);
+  const mdPath = path.join(NEWS_DIR, `${slug}.md`);
+  const filePath = fs.existsSync(mdxPath)
+    ? mdxPath
+    : fs.existsSync(mdPath)
+      ? mdPath
+      : null;
+
+  if (!filePath) return null;
+
+  const fileContent = fs.readFileSync(filePath, "utf-8");
+  const { data, content } = matter(fileContent);
+  const stats = readingTime(content);
+
+  return {
+    slug,
+    title: data.title || "Untitled",
+    description: data.description,
+    excerpt: data.excerpt || data.description || "",
+    date: data.date || new Date().toISOString(),
+    updated: data.updated,
+    category: data.category || "AI News",
+    type: data.type || "release",
+    importance: typeof data.importance === "number" ? data.importance : 0,
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    sources: Array.isArray(data.sources) ? data.sources : [],
+    canonicalUrl: data.canonicalUrl,
+    draft: data.draft || false,
+    readingTime: stats.text,
+    content,
+  };
 }

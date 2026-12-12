@@ -1,0 +1,45 @@
+{
+  "title": "Amazon launches Ergo, its first open-weight AI model",
+  "slug": "amazon-launches-ergo-open-weight-model",
+  "date": "2026-12-01",
+  "item_type": "release",
+  "score": 92,
+  "tags": ["open-weights", "aws", "ai-coding", "llm"],
+  "sources": [
+    {
+      "name": "Amazon (official)",
+      "url": "https://www.aboutamazon.com/amazon-ergo",
+      "published": "2026-12-01"
+    },
+    {
+      "name": "Beinsure",
+      "url": "https://beinsure.com/news/amazon-launches-ergo/",
+      "published": "2026-12-02"
+    }
+  ],
+  "source_lead": "Amazon introduced Ergo, an open-weights reasoning model built for software engineering and enterprise agents. (first paragraphs of the extracted source text go here)",
+  "summary_short": "Amazon released Ergo, a 1.1T-parameter open-weight model for coding and agents, priced at $1/$3 per million tokens on Bedrock.",
+
+  "key_facts": [
+    "1.1 trillion total parameters, 55 billion active per token",
+    "1 million-token context window, 128K max output",
+    "Bedrock pricing: $1 input / $3 output per 1M tokens",
+    "400+ output tokens per second on Trainium3",
+    "Weights on Hugging Face; runs with SGLang or vLLM"
+  ],
+
+  "table_rows": [
+    { "label": "Released", "value": "December 1, 2026" },
+    { "label": "License", "value": "Amazon Ergo Open-Weights License" },
+    { "label": "Available on", "value": "Bedrock, Hugging Face, SageMaker AI" }
+  ],
+
+  "related": [
+    { "title": "Amazon Ergo review", "url": "https://pandascodingschool.com/tools/amazon-ergo" }
+  ],
+
+  "tldr": null,
+  "what_happened": null,
+  "why_it_matters": null,
+  "our_take": null
+}

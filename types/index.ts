@@ -85,6 +85,29 @@ export interface Challenge extends ChallengeSummary {
   content: string;
 }
 
+export interface NewsSource {
+  name: string;
+  url: string;
+}
+
+export interface NewsPost {
+  slug: string;
+  title: string;
+  description?: string;
+  excerpt: string;
+  date: string;
+  updated?: string;
+  category: string;
+  type: string;
+  importance: number;
+  tags: string[];
+  sources: NewsSource[];
+  canonicalUrl?: string;
+  draft?: boolean;
+  readingTime: string;
+  content: string;
+}
+
 export interface NavItem {
   title: string;
   href: string;

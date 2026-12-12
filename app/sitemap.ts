@@ -3,12 +3,21 @@ import { siteConfig } from "@/lib/config";
 import {
   getAllBlogPosts,
   getAllChallenges,
+  getAllNewsPosts,
   getAllTools,
 } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllBlogPosts();
+  const newsPosts = getAllNewsPosts();
   const tools = getAllTools();
+
+  const newsEntries: MetadataRoute.Sitemap = newsPosts.map((post) => ({
+    url: `${siteConfig.url}/news/${post.slug}`,
+    lastModified: new Date(post.updated || post.date),
+    changeFrequency: "daily",
+    priority: 0.8,
+  }));
 
   const blogEntries: MetadataRoute.Sitemap = posts.map((post) => ({
     url: `${siteConfig.url}/blog/${post.slug}`,
@@ -56,6 +65,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     },
     {
+      url: `${siteConfig.url}/news`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
       url: `${siteConfig.url}/tools`,
       lastModified: new Date(),
       changeFrequency: "weekly",
@@ -81,5 +96,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  return [...staticPages, ...challengeEntries, ...blogEntries, ...toolEntries];
+  return [
+    ...staticPages,
+    ...challengeEntries,
+    ...blogEntries,
+    ...newsEntries,
+    ...toolEntries,
+  ];
 }

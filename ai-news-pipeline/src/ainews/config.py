@@ -1,0 +1,159 @@
+"""Load and validate config/settings.yaml and config/sources.yaml."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+ROOT = Path(os.environ.get("AINEWS_HOME") or Path(__file__).resolve().parents[2])
+CONFIG_DIR = ROOT / "config"
+
+
+class ConfigError(Exception):
+    """Raised when a config file is missing or invalid."""
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class RunSettings(_Model):
+    lookback_hours: int = Field(36, gt=0)
+    max_posts_per_day: int = Field(5, ge=1)
+    min_score: float = Field(50, ge=0, le=100)
+    output_dir: str = "output"
+    user_agent: str = "AINewsBot/1.0"
+    request_delay_seconds: float = Field(1.0, ge=0)
+    connect_timeout_seconds: float = Field(10, gt=0)
+    read_timeout_seconds: float = Field(30, gt=0)
+    retries: int = Field(2, ge=0, le=5)
+
+
+class DedupeSettings(_Model):
+    title_similarity_threshold: float = Field(82, ge=0, le=100)
+    strip_params: list[str] = Field(default_factory=list)
+
+
+class Weights(_Model):
+    source: float = 0.30
+    recency: float = 0.20
+    coverage: float = 0.20
+    community: float = 0.15
+    keywords: float = 0.15
+
+    @model_validator(mode="after")
+    def _sum_to_one(self) -> "Weights":
+        total = self.source + self.recency + self.coverage + self.community + self.keywords
+        if not 0.99 <= total <= 1.01:
+            raise ValueError(f"scoring weights must add up to 1.0 (got {total:.2f})")
+        return self
+
+
+class CommunitySettings(_Model):
+    hn_points_full_at: int = Field(500, gt=0)
+    hn_comments_full_at: int = Field(300, gt=0)
+
+
+class ScoringSettings(_Model):
+    weights: Weights = Weights()
+    coverage_full_at_sources: int = Field(4, ge=2)
+    community: CommunitySettings = CommunitySettings()
+    keyword_boost: dict[str, float] = Field(default_factory=dict)
+    keyword_penalty: dict[str, float] = Field(default_factory=dict)
+    developer_keywords: list[str] = Field(default_factory=list)
+    consumer_keywords: list[str] = Field(default_factory=list)
+
+
+class ClassificationSettings(_Model):
+    item_type_keywords: dict[str, list[str]] = Field(default_factory=dict)
+    tag_map: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class PostsSettings(_Model):
+    site_base_url: str = "https://example.com"
+    news_path: str = "/news"
+    description_max_chars: int = 155
+    excerpt_max_chars: int = 120
+    source_lead_max_chars: int = 600
+    slug_max_words: int = 8
+    related_min_shared_tags: int = 2
+    related_ignore_tags: list[str] = Field(default_factory=lambda: ["llm", "ai-news"])
+
+
+class LLMSettings(_Model):
+    enabled: bool = False
+    provider: Literal["ollama", "openai_compatible"] = "ollama"
+    model: str = "qwen2.5:14b"
+    base_url: str = "http://localhost:11434"
+    api_key_env: str = "AINEWS_LLM_API_KEY"
+    temperature: float = 0.2
+    max_input_chars: int = 12000
+    tasks: list[str] = Field(
+        default_factory=lambda: ["summary_short", "tldr", "what_happened", "why_it_matters"]
+    )
+
+
+class Settings(_Model):
+    run: RunSettings = RunSettings()
+    dedupe: DedupeSettings = DedupeSettings()
+    scoring: ScoringSettings = ScoringSettings()
+    classification: ClassificationSettings = ClassificationSettings()
+    posts: PostsSettings = PostsSettings()
+    llm: LLMSettings = LLMSettings()
+
+
+class SourceConfig(_Model):
+    name: str
+    type: Literal["rss", "hn", "arxiv", "reddit"]
+    url: str
+    weight: float = Field(0.5, ge=0, le=1)
+    official: bool = False
+    enabled: bool = True
+    max_items: int | None = Field(None, ge=1)
+    query: str | None = None
+    min_points: int = 0
+
+
+def _load_yaml(path: Path) -> dict:
+    if not path.is_file():
+        raise ConfigError(f"config file not found: {path}")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"{path.name}: invalid YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path.name}: top level must be a mapping")
+    return data
+
+
+def load_settings(config_dir: Path | None = None) -> Settings:
+    path = (config_dir or CONFIG_DIR) / "settings.yaml"
+    try:
+        return Settings.model_validate(_load_yaml(path))
+    except ValidationError as exc:
+        raise ConfigError(f"{path.name}: {exc}") from exc
+
+
+def load_sources(config_dir: Path | None = None) -> list[SourceConfig]:
+    path = (config_dir or CONFIG_DIR) / "sources.yaml"
+    data = _load_yaml(path)
+    raw = data.get("sources")
+    if not isinstance(raw, list) or not raw:
+        raise ConfigError(f"{path.name}: expected a non-empty 'sources' list")
+    try:
+        return [SourceConfig.model_validate(entry) for entry in raw]
+    except ValidationError as exc:
+        raise ConfigError(f"{path.name}: {exc}") from exc
+
+
+def load_site_pages(config_dir: Path | None = None) -> list[dict]:
+    """Existing site pages used for 'Related' links. A missing file means no links."""
+    path = (config_dir or CONFIG_DIR) / "site_index.yaml"
+    if not path.is_file():
+        return []
+    pages = _load_yaml(path).get("pages") or []
+    return [p for p in pages if isinstance(p, dict) and p.get("url") and p.get("title")]

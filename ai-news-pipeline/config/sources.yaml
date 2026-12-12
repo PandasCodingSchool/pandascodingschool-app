@@ -1,0 +1,111 @@
+# Sources for the daily AI news run.
+# type: rss | hn | arxiv | reddit
+# weight: 0.0-1.0 (official lab/company blogs highest)
+# Verify each feed URL before first run; vendors move feeds around.
+# enabled: false to skip without deleting.
+
+sources:
+  # --- Official labs and companies ---
+  - name: OpenAI News
+    type: rss
+    url: https://openai.com/news/rss.xml
+    weight: 1.0
+    official: true
+
+  - name: Anthropic News
+    type: rss
+    url: https://www.anthropic.com/news/rss.xml   # VERIFY: may not exist; fall back to the news page
+    weight: 1.0
+    official: true
+    enabled: false
+
+  - name: Google DeepMind Blog
+    type: rss
+    url: https://deepmind.google/blog/rss.xml
+    weight: 1.0
+    official: true
+
+  - name: Google AI Blog
+    type: rss
+    url: https://blog.google/technology/ai/rss/
+    weight: 0.9
+    official: true
+
+  - name: Meta AI Blog
+    type: rss
+    url: https://ai.meta.com/blog/rss/              # VERIFY
+    weight: 0.9
+    official: true
+
+  - name: AWS Machine Learning Blog
+    type: rss
+    url: https://aws.amazon.com/blogs/machine-learning/feed/
+    weight: 0.8
+    official: true
+
+  - name: NVIDIA Developer Blog
+    type: rss
+    url: https://developer.nvidia.com/blog/feed/
+    weight: 0.8
+    official: true
+
+  - name: Microsoft AI Blog
+    type: rss
+    url: https://blogs.microsoft.com/ai/feed/
+    weight: 0.8
+    official: true
+
+  - name: Hugging Face Blog
+    type: rss
+    url: https://huggingface.co/blog/feed.xml
+    weight: 0.8
+    official: true
+
+  # --- News and analysis ---
+  - name: TechCrunch AI
+    type: rss
+    url: https://techcrunch.com/category/artificial-intelligence/feed/
+    weight: 0.6
+
+  - name: The Verge AI
+    type: rss
+    url: https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+    weight: 0.6
+
+  - name: Ars Technica AI
+    type: rss
+    url: https://arstechnica.com/ai/feed/
+    weight: 0.6
+
+  - name: VentureBeat AI
+    type: rss
+    url: https://venturebeat.com/category/ai/feed/
+    weight: 0.5
+
+  # --- Research ---
+  - name: arXiv cs.AI
+    type: arxiv
+    url: https://rss.arxiv.org/rss/cs.AI
+    weight: 0.4
+    max_items: 20
+
+  - name: arXiv cs.LG
+    type: arxiv
+    url: https://rss.arxiv.org/rss/cs.LG
+    weight: 0.4
+    max_items: 20
+
+  # --- Community signal ---
+  - name: Hacker News (AI)
+    type: hn
+    # Algolia search API; query terms are OR-ed
+    url: https://hn.algolia.com/api/v1/search_by_date
+    query: "AI OR LLM OR GPT OR Claude OR Gemini OR open-weight"
+    min_points: 50
+    weight: 0.5
+
+  - name: Reddit r/MachineLearning
+    type: reddit
+    url: https://www.reddit.com/r/MachineLearning/top.json?t=day
+    weight: 0.4
+    enabled: false   # needs a polite User-Agent; enable after testing

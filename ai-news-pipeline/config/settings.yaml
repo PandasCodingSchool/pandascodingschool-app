@@ -1,0 +1,95 @@
+# Run, scoring and LLM settings.
+
+run:
+  lookback_hours: 36
+  max_posts_per_day: 5
+  min_score: 50
+  output_dir: output
+  user_agent: "PandaCodingSchoolNewsBot/1.0 (+https://pandascodingschool.com; contact: you@example.com)"
+  request_delay_seconds: 1.0
+  connect_timeout_seconds: 10
+  read_timeout_seconds: 30
+  retries: 2
+
+dedupe:
+  title_similarity_threshold: 82      # rapidfuzz token_set_ratio, 0-100
+  strip_params: [utm_source, utm_medium, utm_campaign, utm_term, utm_content, ref, fbclid, gclid]
+
+scoring:
+  weights:
+    source: 0.30
+    recency: 0.20
+    coverage: 0.20
+    community: 0.15
+    keywords: 0.15
+  coverage_full_at_sources: 4          # coverage hits 1.0 at this many independent sources
+  community:
+    hn_points_full_at: 500             # points that count as maximum signal
+    hn_comments_full_at: 300
+  keyword_boost:
+    launches: 1.0
+    launched: 1.0
+    releases: 1.0
+    released: 1.0
+    introduces: 0.9
+    announces: 0.8
+    open-weight: 1.0
+    open-source: 0.8
+    benchmark: 0.6
+    api: 0.5
+    model: 0.4
+    agent: 0.4
+    pricing: 0.5
+  keyword_penalty:
+    webinar: 1.0
+    sponsored: 1.0
+    "partner content": 1.0
+    podcast: 0.6
+    "how to": 0.4
+    deal: 0.6
+  developer_keywords: [api, sdk, open-source, open-weight, model, coding, developer, github, framework, benchmark, agent, inference, cli, library]
+  consumer_keywords: [layoffs, lawsuit, stock, shares, celebrity, "smartphone review", consumer]
+
+classification:
+  item_type_keywords:
+    release: [launch, launches, launched, release, releases, released, introduces, introduced, unveils, unveiled, announces, announced, available]
+    research: [paper, arxiv, study, researchers, benchmark]
+    funding: [raises, funding, series a, series b, valuation, acquires, acquisition]
+    policy: [regulation, law, act, ban, lawsuit, ruling, congress, senate, eu]
+    tool: [plugin, sdk, editor, ide, extension, app]
+  tag_map:
+    open-weights: [open-weight, open-weights, open weights]
+    ai-coding: [coding, code generation, swe-bench, ide, copilot]
+    ai-agents: [agent, agents, agentic]
+    llm: [llm, language model, gpt, claude, gemini, llama]
+    aws: [aws, bedrock, sagemaker, trainium]
+    nvidia: [nvidia, gpu, cuda]
+    policy: [regulation, eu ai act, law, lawsuit]
+    funding: [raises, funding, valuation]
+    research: [arxiv, paper, study]
+    design: [design, designer, canva, figma, creative]
+    product-launch: [launches, unveils, rolls out]
+    ai-assistant: [assistant, copilot, chatbot]
+    security: [security, vulnerability, cve, breach, zero-day]
+    hardware: [hardware, chip, tpu, trainium, silicon]
+    cloud: [cloud, azure, gcp, kubernetes, serverless]
+
+posts:
+  site_base_url: https://pandascodingschool.com
+  news_path: /news
+  description_max_chars: 155
+  excerpt_max_chars: 120
+  source_lead_max_chars: 600
+  slug_max_words: 8
+  related_min_shared_tags: 2
+  related_ignore_tags: [llm, ai-news]
+
+llm:
+  enabled: false
+  provider: ollama                     # ollama | openai_compatible
+  model: qwen2.5:14b                   # any model your provider serves
+  base_url: http://localhost:11434     # for openai_compatible use e.g. https://api.provider.com/v1
+  api_key_env: AINEWS_LLM_API_KEY
+  temperature: 0.2
+  max_input_chars: 12000
+  tasks: [summary_short, tldr, what_happened, why_it_matters]

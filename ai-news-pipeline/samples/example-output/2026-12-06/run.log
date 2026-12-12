@@ -1,0 +1,1 @@
+ERROR ainews.collect: Broken Feed: request failed after retries: https://broken.example/feed.xml (HTTP 500)

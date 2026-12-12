@@ -1,0 +1,9 @@
+Amazon introduced Ergo on December 1, 2026, a 1.1 trillion-parameter open-weights model aimed at software engineering and long-running agent work.
+
+Only 55 billion active parameters handle each token, and the model accepts a 1 million-token context window, so large codebases fit in a single prompt.
+
+On Amazon Bedrock the price is $1 per million input tokens and $3 per million output tokens. Amazon reports more than 400 output tokens per second on its Trainium3 chips.
+
+In Amazon's own tests Ergo reached 74.2% on DeepSWE, ahead of two proprietary rivals, while still trailing the strongest closed models on long-horizon tasks.
+
+The weights are available through Hugging Face under the Amazon Ergo Open-Weights License, and teams can serve the model with SGLang or vLLM or tune it on SageMaker AI.

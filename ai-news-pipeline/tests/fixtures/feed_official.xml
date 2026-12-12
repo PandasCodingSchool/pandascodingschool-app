@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Official Blog</title>
+    <link>https://official.example/</link>
+    <description>Official announcements</description>
+    <item>
+      <title>Amazon launches Ergo, its first open-weight AI model</title>
+      <link>https://official.example/blog/ergo</link>
+      <pubDate>Sun, 06 Dec 2026 06:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Amazon introduced Ergo, an open-weights reasoning model for coding and agents.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
