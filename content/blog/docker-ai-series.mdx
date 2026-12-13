@@ -1,13 +1,282 @@
 ---
-title: "Docker and AI: Coming Soon"
-date: "2026-07-17"
-excerpt: "Stay tuned for this part of our DevOps & AI series."
+title: "Learn Docker for DevOps in 2026: Complete Container Guide (With AI Workflows)"
+date: "2026-12-13"
+updated: "2026-12-13"
+excerpt: "Learn Docker for DevOps from scratch to production—covering containers vs VMs, multi-stage Dockerfiles, networking, Docker Compose, debugging, and how to safely review AI-generated Dockerfiles."
 author: "Panda Coding School"
 category: "DevOps & AI"
-tags: ["docker", "ai", "series"]
-draft: true
+tags:
+  [
+    "docker",
+    "learn-docker",
+    "containers",
+    "devops",
+    "ai",
+    "dockerfile",
+    "series",
+  ]
+image: "/assets/devops_tumbnail.png"
+draft: false
+faqs:
+  - question: "What is Docker and why do DevOps engineers use it?"
+    answer: "Docker packages your application code, runtime, system libraries, and dependencies into a single portable image. When you run that image as a container, it behaves identically on your laptop, in CI/CD, and on production servers—eliminating 'it works on my machine' bugs."
+  - question: "What is the difference between a Virtual Machine and a Docker container?"
+    answer: "A Virtual Machine bundles a complete Guest OS on top of a hypervisor, making it gigabytes in size and slow to boot. A Docker container shares the host Linux kernel via namespaces and cgroups, keeping images much smaller and starting in seconds."
+  - question: "What is the difference between a Dockerfile, an Image, and a Container?"
+    answer: "A Dockerfile is the text blueprint of build instructions. Running docker build turns that blueprint into an immutable, read-only Docker Image. Running docker run launches a live, isolated Container instance from that image."
+  - question: "Is it still worth learning Docker deeply when AI can generate Dockerfiles?"
+    answer: "Yes. AI tools generate Dockerfiles in seconds, but they frequently introduce subtle production bugs: running containers as root, missing .dockerignore files, busting layer caches, or shipping 1 GB+ images with build tools left inside. You need Docker fundamentals to audit and debug what AI writes."
+  - question: "What Docker commands should beginners learn first?"
+    answer: "Start with docker build -t my-app ., docker run -p 3000:3000 my-app, docker ps, docker logs -f, docker exec -it <id> sh, docker tag, docker push, docker pull, and docker compose up -d."
 ---
 
-# Coming Soon
+*Part 2 of the [DevOps & AI Series](/blog/is-ai-replacing-devops-engineers). New to the OS layer underneath containers? Start with [Learn Linux for DevOps](/blog/learn-linux-for-devops).*
 
-This article is currently being written. Check back soon!
+Every developer has said it at least once:
+
+> **"It was working on my laptop!"**
+
+Your app runs cleanly on `localhost:3000`. You push it to a staging or production server, and it crashes immediately—because the server has a different Node or Python version, missing OS packages, or mismatched environment variables.
+
+**Docker solves this.** Instead of shipping only your source code and hoping the server matches your laptop, Docker packages your **code, runtime, and dependencies** into one portable unit that runs identically everywhere.
+
+This guide walks you through **how Docker works under the hood**, **how to write production-ready Dockerfiles**, **essential CLI workflows**, and **how AI changes the way DevOps engineers build and audit containers**.
+
+---
+
+## Is Learning Docker Still Worth It With AI?
+
+Short answer: **Yes—because generating a `Dockerfile` is the easy part. Shipping a secure, fast, small container is not.**
+
+AI coding assistants like Claude Code, Cursor, Gemini CLI, and GitHub Copilot can scaffold a `Dockerfile` and `compose.yaml` in seconds. But without understanding containers, you will miss issues that quietly break production:
+
+- **Bloated images:** Single-stage builds that ship compilers, dev dependencies, and 1 GB+ images to production.
+- **Root privileges:** Containers running as `UID 0` (`root`) by default, increasing blast radius if compromised.
+- **Broken layer caching:** Copying the entire repo (`COPY . .`) before installing dependencies, forcing every single code edit to reinstall packages from scratch.
+- **Leaked secrets:** Copying `.env` or `.git/` into an image layer because `.dockerignore` was forgotten.
+
+AI accelerates the first draft. **Your DevOps fundamentals catch the production traps.**
+
+---
+
+## VMs vs. Docker Containers
+
+Before containers, teams isolated applications using **Virtual Machines (VMs)**. Every VM includes a full Guest Operating System on top of a hypervisor—often gigabytes in size and taking minutes to boot.
+
+Docker containers take a lighter approach. As covered in our [Linux for DevOps guide](/blog/learn-linux-for-devops), containers are isolated Linux processes that **share the host OS kernel** using kernel **namespaces** (isolation) and **cgroups** (CPU/memory limits):
+
+```
+┌─────────────────────────────┐   ┌─────────────────────────────┐
+│      Virtual Machines       │   │      Docker Containers      │
+├─────────────────────────────┤   ├─────────────────────────────┤
+│  App A       │  App B       │   │  App A       │  App B       │
+│  Bins/Libs   │  Bins/Libs   │   │  App + Libs  │  App + Libs  │
+│  Guest OS    │  Guest OS    │   ├─────────────────────────────┤
+├──────────────┴──────────────┤   │        Docker Engine        │
+│         Hypervisor          │   ├─────────────────────────────┤
+├─────────────────────────────┤   │     Shared Host Kernel      │
+│          Hardware           │   ├─────────────────────────────┤
+└─────────────────────────────┘   │          Hardware           │
+  Heavy (GBs) • Boots in mins     └─────────────────────────────┘
+                                    Lighter • Starts in seconds
+```
+
+---
+
+## How Docker Works: Dockerfile → Image → Container
+
+Almost everything in Docker comes down to three connected concepts:
+
+```
+  [ Dockerfile ]  ──docker build──▶  [ Docker Image ]  ──docker run──▶  [ Container(s) ]
+   (Blueprint)                        (Read-only box)                    (Live instances)
+                                            │
+                                       docker push
+                                            ▼
+                                    [ Docker Hub / Registry ]
+```
+
+1. **Dockerfile:** A plain text file containing step-by-step instructions to assemble your environment.
+2. **Docker Image:** The immutable, layered, read-only package built from a `Dockerfile`.
+3. **Container:** A live, running instance of an image. You can launch one—or hundreds—from the same image.
+
+---
+
+## Writing a Production-Ready Dockerfile (Step by Step)
+
+Here is a clean, minimal `Dockerfile` for a Node.js service:
+
+```dockerfile
+FROM node:24-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+Notice *why* these lines are ordered this way:
+
+- **`FROM node:24-alpine`:** Uses a lightweight Alpine Linux base instead of a heavy full OS image, and pins a major version (`24`) instead of floating `:latest`.
+- **`WORKDIR /app`:** Sets a clean working directory inside the container.
+- **`COPY package*.json ./` + `RUN npm ci --omit=dev`:** Copies only lockfiles first so Docker caches the dependency layer. Editing `server.js` won't force `npm ci` to re-run on every build.
+- **`COPY . .`:** Copies your application code (paired with a `.dockerignore` excluding `node_modules`, `.git`, and `.env`).
+- **`USER node`:** Drops root privileges so the app runs as a non-root user.
+- **`CMD ["node", "server.js"]`:** Uses exec-form JSON syntax so `SIGTERM` reaches Node cleanly during graceful shutdowns.
+
+### Don't Forget `.dockerignore`
+
+Always pair your `Dockerfile` with a `.dockerignore` file so local artifacts never leak into your build context:
+
+```text
+node_modules
+.git
+.env
+.env.*
+dist
+```
+
+---
+
+## Multi-Stage Builds: Shrink Images Dramatically
+
+For compiled languages (Go, Rust) or TypeScript/Next.js apps, you need build tools during compilation—but **not** in production. **Multi-stage builds** let you compile in Stage 1 and copy only the final artifact into a minimal Stage 2 runtime image:
+
+```dockerfile
+# Stage 1: Build
+FROM node:24-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: Production runtime
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/package*.json ./
+RUN npm ci --omit=dev
+COPY --from=builder /app/dist ./dist
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]
+```
+
+---
+
+## Essential Docker Commands Every Developer Needs
+
+Here is the core workflow from building locally to shipping on any machine:
+
+```bash
+# 1. Build an image from the Dockerfile in the current directory
+docker build -t my-app .
+
+# 2. Run a container and map host port 3000 to container port 3000
+docker run -d -p 3000:3000 --name my-app-live my-app
+
+# 3. Inspect running containers, logs, or open a shell inside
+docker ps
+docker logs -f my-app-live
+docker exec -it my-app-live sh
+
+# 4. Tag your image and push it to Docker Hub (or ECR / GHCR)
+docker tag my-app username/my-app:1.0
+docker push username/my-app:1.0
+
+# 5. Pull and run identically on any teammate's laptop or cloud server
+docker pull username/my-app:1.0
+docker run -d -p 3000:3000 username/my-app:1.0
+```
+
+> **Remember:** You push **Images** to a registry (Docker Hub, GitHub Container Registry, AWS ECR)—not running containers. Any server can pull that exact image and spin up identical containers.
+
+---
+
+## Running Multi-Container Apps with Docker Compose
+
+Real apps rarely run alone—your backend needs Postgres, Redis, or a message broker. **Docker Compose** defines your entire local stack in `compose.yaml`:
+
+```yaml
+services:
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://app:secret@db:5432/appdb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: appdb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata:
+```
+
+Start the whole stack with one command:
+
+```bash
+docker compose up -d
+```
+
+Notice that `api` connects to `db` using the service name (`db:5432`) via Docker's built-in bridge network DNS, and `pgdata` persists database state even if containers restart.
+
+---
+
+## How AI Changes Docker Workflows (And What to Audit)
+
+AI assistants are genuinely great at Docker scaffolding. Use them for speed—then run this **5-point review checklist** on every AI-generated `Dockerfile`:
+
+| Check | What AI Often Misses | What Production Needs |
+| :--- | :--- | :--- |
+| **Base Image** | Uses `:latest` or full `ubuntu`/`node` | Pin a version + `-alpine` or `-slim` |
+| **Layer Cache** | `COPY . .` before `npm ci` / `pip install` | Copy lockfiles first, install, then copy code |
+| **User** | Runs as `root` (`UID 0`) | Add `USER node` or a dedicated non-root user |
+| **Build Context** | No `.dockerignore` | Exclude `.git`, `.env`, `node_modules` |
+| **Signals** | Shell-form `CMD node server.js` | Exec-form `CMD ["node", "server.js"]` |
+
+### High-Signal Prompts You Can Reuse
+
+- **Generate a tight multi-stage Dockerfile:**
+  > *"Write a multi-stage Dockerfile for this Node.js + TypeScript app using `node:24-alpine`, non-root `USER node`, layer-cached `npm ci`, and a `.dockerignore`. Explain each stage briefly."*
+- **Audit an existing Dockerfile:**
+  > *"Review this Dockerfile for image size, layer caching bugs, security (root user, leaked secrets), and graceful shutdown signal handling."*
+- **Debug a failing container:**
+  > *"My container exits immediately with code 137 / permission denied on a mounted volume. List the most likely Linux cgroup/UID causes and the exact `docker inspect` / `docker logs` commands to verify."*
+
+---
+
+## Quick Troubleshooting Cheat Sheet
+
+When a container misbehaves, inspect it systematically:
+
+- **Container exits immediately:** Run `docker logs <container>` and check `docker ps -a` exit codes (`137` = OOMKilled/SIGKILL, `1` = app crash, `126/127` = permission or missing binary).
+- **Port not reachable from browser:** Verify `-p <host>:<container>` mapping and confirm your app binds to `0.0.0.0`, **not** `127.0.0.1` inside the container.
+- **Disk filling up from old builds:** Check usage with `docker system df` and clean unused build cache/images safely with `docker system prune`.
+
+---
+
+## Next Steps
+
+Once you can build a lean image, wire services together with Docker Compose, and debug container logs confidently, you're ready to orchestrate containers across multiple servers.
+
+- **Previous:** [Learn Linux for DevOps](/blog/learn-linux-for-devops)
+- **Series Hub:** [Is AI Replacing DevOps Engineers?](/blog/is-ai-replacing-devops-engineers)
+- **Up Next:** Kubernetes and AI *(Coming soon)*
