@@ -36,6 +36,7 @@ sources:
     url: https://ai.meta.com/blog/rss/              # VERIFY
     weight: 0.9
     official: true
+    enabled: false   # unparseable XML
 
   - name: AWS Machine Learning Blog
     type: rss
@@ -54,6 +55,7 @@ sources:
     url: https://blogs.microsoft.com/ai/feed/
     weight: 0.8
     official: true
+    enabled: false   # HTTP 410, feed removed
 
   - name: Hugging Face Blog
     type: rss
@@ -109,3 +111,80 @@ sources:
     url: https://www.reddit.com/r/MachineLearning/top.json?t=day
     weight: 0.4
     enabled: false   # needs a polite User-Agent; enable after testing
+
+  # --- General tech (lane: news) ---
+  - name: The Verge
+    type: rss
+    lane: news
+    url: https://www.theverge.com/rss/index.xml   # VERIFY
+    weight: 0.6
+
+  - name: Ars Technica
+    type: rss
+    lane: news
+    url: https://feeds.arstechnica.com/arstechnica/index   # VERIFY
+    weight: 0.6
+
+  - name: BleepingComputer
+    type: rss
+    lane: news
+    url: https://www.bleepingcomputer.com/feed/   # VERIFY
+    weight: 0.6
+
+  - name: The Register
+    type: rss
+    lane: news
+    url: https://www.theregister.com/headlines.atom   # VERIFY
+    weight: 0.6
+
+  # --- Incidents and status pages (lane: incident) ---
+  - name: GitHub Status
+    type: rss
+    lane: incident
+    status_page: true
+    url: https://www.githubstatus.com/history.atom   # VERIFY
+    weight: 0.9
+    official: true
+
+  - name: Cloudflare Status
+    type: rss
+    lane: incident
+    status_page: true
+    url: https://www.cloudflarestatus.com/history.atom   # VERIFY
+    weight: 0.9
+    official: true
+
+  - name: Azure Status
+    type: rss
+    lane: incident
+    status_page: true
+    url: https://azure.status.microsoft/en-us/status/feed/   # VERIFY
+    weight: 0.9
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
+  - name: AWS Status
+    type: rss
+    lane: incident
+    status_page: true
+    url: https://status.aws.amazon.com/rss/all.rss   # VERIFY
+    weight: 0.9
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
+  - name: Google Cloud Status
+    type: rss
+    lane: incident
+    status_page: true
+    url: https://status.cloud.google.com/en/feed.atom   # VERIFY
+    weight: 0.9
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
+  - name: Hacker News (Front Page)
+    type: hn
+    lane: incident
+    mode: front_page
+    url: https://hn.algolia.com/api/v1/search   # VERIFY
+    min_points: 150
+    weight: 0.6

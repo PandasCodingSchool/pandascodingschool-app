@@ -30,11 +30,11 @@ One user, running locally on their own computer (Windows, Mac or Linux) from the
 ## 4. Functional requirements
 
 ### FR1 Collect
-- Read `config/sources.yaml`. Supported source types: `rss`, `hn` (Hacker News Algolia API), `arxiv` (RSS), `reddit` (public JSON, optional).
+- Read `config/sources.yaml`. Supported source types: `rss`, `hn` (Hacker News Algolia API, `mode: search | front_page`), `arxiv` (RSS), `reddit` (public JSON, optional). Each source specifies `lane: news | incident` (default `news`).
 - Keep only items published within `lookback_hours` (default 36).
-- Each collected item has: title, url, source name, source weight, published time (UTC), raw summary, and community score if available.
+- Each collected item has: title, url, source name, source weight, lane, published time (UTC), raw summary, and community score if available.
 - A failing source must not stop the run. Log the error and continue.
-- Send a descriptive `User-Agent`, honor `robots.txt` for non-feed page fetches, and wait at least 1 second between requests to the same host.
+- Send a descriptive `User-Agent`, honor `robots.txt` for non-feed page fetches, wait at least 1 second between requests to the same host, and honour HTTP 429 `Retry-After` (capped at 30 s) for one extra retry.
 
 ### FR2 Deduplicate and cluster
 - Normalize URLs (strip tracking params, fragments, trailing slashes) and drop exact duplicates.
@@ -49,9 +49,12 @@ Score each story from 0 to 100 using weights in `config/settings.yaml`:
 - Keyword boost and penalty lists.
 
 Rules:
-- Items below `min_score` are dropped.
-- Keep at most `max_posts_per_day` stories (default 5).
+- Items below `min_score` are dropped (unless flagged `breaking`).
+- Keep at most `max_posts_per_day` news stories (default 5).
 - If fewer stories qualify, output fewer. Never pad.
+- **Incident lane (`incidents.enabled`):** Stories matching an incident keyword + tech relevance term (or from a status-page feed) are routed to the `incident` lane, scored with `incidents.weights`, capped separately by `incidents.max_posts_per_day`, and classified as `type: incident`.
+- **Breaking-news detection (`breaking.enabled`):** Stories with at least `breaking.min_domains` distinct domains publishing within `breaking.window_hours` are flagged `breaking`, gain `breaking.bonus` points (capped at 100), and bypass `min_score`.
+- **Weak-day warning:** When the best news score is below `run.weak_day_threshold`, warn in the CLI and at the top of `digest.md` with the top 5 runner-ups.
 
 ### FR4 Extract
 - For each kept story, fetch the primary source page and extract clean main text using trafilatura.
@@ -96,9 +99,10 @@ For each run, create `output/YYYY-MM-DD/`:
 
 ### FR10 CLI
 ```
-python -m ainews run [--date YYYY-MM-DD] [--no-llm] [--limit N] [--dry-run]
+python -m ainews run [--date YYYY-MM-DD] [--no-llm] [--limit N] [--dry-run] [--pin URL ...]
+python -m ainews add URL [--type news|incident] [--title TEXT] [--date YYYY-MM-DD]
 python -m ainews collect      # steps 1-2 only, print items
-python -m ainews rank         # steps 1-3, print table
+python -m ainews rank         # steps 1-3, print news and incident lane tables
 python -m ainews render FILE  # render one JSON record to markdown
 python -m ainews validate DIR # validate generated posts
 ```

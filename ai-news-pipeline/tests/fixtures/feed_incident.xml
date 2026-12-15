@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Cloud Status Updates</title>
+  <entry>
+    <title>Major Azure DNS outage disrupts global cloud API services</title>
+    <link href="https://status.cloud.example/incidents/azure-dns-outage"/>
+    <id>tag:status.cloud.example,2026-12-06:azure-dns-outage</id>
+    <updated>2026-12-06T10:30:00Z</updated>
+    <summary>Engineers are investigating a major Azure DNS outage affecting cloud APIs and airline booking systems.</summary>
+  </entry>
+</feed>

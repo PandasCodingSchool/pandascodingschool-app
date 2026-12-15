@@ -21,8 +21,36 @@ def _breakdown(story: Story) -> str:
     return " ".join(f"{_short(k)}{v:.2f}" for k, v in story.breakdown.items())
 
 
+def _top_parts(story: Story) -> str:
+    if not story.breakdown:
+        return "none"
+    ranked_parts = sorted(story.breakdown.items(), key=lambda kv: (-kv[1], kv[0]))
+    top = [f"{_short(k)}={v:.2f}" for k, v in ranked_parts if v > 0][:2]
+    return ", ".join(top) or "none"
+
+
+def best_news_score(ranked: list[Story]) -> float:
+    news = [s for s in ranked if s.lane == "news"]
+    return max((s.score for s in news), default=0.0)
+
+
+def weak_day_warning(ranked: list[Story], threshold: float) -> str | None:
+    if not ranked:
+        return None
+    best = best_news_score(ranked)
+    if best < threshold:
+        return f"Weak day: the best story scored {best:g}. Check the runner-ups and consider adding a story manually."
+    return None
+
+
 def _flags(post: "Post") -> str:
     flags = []
+    if post.flags.get("breaking"):
+        flags.append("breaking")
+    if post.flags.get("incident"):
+        flags.append("incident")
+    if post.flags.get("manual"):
+        flags.append("manual")
     if post.flags.get("needs_review"):
         flags.append("needs_review")
     if post.flags.get("extraction_failed"):
@@ -39,24 +67,28 @@ def _link(story: Story) -> str:
     return f"[{title}]({story.primary.url})"
 
 
-def build_digest(result: "RunResult", run_date: date, now: datetime, settings: Settings) -> str:
-    kept = [s for s in result.ranked if s.kept]
-    posts = {p.story.slug: p for p in result.posts}
+def format_manual_entry(post: "Post") -> str:
+    story = post.story
     lines = [
-        f"# AI News Digest, {run_date.isoformat()}",
+        f"### {_link(story)}",
         "",
-        f"Generated {now:%Y-%m-%d %H:%M} UTC. {len(result.ranked)} stories ranked, {len(kept)} kept "
-        f"(minimum score {settings.run.min_score:g}, daily cap {settings.run.max_posts_per_day}).",
-        "",
-        "Score parts (0 to 1): S source, R recency, C coverage, M community, K keywords.",
-        "",
-        "## Kept stories",
-        "",
+        f"- Score: **{story.score:g}** ({_breakdown(story)})",
+        f"- Sources: {', '.join(sorted({i.display_source for i in story.items}))}",
+        f"- Post: `posts/{post.record['slug']}.md`",
+        f"- Type: {post.record['item_type']} · Tags: {', '.join(post.record['tags'])}",
+        f"- Flags: {_flags(post)}",
+        f"- Summary: {post.record['summary_short']}",
     ]
-    if not kept:
+    return "\n".join(lines)
+
+
+def _render_kept_section(heading: str, stories: list[Story], posts: list["Post"]) -> list[str]:
+    lines = [f"## {heading}", ""]
+    if not stories:
         lines += ["Nothing reached the minimum score today.", ""]
-    for rank, story in enumerate(kept, 1):
-        post = next((p for p in result.posts if p.story is story), None)
+        return lines
+    for rank, story in enumerate(stories, 1):
+        post = next((p for p in posts if p.story is story), None)
         lines += [
             f"### {rank}. {_link(story)}",
             "",
@@ -71,10 +103,40 @@ def build_digest(result: "RunResult", run_date: date, now: datetime, settings: S
                 f"- Summary: {post.record['summary_short']}",
             ]
         lines.append("")
+    return lines
+
+
+def build_digest(result: "RunResult", run_date: date, now: datetime, settings: Settings) -> str:
+    kept = [s for s in result.ranked if s.kept]
+    kept_news = [s for s in kept if s.lane == "news"]
+    kept_incidents = [s for s in kept if s.lane == "incident"]
+    lines = [
+        f"# AI News Digest, {run_date.isoformat()}",
+        "",
+        f"Generated {now:%Y-%m-%d %H:%M} UTC. {len(result.ranked)} stories ranked, {len(kept)} kept "
+        f"(minimum score {settings.run.min_score:g}, daily cap {settings.run.max_posts_per_day}).",
+        "",
+    ]
+    warn = weak_day_warning(result.ranked, settings.run.weak_day_threshold)
+    if warn:
+        lines += [f"> **{warn}**", ""]
+        runner_ups = [s for s in result.ranked if not s.kept][:5]
+        if runner_ups:
+            lines += ["Top runner-ups:", ""]
+            for s in runner_ups:
+                lines.append(f"- **{s.score:g}** {_link(s)} (highest: {_top_parts(s)})")
+            lines.append("")
+
+    lines += [
+        "Score parts (0 to 1): S source, R recency, C coverage, M community, K keywords.",
+        "",
+    ]
+    lines += _render_kept_section("Kept: News", kept_news, result.posts)
+    lines += _render_kept_section("Kept: Incidents", kept_incidents, result.posts)
 
     dropped = [s for s in result.ranked if not s.kept]
-    lines += ["## Not kept", "", "| Score | Story | Parts |", "|---|---|---|"]
-    lines += [f"| {s.score:g} | {_link(s)} | {_breakdown(s)} |" for s in dropped] or ["| | none | |"]
+    lines += ["## Not kept", "", "| Score | Lane | Story | Parts |", "|---|---|---|---|"]
+    lines += [f"| {s.score:g} | {s.lane} | {_link(s)} | {_breakdown(s)} |" for s in dropped] or ["| | | none | |"]
     lines.append("")
 
     if result.errors:

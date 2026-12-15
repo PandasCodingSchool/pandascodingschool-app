@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field
@@ -18,6 +18,8 @@ class RawItem(BaseModel):
     url: str
     source: str
     kind: str = "rss"
+    lane: Literal["news", "incident"] = "news"
+    status_page: bool = False
     weight: float = 0.5
     official: bool = False
     published: datetime
@@ -51,6 +53,9 @@ class Story(BaseModel):
     score: float = 0.0
     breakdown: dict[str, float] = Field(default_factory=dict)
     kept: bool = False
+    lane: Literal["news", "incident"] = "news"
+    breaking: bool = False
+    manual: bool = False
 
     def ordered_items(self) -> list[RawItem]:
         """Official, high-weight, earliest items first."""

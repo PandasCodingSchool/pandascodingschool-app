@@ -61,7 +61,20 @@ def test_cli_collect_and_rank_print_tables(cfg, capsys):
     assert "Ergo" in capsys.readouterr().out
     assert cli.main(["rank", "--config-dir", str(cfg)]) == 0
     out = capsys.readouterr().out
-    assert "score" in out and "Ergo" in out
+    assert "score" in out and "lane" in out and "News lane:" in out and "Ergo" in out
+
+
+def test_cli_add_creates_post_and_handles_error(cfg, settings, monkeypatch, capsys):
+    from .conftest import read_fixture
+
+    url = "https://status.cloud.example/incidents/azure-dns-outage"
+    monkeypatch.setattr(cli, "Fetcher", lambda run: make_fetcher(settings, {url: read_fixture("article_incident.html")}))
+    assert cli.main(["add", url, "--type", "incident", "--date", "2026-12-06", "--config-dir", str(cfg)]) == 0
+    assert "Added incident post:" in capsys.readouterr().out
+
+    monkeypatch.setattr(cli, "Fetcher", lambda run: make_fetcher(settings, {}))
+    assert cli.main(["add", "https://missing.example/404", "--date", "2026-12-06", "--config-dir", str(cfg)]) == 2
+    assert "error:" in capsys.readouterr().err
 
 
 def test_cli_run_fails_loudly_when_every_source_is_unreachable(cfg, settings, monkeypatch, capsys):

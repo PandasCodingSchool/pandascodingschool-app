@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 
 import trafilatura
@@ -72,3 +73,33 @@ def extract_story(story: Story, fetcher: Fetcher, posts: PostsSettings) -> Extra
         url=None,
         errors=errors,
     )
+
+
+_TITLE_TAG = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
+
+
+def extract_url(url: str, fetcher: Fetcher, posts: PostsSettings) -> tuple[str | None, Extraction]:
+    """Fetch a single URL (respecting robots.txt) and extract its title and main text.
+
+    Raises FetchError if the page is blocked, unreachable, or has no usable article text.
+    """
+    resp = fetcher.get(url, respect_robots=True)
+    text = trafilatura.extract(
+        resp.text, url=url, include_comments=False, include_tables=False, favor_precision=True
+    )
+    if not text or len(text) < MIN_TEXT_CHARS:
+        raise FetchError(f"could not extract usable article text from {url}")
+    meta = trafilatura.extract_metadata(resp.text)
+    title = (meta.title.strip() if meta and meta.title else None) or None
+    if not title:
+        match = _TITLE_TAG.search(resp.text)
+        if match:
+            title = " ".join(match.group(1).split()) or None
+    text = text[:MAX_TEXT_CHARS]
+    extraction = Extraction(
+        text=text,
+        lead=make_lead(text, posts.source_lead_max_chars),
+        failed=False,
+        url=url,
+    )
+    return title, extraction

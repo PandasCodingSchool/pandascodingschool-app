@@ -14,16 +14,16 @@ from .cluster import cluster_items
 from .collectors import collect_all
 from .config import ROOT, Settings, SourceConfig
 from .dedupe import dedupe_items
-from .digest import build_digest
-from .extract import Extraction, extract_story
+from .digest import build_digest, format_manual_entry
+from .extract import Extraction, extract_story, extract_url
 from .facts import build_table_rows, extract_facts, key_facts
-from .fetch import Fetcher
+from .fetch import FetchError, Fetcher
 from .llm import LLMClient, LLMError, enrich_record
-from .models import NewsRecord, Story
+from .models import NewsRecord, RawItem, Story
 from .related import find_related
 from .render import RenderError, has_todo, render_record
-from .score import rank_stories
-from .text import first_sentences, truncate
+from .score import is_incident, rank_stories, score_story
+from .text import first_sentences, slugify, truncate
 
 log = logging.getLogger("ainews")
 
@@ -80,19 +80,27 @@ def build_post(
     site_pages: list[dict],
     llm_client: LLMClient | None,
     slug: str,
+    extraction: Extraction | None = None,
 ) -> Post:
-    extraction = extract_story(story, fetcher, settings.posts)
+    extraction = extraction or extract_story(story, fetcher, settings.posts)
     text = extraction.text
     primary = story.primary
 
     facts = extract_facts(text)
-    item_type = classify_type(story.title, text, settings.classification)
+    item_type = classify_type(story.title, text, settings.classification, lane=story.lane)
     tags = suggest_tags(story.title, text, settings.classification)
     refs = story.source_refs()
 
     title = " ".join(story.title.split())
     if len(title) < MIN_TITLE_CHARS:
         raise RenderError(f"title too short: {title!r}")
+    flags: dict = {"extraction_failed": extraction.failed}
+    if story.lane == "incident":
+        flags["incident"] = True
+    if story.breaking:
+        flags["breaking"] = True
+    if story.manual:
+        flags["manual"] = True
     record = NewsRecord(
         title=truncate(title, MAX_TITLE_CHARS),
         slug=slug,
@@ -112,7 +120,7 @@ def build_post(
             min_shared=settings.posts.related_min_shared_tags,
             ignore_tags=settings.posts.related_ignore_tags,
         ),
-        flags={"extraction_failed": extraction.failed},
+        flags=flags,
     ).to_dict()
 
     if llm_client is not None and text:
@@ -136,6 +144,98 @@ def _unique_slug(base: str, used: set[str]) -> str:
     return slug
 
 
+def _make_manual_story(
+    url: str,
+    title: str,
+    lane: str,
+    settings: Settings,
+    now: datetime,
+) -> Story:
+    from urllib.parse import urlparse
+
+    host = urlparse(url).netloc.lower()
+    source_name = host[4:] if host.startswith("www.") else (host or "manual")
+    item = RawItem(
+        title=title,
+        url=url,
+        source=source_name,
+        kind="rss",
+        lane=lane,  # type: ignore[arg-type]
+        weight=1.0,
+        official=True,
+        published=now,
+    )
+    story = Story(
+        title=title,
+        slug=slugify(title, settings.posts.slug_max_words),
+        items=[item],
+        kept=True,
+        lane=lane,  # type: ignore[arg-type]
+        manual=True,
+    )
+    story.score, story.breakdown = score_story(story, settings, now, lane=lane)
+    return story
+
+
+def _write_post_files(out_dir: Path, post: Post) -> None:
+    slug = post.record["slug"]
+    (out_dir / "posts" / f"{slug}.md").write_text(post.markdown, encoding="utf-8")
+    work = {
+        "record": post.record,
+        "score_breakdown": post.story.breakdown,
+        "extracted_text": post.extraction.text,
+        "extraction_errors": post.extraction.errors,
+        "facts_debug": post.facts_debug,
+    }
+    (out_dir / "work" / f"{slug}.json").write_text(
+        json.dumps(work, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
+
+def add_url(
+    url: str,
+    settings: Settings,
+    *,
+    fetcher: Fetcher,
+    now: datetime,
+    run_date: date,
+    lane: str = "news",
+    title: str | None = None,
+    site_pages: list[dict] | None = None,
+    llm_client: LLMClient | None = None,
+    output_root: Path | None = None,
+) -> tuple[Post, Path]:
+    """Fetch one URL manually and write its post + work JSON without clearing today's folder."""
+    extracted_title, extraction = extract_url(url, fetcher, settings.posts)
+    final_title = " ".join((title or extracted_title or "").split())
+    if len(final_title) < MIN_TITLE_CHARS:
+        raise RenderError(f"could not determine a usable title for {url}; pass --title")
+
+    story = _make_manual_story(url, final_title, lane, settings, now)
+    root = output_root or (ROOT / settings.run.output_dir)
+    out_dir = root / run_date.isoformat()
+    (out_dir / "posts").mkdir(parents=True, exist_ok=True)
+    (out_dir / "work").mkdir(parents=True, exist_ok=True)
+
+    used = {p.stem for p in (out_dir / "posts").glob("*.md")}
+    slug = _unique_slug(story.slug, used)
+    post = build_post(story, settings, fetcher, site_pages or [], llm_client, slug, extraction=extraction)
+    _write_post_files(out_dir, post)
+
+    digest_path = out_dir / "digest.md"
+    entry = format_manual_entry(post)
+    if digest_path.is_file():
+        existing = digest_path.read_text(encoding="utf-8").rstrip()
+        if "## Manually added" in existing:
+            updated = existing + "\n\n" + entry + "\n"
+        else:
+            updated = existing + "\n\n## Manually added\n\n" + entry + "\n"
+    else:
+        updated = f"# AI News Digest, {run_date.isoformat()}\n\n## Manually added\n\n{entry}\n"
+    digest_path.write_text(updated, encoding="utf-8")
+    return post, out_dir
+
+
 def run(
     settings: Settings,
     sources: list[SourceConfig],
@@ -148,6 +248,7 @@ def run(
     limit: int | None = None,
     dry_run: bool = False,
     output_root: Path | None = None,
+    pins: list[str] | None = None,
 ) -> RunResult:
     """Run the whole pipeline once. Writes output/<date>/ unless `dry_run`."""
     capture = _LogCapture()
@@ -158,6 +259,25 @@ def run(
         items = dedupe_items(items, settings.dedupe)
         stories = cluster_items(items, settings.dedupe.title_similarity_threshold, settings.posts.slug_max_words)
         ranked = rank_stories(stories, settings, now, limit)
+
+        pinned_extractions: dict[int, Extraction] = {}
+        for pin_url in pins or []:
+            try:
+                ext_title, extraction = extract_url(pin_url, fetcher, settings.posts)
+                final_title = " ".join((ext_title or "").split())
+                if len(final_title) < MIN_TITLE_CHARS:
+                    raise RenderError(f"could not determine a usable title for {pin_url}")
+                story = _make_manual_story(pin_url, final_title, "news", settings, now)
+                if is_incident(story, settings):
+                    story.lane = "incident"
+                    story.score, story.breakdown = score_story(story, settings, now, lane="incident")
+                pinned_extractions[id(story)] = extraction
+                ranked.append(story)
+            except (FetchError, RenderError, ValueError) as exc:
+                message = f"pin {pin_url}: {exc}"
+                log.error(message)
+                errors.append(message)
+
         log.info("%d items -> %d stories -> %d kept", len(items), len(ranked), sum(s.kept for s in ranked))
 
         posts: list[Post] = []
@@ -165,7 +285,17 @@ def run(
         for story in (s for s in ranked if s.kept):
             slug = _unique_slug(story.slug, used)
             try:
-                posts.append(build_post(story, settings, fetcher, site_pages or [], llm_client, slug))
+                posts.append(
+                    build_post(
+                        story,
+                        settings,
+                        fetcher,
+                        site_pages or [],
+                        llm_client,
+                        slug,
+                        extraction=pinned_extractions.get(id(story)),
+                    )
+                )
             except (RenderError, ValueError) as exc:
                 message = f"{story.title}: {exc}"
                 log.error(message)
@@ -197,18 +327,7 @@ def _write_output(
     (out_dir / "work").mkdir()
 
     for post in result.posts:
-        slug = post.record["slug"]
-        (out_dir / "posts" / f"{slug}.md").write_text(post.markdown, encoding="utf-8")
-        work = {
-            "record": post.record,
-            "score_breakdown": post.story.breakdown,
-            "extracted_text": post.extraction.text,
-            "extraction_errors": post.extraction.errors,
-            "facts_debug": post.facts_debug,
-        }
-        (out_dir / "work" / f"{slug}.json").write_text(
-            json.dumps(work, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        _write_post_files(out_dir, post)
 
     (out_dir / "digest.md").write_text(build_digest(result, run_date, now, settings), encoding="utf-8")
     log.info("wrote %s", out_dir)

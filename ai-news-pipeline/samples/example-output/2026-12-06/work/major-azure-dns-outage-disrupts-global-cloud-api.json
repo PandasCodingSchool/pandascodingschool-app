@@ -1,0 +1,66 @@
+{
+  "record": {
+    "title": "Major Azure DNS outage disrupts global cloud API services",
+    "slug": "major-azure-dns-outage-disrupts-global-cloud-api",
+    "date": "2026-12-06",
+    "item_type": "incident",
+    "score": 49.4,
+    "tags": [
+      "cloud"
+    ],
+    "sources": [
+      {
+        "name": "Cloud Status",
+        "url": "https://status.cloud.example/incidents/azure-dns-outage",
+        "published": "2026-12-06"
+      },
+      {
+        "name": "Ops News",
+        "url": "https://ops.example/azure-dns-outage",
+        "published": "2026-12-06"
+      }
+    ],
+    "source_lead": "A major Azure DNS outage disrupted cloud API traffic across multiple regions on December 6, 2026, according to status updates from engineers.\n\nAirlines and SaaS providers reported widespread login errors. More than 190 flights cancelled across regional hubs while millions of users affected experienced timeouts.",
+    "summary_short": "Engineers are investigating a major Azure DNS outage affecting cloud APIs and airline booking systems.",
+    "key_facts": [
+      "Impact: 190 flights cancelled",
+      "Impact: millions of users affected"
+    ],
+    "table_rows": [],
+    "related": [],
+    "description": null,
+    "excerpt": null,
+    "tldr": null,
+    "what_happened": null,
+    "why_it_matters": null,
+    "our_take": null,
+    "flags": {
+      "extraction_failed": false,
+      "incident": true,
+      "rewrite_needed": true
+    }
+  },
+  "score_breakdown": {
+    "source": 0.9,
+    "recency": 0.625,
+    "coverage": 0.333,
+    "community": 0.0,
+    "keywords": 1.0
+  },
+  "extracted_text": "Major Azure DNS outage disrupts global cloud API services\nA major Azure DNS outage disrupted cloud API traffic across multiple regions on December 6, 2026, according to status updates from engineers.\nAirlines and SaaS providers reported widespread login errors. More than 190 flights cancelled across regional hubs while millions of users affected experienced timeouts.\nMicrosoft engineers stated that a faulty routing update triggered the disruption and that traffic is being rerouted to healthy endpoints.",
+  "extraction_errors": [],
+  "facts_debug": [
+    {
+      "kind": "impact",
+      "text": "Impact: 190 flights cancelled",
+      "matched": "190 flights cancelled",
+      "sentence": "More than 190 flights cancelled across regional hubs while millions of users affected experienced timeouts."
+    },
+    {
+      "kind": "impact",
+      "text": "Impact: millions of users affected",
+      "matched": "millions of users affected",
+      "sentence": "More than 190 flights cancelled across regional hubs while millions of users affected experienced timeouts."
+    }
+  ]
+}

@@ -16,8 +16,10 @@ def _count(term: str, text: str) -> int:
     return len(re.findall(rf"\b{re.escape(term.lower())}\b", text))
 
 
-def classify_type(title: str, text: str, cfg: ClassificationSettings) -> str:
+def classify_type(title: str, text: str, cfg: ClassificationSettings, lane: str = "news") -> str:
     """Pick the type whose keywords appear most (title words count triple)."""
+    if lane == "incident":
+        return "incident"
     title_f, body_f = fold(title), fold(text[:3000])
     scores: dict[str, int] = {}
     for item_type, words in cfg.item_type_keywords.items():

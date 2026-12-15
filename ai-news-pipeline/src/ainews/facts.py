@@ -21,6 +21,7 @@ LABELS = {
     "version": "Version",
     "stat": "Stat",
     "funding": "Funding",
+    "impact": "Impact",
 }
 KIND_LIMIT = {
     "params": 2,
@@ -31,6 +32,7 @@ KIND_LIMIT = {
     "version": 1,
     "stat": 2,
     "funding": 2,
+    "impact": 2,
 }
 MAX_FACTS = 8
 
@@ -73,6 +75,14 @@ _PATTERNS: dict[str, list[re.Pattern[str]]] = {
     "funding": [
         re.compile(
             r"\$\d[\d,]*(?:\.\d+)?(?:\s+(?:million|billion|mn|bn|[MB]))?(?:\s+(?:Series\s+[A-Z]|seed|round|funding|valuation))?"
+        )
+    ],
+    "impact": [
+        re.compile(
+            r"\b(?:(?:\d[\d,]*(?:\.\d+)?(?:\s+(?:thousand|million|billion))?)|(?:hundreds|thousands|millions|billions)\s+of)"
+            r"(?:\s+[A-Za-z][A-Za-z-]*){1,3}\s+"
+            r"(?:cancelled|canceled|delayed|affected|impacted|disrupted|offline|down|exposed|leaked|breached|stranded|grounded)\b",
+            re.I,
         )
     ],
 }

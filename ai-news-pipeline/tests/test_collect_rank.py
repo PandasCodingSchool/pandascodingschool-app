@@ -56,6 +56,25 @@ def test_hn_collector_reads_points_and_falls_back_to_item_url(settings):
     assert items[0].display_source == "official.example"  # credited to the linked site, not "HN"
 
 
+def test_hn_front_page_mode_uses_front_page_tags_and_lane(settings):
+    import httpx
+    seen_params = []
+
+    def handler(request):
+        seen_params.append(dict(request.url.params))
+        return httpx.Response(200, text=read_fixture("hn.json"))
+
+    fetcher = make_fetcher(settings, {"https://hn.example/search": handler})
+    src = source("HN Front", "hn", "https://hn.example/search", 0.6, mode="front_page", lane="incident", min_points=150)
+    items, errors = collect_all([src], fetcher, SINCE)
+    assert errors == []
+    assert seen_params and seen_params[0].get("tags") == "front_page"
+    assert "query" not in seen_params[0]
+    assert len(items) == 1
+    assert items[0].points == 300
+    assert items[0].lane == "incident"
+
+
 def test_one_failing_source_does_not_stop_the_run(settings, routes, sources):
     fetcher = make_fetcher(settings, routes)
     items, errors = collect_all(sources, fetcher, SINCE)
@@ -194,3 +213,68 @@ def test_limit_overrides_the_cap(settings):
         for n in "abc"
     ]
     assert sum(s.kept for s in rank_stories(strong, settings, NOW, limit=2)) == 2
+
+
+def test_incident_detection_requires_keyword_and_relevance_term(settings):
+    from ainews.score import is_incident
+
+    cloud_outage = story_of(raw("Major Azure outage hits DNS services", "https://a.example/1"))
+    weather_outage = story_of(raw("Storm causes power outage across town", "https://a.example/2"))
+    status_item = story_of(raw("Investigating elevated errors", "https://status.example/1", lane="incident", status_page=True))
+
+    assert is_incident(cloud_outage, settings)
+    assert not is_incident(weather_outage, settings)
+    assert is_incident(status_item, settings)
+
+    settings.incidents.enabled = False
+    assert not is_incident(cloud_outage, settings)
+    assert not is_incident(status_item, settings)
+
+
+def test_incident_lane_has_separate_cap_and_scoring(settings):
+    news = [
+        story_of(raw(f"Lab {n} launches open-weight model {n}", f"https://lab{n}.example/x", weight=1.0, official=True))
+        for n in "abcdef"
+    ]
+    incidents = [
+        story_of(
+            raw(f"Azure cloud outage {n}", f"https://status{n}.example/inc", weight=0.9, lane="incident", status_page=True),
+            raw(f"Azure cloud outage {n}", f"https://news{n}.example/inc", weight=0.6),
+        )
+        for n in "1234"
+    ]
+    ranked = rank_stories(news + incidents, settings, NOW)
+    kept_news = [s for s in ranked if s.kept and s.lane == "news"]
+    kept_inc = [s for s in ranked if s.kept and s.lane == "incident"]
+    assert len(kept_news) == settings.run.max_posts_per_day
+    assert len(kept_inc) == settings.incidents.max_posts_per_day
+
+
+def test_breaking_detection_and_min_score_bypass(settings):
+    from ainews.score import is_breaking
+
+    fast = story_of(
+        raw("Minor company note", "https://a.example/1", weight=0.2, hours_ago=3),
+        raw("Minor company note", "https://b.example/1", weight=0.2, hours_ago=2),
+        raw("Minor company note", "https://c.example/1", weight=0.2, hours_ago=1),
+    )
+    spread = story_of(
+        raw("Spread story", "https://a.example/2", weight=0.2, hours_ago=22),
+        raw("Spread story", "https://b.example/2", weight=0.2, hours_ago=12),
+        raw("Spread story", "https://c.example/2", weight=0.2, hours_ago=2),
+    )
+    two_domains = story_of(
+        raw("Two domain story", "https://a.example/3", weight=0.2, hours_ago=2),
+        raw("Two domain story", "https://b.example/3", weight=0.2, hours_ago=1),
+    )
+
+    assert is_breaking(fast, settings)
+    assert not is_breaking(spread, settings)
+    assert not is_breaking(two_domains, settings)
+
+    base_score, _ = score_story(fast, settings, NOW)
+    ranked = rank_stories([fast, spread, two_domains], settings, NOW)
+    assert fast.breaking and fast.kept
+    assert fast.score == round(min(100.0, base_score + settings.breaking.bonus), 1)
+    assert not spread.breaking and not spread.kept
+    assert not two_domains.breaking and not two_domains.kept

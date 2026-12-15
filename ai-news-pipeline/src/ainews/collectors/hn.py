@@ -13,12 +13,19 @@ class HackerNewsCollector(Collector):
     kind = "hn"
 
     def collect(self, since: datetime) -> list[RawItem]:
-        params = {
-            "query": self.source.query or "AI",
-            "tags": "story",
-            "numericFilters": f"created_at_i>{int(since.timestamp())},points>={self.source.min_points}",
-            "hitsPerPage": 50,
-        }
+        if self.source.mode == "front_page":
+            params = {
+                "tags": "front_page",
+                "numericFilters": f"points>={self.source.min_points}",
+                "hitsPerPage": 50,
+            }
+        else:
+            params = {
+                "query": self.source.query or "AI",
+                "tags": "story",
+                "numericFilters": f"created_at_i>{int(since.timestamp())},points>={self.source.min_points}",
+                "hitsPerPage": 50,
+            }
         data = self.fetcher.get(self.source.url, params=params).json()
         hits = data.get("hits")
         if not isinstance(hits, list):
@@ -28,14 +35,18 @@ class HackerNewsCollector(Collector):
             title = strip_html(hit.get("title"))
             if not title or not hit.get("created_at_i"):
                 continue
+            points = int(hit.get("points") or 0)
+            if self.source.mode == "front_page" and points < self.source.min_points:
+                continue
+            published = datetime.fromtimestamp(hit["created_at_i"], tz=timezone.utc)
             url = hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
             items.append(
                 self.make_item(
                     title=title,
                     url=url,
-                    published=datetime.fromtimestamp(hit["created_at_i"], tz=timezone.utc),
+                    published=published,
                     summary=strip_html(hit.get("story_text")),
-                    points=int(hit.get("points") or 0),
+                    points=points,
                     comments=int(hit.get("num_comments") or 0),
                 )
             )

@@ -34,6 +34,8 @@ class Collector(ABC):
         return RawItem(
             source=self.source.name,
             kind=self.kind,
+            lane=self.source.lane,
+            status_page=self.source.status_page,
             weight=self.source.weight,
             official=self.source.official,
             **fields,

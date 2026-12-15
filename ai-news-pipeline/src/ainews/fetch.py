@@ -15,6 +15,20 @@ from .config import RunSettings
 log = logging.getLogger("ainews.fetch")
 
 
+MAX_RETRY_AFTER_SECONDS = 30.0
+
+
+def _parse_retry_after(header: str | None) -> float | None:
+    """Parse a numeric Retry-After header (seconds), capped at MAX_RETRY_AFTER_SECONDS."""
+    if not header:
+        return None
+    try:
+        seconds = float(header.strip())
+    except ValueError:
+        return None
+    return max(0.0, min(MAX_RETRY_AFTER_SECONDS, seconds))
+
+
 class FetchError(Exception):
     """A request failed, was blocked, or returned an error status."""
 
@@ -81,7 +95,9 @@ class Fetcher:
             raise FetchError(f"blocked by robots.txt: {url}")
         host = urlparse(url).netloc
         last_error: Exception | None = None
-        for attempt in range(self.run.retries + 1):
+        retried_429 = False
+        attempt = 0
+        while attempt <= self.run.retries:
             self._wait(host)
             try:
                 resp = self.client.get(url, params=params)
@@ -90,9 +106,20 @@ class Fetcher:
             else:
                 if resp.status_code < 400:
                     return resp
-                if resp.status_code != 429 and resp.status_code < 500:
+                if resp.status_code == 429:
+                    if not retried_429:
+                        retried_429 = True
+                        delay = _parse_retry_after(resp.headers.get("Retry-After"))
+                        if delay is None:
+                            delay = 1.0
+                        log.warning("HTTP 429 for %s; waiting %.1fs before one retry", url, delay)
+                        self.sleep(delay)
+                        continue
+                    raise FetchError(f"HTTP 429 (rate limited) for {url}")
+                if resp.status_code < 500:
                     raise FetchError(f"HTTP {resp.status_code} for {url}")
                 last_error = FetchError(f"HTTP {resp.status_code}")
             if attempt < self.run.retries:
                 self.sleep(0.5 * 2**attempt)
+            attempt += 1
         raise FetchError(f"request failed after retries: {url} ({last_error})") from last_error

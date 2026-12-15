@@ -18,7 +18,7 @@ REQUIRED_FRONT_MATTER = (
     "title", "description", "excerpt", "date", "category", "type",
     "importance", "tags", "sources", "canonicalUrl",
 )
-ITEM_TYPES = {"release", "research", "funding", "policy", "tool", "other"}
+ITEM_TYPES = {"release", "research", "funding", "policy", "tool", "incident", "other"}
 TODO_RE = re.compile(r"_TODO:")
 _FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 _NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?!\w)")

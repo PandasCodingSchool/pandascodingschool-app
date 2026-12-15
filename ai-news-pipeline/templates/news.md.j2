@@ -43,9 +43,23 @@ canonicalUrl: "{{ canonical_url }}"
 {% endfor %}
 
 {% endif %}
+{% if item_type == "incident" %}
+## What Is Affected
+
+{{ what_is_affected }}
+
+## Status and Cause
+
+{{ status_and_cause }}
+
+## What Developers Should Do
+
+{{ what_developers_should_do }}
+{% else %}
 ## Why It Matters for Builders
 
 {{ why_it_matters }}
+{% endif %}
 
 ## Our Take
 

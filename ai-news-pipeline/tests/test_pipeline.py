@@ -48,7 +48,7 @@ def test_end_to_end_creates_expected_folder(settings, sources, routes, tmp_path)
 
 def test_digest_lists_scores_flags_and_errors(settings, sources, routes, tmp_path):
     digest = (do_run(settings, sources, routes, tmp_path).out_dir / "digest.md").read_text(encoding="utf-8")
-    assert "## Kept stories" in digest and "## Not kept" in digest
+    assert "## Kept: News" in digest and "## Kept: Incidents" in digest and "## Not kept" in digest
     assert "has_todo" in digest and "rewrite_needed" in digest
     assert "Broken Feed" in digest  # the failing source is reported, not fatal
 
@@ -114,3 +114,126 @@ def test_llm_output_is_used_and_invented_numbers_are_flagged(settings, sources, 
     digest = (result.out_dir / "digest.md").read_text(encoding="utf-8")
     assert "needs_review" in digest
     assert validate_dir(result.out_dir)[0].status == "WARN"
+
+
+def test_incident_fixture_end_to_end(settings, tmp_path):
+    from .conftest import read_fixture, source
+
+    inc_source = source(
+        "Cloud Status",
+        "rss",
+        "https://status.cloud.example/feed.atom",
+        0.9,
+        official=True,
+        lane="incident",
+        status_page=True,
+    )
+    inc_routes = {
+        "https://status.cloud.example/feed.atom": read_fixture("feed_incident.xml"),
+        "https://status.cloud.example/incidents/azure-dns-outage": read_fixture("article_incident.html"),
+    }
+    result = do_run(settings, [inc_source], inc_routes, tmp_path)
+    assert len(result.posts) == 1
+    post = result.posts[0]
+    assert post.record["item_type"] == "incident"
+    assert post.flags.get("incident") is True
+    assert "## What Is Affected" in post.markdown
+    assert "## Status and Cause" in post.markdown
+    assert "## What Developers Should Do" in post.markdown
+    assert "## Why It Matters for Builders" not in post.markdown
+    assert "reported" in post.markdown and "according to" in post.markdown
+    assert any(f.startswith("Impact: ") for f in post.record["key_facts"])
+    val = validate_dir(result.out_dir)
+    assert len(val) == 1 and not val[0].errors
+
+
+def test_weak_day_warning_appears_in_digest_with_runner_ups(settings, tmp_path):
+    from .conftest import read_fixture, source
+
+    settings.run.weak_day_threshold = 90
+    settings.run.min_score = 90
+    src = source("arXiv", "arxiv", "https://arxiv.example/feed.xml", 0.4)
+    routes = {"https://arxiv.example/feed.xml": read_fixture("feed_arxiv.xml")}
+    result = do_run(settings, [src], routes, tmp_path)
+    digest = (result.out_dir / "digest.md").read_text(encoding="utf-8")
+    assert "Weak day: the best story scored" in digest
+    assert "Check the runner-ups and consider adding a story manually." in digest
+    assert "Top runner-ups:" in digest
+    assert "highest:" in digest
+
+
+def test_add_url_success_and_duplicate_slug(settings, tmp_path):
+    from ainews.pipeline import add_url
+    from .conftest import NOW, make_fetcher, read_fixture
+
+    url = "https://status.cloud.example/incidents/azure-dns-outage"
+    fetcher = make_fetcher(settings, {url: read_fixture("article_incident.html")})
+    post1, out_dir = add_url(
+        url,
+        settings,
+        fetcher=fetcher,
+        now=NOW,
+        run_date=NOW.date(),
+        lane="incident",
+        output_root=tmp_path,
+    )
+    slug1 = post1.record["slug"]
+    assert post1.record["item_type"] == "incident"
+    assert post1.flags.get("manual") is True
+    assert (out_dir / "posts" / f"{slug1}.md").is_file()
+    assert (out_dir / "work" / f"{slug1}.json").is_file()
+    assert "## Manually added" in (out_dir / "digest.md").read_text(encoding="utf-8")
+
+    # Adding the same URL/title again must not overwrite the first file
+    post2, _ = add_url(
+        url,
+        settings,
+        fetcher=fetcher,
+        now=NOW,
+        run_date=NOW.date(),
+        lane="incident",
+        output_root=tmp_path,
+    )
+    assert post2.record["slug"] == f"{slug1}-2"
+    assert (out_dir / "posts" / f"{slug1}.md").is_file()
+    assert (out_dir / "posts" / f"{slug1}-2.md").is_file()
+
+
+def test_add_url_blocked_by_robots_fails_clearly(settings, tmp_path):
+    import pytest
+    from ainews.fetch import FetchError
+    from ainews.pipeline import add_url
+    from .conftest import NOW, make_fetcher, read_fixture
+
+    url = "https://blocked.example/private/post"
+    fetcher = make_fetcher(
+        settings,
+        {
+            "https://blocked.example/robots.txt": "User-agent: *\nDisallow: /private/\n",
+            url: read_fixture("article_incident.html"),
+        },
+    )
+    with pytest.raises(FetchError, match="robots"):
+        add_url(url, settings, fetcher=fetcher, now=NOW, run_date=NOW.date(), output_root=tmp_path)
+
+
+def test_run_with_pin_includes_pinned_url(settings, sources, routes, tmp_path):
+    from ainews.pipeline import run as run_pipeline
+    from .conftest import NOW, make_fetcher, read_fixture
+
+    pin_url = "https://status.cloud.example/incidents/azure-dns-outage"
+    all_routes = dict(routes)
+    all_routes[pin_url] = read_fixture("article_incident.html")
+    result = run_pipeline(
+        settings,
+        sources,
+        fetcher=make_fetcher(settings, all_routes),
+        now=NOW,
+        run_date=NOW.date(),
+        output_root=tmp_path,
+        pins=[pin_url],
+    )
+    slugs = [p.record["slug"] for p in result.posts]
+    assert any("azure" in s for s in slugs)
+    pinned_post = next(p for p in result.posts if "azure" in p.record["slug"])
+    assert pinned_post.flags.get("manual") is True

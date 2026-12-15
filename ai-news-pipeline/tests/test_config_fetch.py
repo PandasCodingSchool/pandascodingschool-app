@@ -90,3 +90,45 @@ def test_rate_limit_waits_between_requests_to_same_host(settings):
     fetcher.get("https://x.example/2")
     fetcher.get("https://y.example/1")  # different host: no wait
     assert len(slept) == 1 and slept[0] == pytest.approx(1.0)
+
+
+def test_fetch_429_honours_retry_after_capped(settings):
+    slept: list[float] = []
+    calls = [0]
+
+    def handler(request):
+        calls[0] += 1
+        if calls[0] == 1:
+            return httpx.Response(429, headers={"Retry-After": "120"})
+        return httpx.Response(200, text="recovered")
+
+    fetcher = Fetcher(
+        settings.run,
+        transport=httpx.MockTransport(handler),
+        sleep=slept.append,
+        clock=lambda: 0.0,
+    )
+    resp = fetcher.get("https://x.example/rate")
+    assert resp.text == "recovered"
+    assert calls[0] == 2
+    assert slept == [30.0]
+
+
+def test_fetch_429_without_retry_after_fails_after_one_retry(settings):
+    slept: list[float] = []
+    calls = [0]
+
+    def handler(request):
+        calls[0] += 1
+        return httpx.Response(429)
+
+    fetcher = Fetcher(
+        settings.run,
+        transport=httpx.MockTransport(handler),
+        sleep=slept.append,
+        clock=lambda: 0.0,
+    )
+    with pytest.raises(FetchError, match="429"):
+        fetcher.get("https://x.example/rate")
+    assert calls[0] == 2
+    assert slept == [1.0]

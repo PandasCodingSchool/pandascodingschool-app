@@ -13,10 +13,11 @@ from . import __version__
 from .collectors import collect_all
 from .config import ConfigError, load_settings, load_site_pages, load_sources
 from .dedupe import dedupe_items
+from .digest import weak_day_warning
 from .cluster import cluster_items
-from .fetch import Fetcher
+from .fetch import FetchError, Fetcher
 from .llm import LLMError, build_client
-from .pipeline import run as run_pipeline
+from .pipeline import add_url, run as run_pipeline
 from .render import RenderError, render_record
 from .score import rank_stories
 from .text import truncate
@@ -59,6 +60,20 @@ def cmd_collect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _rank_rows(stories) -> list[list[str]]:
+    return [
+        [
+            ("*" if s.kept else "") + ("B" if s.breaking else ""),
+            s.lane,
+            f"{s.score:.1f}",
+            *(f"{s.breakdown[k]:.2f}" for k in ("source", "recency", "coverage", "community", "keywords")),
+            str(len(s.items)),
+            truncate(s.title, 66),
+        ]
+        for s in stories
+    ]
+
+
 def cmd_rank(args: argparse.Namespace) -> int:
     settings, sources, _ = _context(args)
     now = datetime.now(timezone.utc)
@@ -67,18 +82,18 @@ def cmd_rank(args: argparse.Namespace) -> int:
     items = dedupe_items(items, settings.dedupe)
     stories = cluster_items(items, settings.dedupe.title_similarity_threshold, settings.posts.slug_max_words)
     ranked = rank_stories(stories, settings, now, args.limit)
-    rows = [
-        [
-            "*" if s.kept else "",
-            f"{s.score:.1f}",
-            *(f"{s.breakdown[k]:.2f}" for k in ("source", "recency", "coverage", "community", "keywords")),
-            str(len(s.items)),
-            truncate(s.title, 70),
-        ]
-        for s in ranked
-    ]
-    print(_table(["keep", "score", "S", "R", "C", "M", "K", "n", "title"], rows))
-    print(f"\n* = kept (score >= {settings.run.min_score:g}, max {args.limit or settings.run.max_posts_per_day}).")
+    headers = ["keep", "lane", "score", "S", "R", "C", "M", "K", "n", "title"]
+    news_ranked = [s for s in ranked if s.lane == "news"]
+    inc_ranked = [s for s in ranked if s.lane == "incident"]
+    print("News lane:")
+    print(_table(headers, _rank_rows(news_ranked)))
+    if settings.incidents.enabled or inc_ranked:
+        print("\nIncident lane:")
+        print(_table(headers, _rank_rows(inc_ranked)))
+    print(
+        f"\n* = kept (news >= {settings.run.min_score:g}, max {args.limit or settings.run.max_posts_per_day}; "
+        f"incidents >= {settings.incidents.min_score:g}, max {settings.incidents.max_posts_per_day}; B = breaking)."
+    )
     for err in errors:
         print(f"  error: {err}", file=sys.stderr)
     return 0
@@ -108,6 +123,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             llm_client=llm_client,
             limit=args.limit,
             dry_run=args.dry_run,
+            pins=args.pin,
         )
     finally:
         fetcher.close()
@@ -116,6 +132,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"{len(result.ranked)} stories ranked, {len(kept)} kept.")
     for story in kept:
         print(f"  {story.score:5.1f}  {truncate(story.title, 90)}")
+    warn = weak_day_warning(result.ranked, settings.run.weak_day_threshold)
+    if warn:
+        print(f"warning: {warn}", file=sys.stderr)
     if result.out_dir:
         print(f"\nOutput: {result.out_dir}\nStart with digest.md, then edit the files in posts/.")
     else:
@@ -125,6 +144,40 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not result.ranked and result.errors:
         print("error: no items were collected and some sources failed; check your internet connection.", file=sys.stderr)
         return 1
+    return 0
+
+
+def cmd_add(args: argparse.Namespace) -> int:
+    config_dir = Path(args.config_dir) if args.config_dir else None
+    settings = load_settings(config_dir)
+    day = date.fromisoformat(args.date) if args.date else None
+    now, run_date = _reference_time(day)
+
+    llm_client = None
+    if settings.llm.enabled and not args.no_llm:
+        try:
+            llm_client = build_client(settings.llm)
+        except LLMError as exc:
+            print(f"warning: LLM disabled for this run: {exc}", file=sys.stderr)
+
+    fetcher = Fetcher(settings.run)
+    try:
+        post, out_dir = add_url(
+            args.url,
+            settings,
+            fetcher=fetcher,
+            now=now,
+            run_date=run_date,
+            lane=args.type,
+            title=args.title,
+            site_pages=load_site_pages(config_dir),
+            llm_client=llm_client,
+        )
+    finally:
+        fetcher.close()
+
+    slug = post.record["slug"]
+    print(f"Added {post.record['item_type']} post: {out_dir / 'posts' / f'{slug}.md'}")
     return 0
 
 
@@ -175,7 +228,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-llm", action="store_true", help="ignore the LLM setting for this run")
     p.add_argument("--limit", type=int, help="maximum number of posts")
     p.add_argument("--dry-run", action="store_true", help="do everything except write files")
+    p.add_argument("--pin", action="append", default=[], metavar="URL", help="manually include URL (repeatable)")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("add", parents=[common], help="manually fetch one URL and add it to today's output")
+    p.add_argument("url", help="article URL to fetch")
+    p.add_argument("--type", choices=["news", "incident"], default="news", help="lane/type for the story")
+    p.add_argument("--title", help="override the extracted page title")
+    p.add_argument("--date", help="target day folder (YYYY-MM-DD, default: today)")
+    p.add_argument("--no-llm", action="store_true", help="ignore the LLM setting for this run")
+    p.set_defaults(func=cmd_add)
 
     p = sub.add_parser("collect", parents=[common], help="fetch and list deduplicated items")
     p.set_defaults(func=cmd_collect)
@@ -204,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         return args.func(args)
-    except (ConfigError, RenderError, ValueError, OSError) as exc:
+    except (ConfigError, FetchError, RenderError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

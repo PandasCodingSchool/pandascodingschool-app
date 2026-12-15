@@ -4,11 +4,11 @@
     "slug": "amazon-launches-ergo-its-first-open-weight-ai",
     "date": "2026-12-06",
     "item_type": "release",
-    "score": 77.5,
+    "score": 70.9,
     "tags": [
       "open-weights",
-      "aws",
-      "ai-agents"
+      "product-launch",
+      "aws"
     ],
     "sources": [
       {
@@ -17,7 +17,7 @@
         "published": "2026-12-06"
       },
       {
-        "name": "News Site",
+        "name": "Tech News",
         "url": "https://news.example/ergo-launch",
         "published": "2026-12-06"
       }
@@ -31,7 +31,8 @@
       "Pricing: $1 per million input tokens",
       "Pricing: $3 per million output tokens",
       "Speed: more than 400 output tokens per second",
-      "Benchmark: 74.2% on DeepSWE"
+      "Benchmark: 74.2% on DeepSWE",
+      "Stat: 74.2% on"
     ],
     "table_rows": [
       {
@@ -70,7 +71,7 @@
   },
   "score_breakdown": {
     "source": 1.0,
-    "recency": 0.889,
+    "recency": 0.556,
     "coverage": 0.333,
     "community": 0.54,
     "keywords": 1.0
@@ -118,6 +119,12 @@
       "kind": "benchmark",
       "text": "Benchmark: 74.2% on DeepSWE",
       "matched": "74.2% on DeepSWE",
+      "sentence": "In Amazon's own tests Ergo reached 74.2% on DeepSWE, ahead of two proprietary rivals, while still trailing the strongest closed models on long-horizon tasks."
+    },
+    {
+      "kind": "stat",
+      "text": "Stat: 74.2% on",
+      "matched": "74.2% on",
       "sentence": "In Amazon's own tests Ergo reached 74.2% on DeepSWE, ahead of two proprietary rivals, while still trailing the strongest closed models on long-horizon tasks."
     }
   ]

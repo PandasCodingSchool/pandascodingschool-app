@@ -25,6 +25,7 @@ class RunSettings(_Model):
     lookback_hours: int = Field(36, gt=0)
     max_posts_per_day: int = Field(5, ge=1)
     min_score: float = Field(50, ge=0, le=100)
+    weak_day_threshold: float = Field(55, ge=0, le=100)
     output_dir: str = "output"
     user_agent: str = "AINewsBot/1.0"
     request_delay_seconds: float = Field(1.0, ge=0)
@@ -97,10 +98,28 @@ class LLMSettings(_Model):
     )
 
 
+class IncidentsSettings(_Model):
+    enabled: bool = False
+    min_score: float = Field(45, ge=0, le=100)
+    max_posts_per_day: int = Field(3, ge=1)
+    weights: Weights = Weights(recency=0.30, coverage=0.35, community=0.15, source=0.10, keywords=0.10)
+    keywords: list[str] = Field(default_factory=list)
+    relevance_terms: list[str] = Field(default_factory=list)
+
+
+class BreakingSettings(_Model):
+    enabled: bool = False
+    min_domains: int = Field(3, ge=2)
+    window_hours: float = Field(6, gt=0)
+    bonus: float = Field(15, ge=0, le=100)
+
+
 class Settings(_Model):
     run: RunSettings = RunSettings()
     dedupe: DedupeSettings = DedupeSettings()
     scoring: ScoringSettings = ScoringSettings()
+    incidents: IncidentsSettings = IncidentsSettings()
+    breaking: BreakingSettings = BreakingSettings()
     classification: ClassificationSettings = ClassificationSettings()
     posts: PostsSettings = PostsSettings()
     llm: LLMSettings = LLMSettings()
@@ -110,6 +129,9 @@ class SourceConfig(_Model):
     name: str
     type: Literal["rss", "hn", "arxiv", "reddit"]
     url: str
+    lane: Literal["news", "incident"] = "news"
+    mode: Literal["search", "front_page"] = "search"
+    status_page: bool = False
     weight: float = Field(0.5, ge=0, le=1)
     official: bool = False
     enabled: bool = True

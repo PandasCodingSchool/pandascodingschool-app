@@ -9,7 +9,7 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-python -m pytest                   # 91 offline tests, no network needed
+python -m pytest                   # 104 offline tests, no network needed
 python -m ainews rank              # see today's ranked stories (needs internet)
 python -m ainews run               # write output/<today>/
 ```
@@ -29,9 +29,10 @@ No API key is needed. The LLM step is optional and off by default.
 
 | Command | What it does |
 |---|---|
-| `ainews run [--date D] [--limit N] [--no-llm] [--dry-run]` | Full pipeline, writes `output/<date>/` |
+| `ainews run [--date D] [--limit N] [--no-llm] [--dry-run] [--pin URL]` | Full pipeline, writes `output/<date>/` (`--pin` is repeatable) |
+| `ainews add URL [--type news\|incident] [--title TEXT] [--date D]` | Fetch one URL manually and add it to today's output without clearing existing files |
 | `ainews collect` | Fetch and list deduplicated items |
-| `ainews rank [--limit N]` | Show the ranked story table with each score part |
+| `ainews rank [--limit N]` | Show ranked tables for both the news and incident lanes |
 | `ainews render FILE [-o OUT]` | Render one JSON record (or a `work/*.json`) to markdown |
 | `ainews validate DIR [--strict]` | Check generated posts. Exit code 1 on failure |
 
@@ -49,11 +50,16 @@ output/2026-12-06/
 
 Digest flags to watch:
 
+- `breaking`: 3+ distinct domains published within `breaking.window_hours` (`+15` bonus, bypasses `min_score`).
+- `incident`: routed to the incident lane (outages, disruptions, status pages); uses the incident template sections (`What Is Affected`, `Status and Cause`, `What Developers Should Do`).
+- `manual`: added via `ainews add` or `ainews run --pin`.
 - `rewrite_needed`: "What Happened" has no LLM summary yet and renders `_TODO: rewrite in your own words. Source text is in work/<slug>.json._`.
 - `has_todo`: human slots (`TL;DR`, `What Happened`, `Why It Matters`, `Our Take`) are still empty.
 - `validate` also warns if `>=12` consecutive words from `work/<slug>.json` (`extracted_text`) appear in the post, or if `description` equals `excerpt` or `TL;DR` (`--strict` exits 1).
 - `needs_review`: the LLM wrote a number that is not in the source text.
 - `extraction_failed`: the page could not be read; facts come from the feed summary only.
+
+If the best news score is below `run.weak_day_threshold` (default `55`), `ainews run` prints a warning and puts a weak-day banner with the top 5 runner-ups at the top of `digest.md`.
 
 ## How scoring works
 
@@ -67,8 +73,8 @@ Recency depends on when you run, so scores shift slightly between runs of the sa
 
 ## Configuration
 
-- `config/sources.yaml`: feeds and APIs, each with a weight (official lab blogs highest).
-- `config/settings.yaml`: scoring weights, keyword lists, daily cap, tags, LLM switch.
+- `config/sources.yaml`: feeds and APIs, each with a `lane` (`news` or `incident`), `weight`, and optional `mode: front_page` for Hacker News.
+- `config/settings.yaml`: scoring weights, `incidents` lane settings, `breaking` detection settings, `run.weak_day_threshold`, keyword lists, daily caps, tags, and LLM switch.
 - `config/site_index.yaml`: your existing pages, used to add "Related" links by tag.
 - `templates/news.md.j2`: the post template. If you change its front-matter keys, update `schemas/news-item.schema.json`, `validate.py` and the golden test `tests/fixtures/expected-ergo.md`.
 

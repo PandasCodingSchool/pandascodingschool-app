@@ -5,12 +5,12 @@ excerpt: "Amazon launches Ergo, its first open-weight AI model"
 date: "2026-12-06"
 category: "AI News"
 type: "release"
-importance: 77.5
-tags: ["open-weights", "aws", "ai-agents"]
+importance: 70.9
+tags: ["open-weights", "product-launch", "aws"]
 sources:
   - name: "Official Blog"
     url: "https://official.example/blog/ergo"
-  - name: "News Site"
+  - name: "Tech News"
     url: "https://news.example/ergo-launch"
 canonicalUrl: "https://pandascodingschool.com/news/amazon-launches-ergo-its-first-open-weight-ai"
 ---
@@ -30,6 +30,7 @@ _TODO: rewrite in your own words. Source text is in work/amazon-launches-ergo-it
 - Pricing: $3 per million output tokens
 - Speed: more than 400 output tokens per second
 - Benchmark: 74.2% on DeepSWE
+- Stat: 74.2% on
 
 ## At a Glance
 
@@ -55,6 +56,6 @@ _TODO: add your own take or a caveat (optional but recommended)._
 ## Sources
 
 - [Official Blog](https://official.example/blog/ergo) (2026-12-06)
-- [News Site](https://news.example/ergo-launch) (2026-12-06)
+- [Tech News](https://news.example/ergo-launch) (2026-12-06)
 
 <sub>Summarized from the sources above. Details may change; check the original announcements. Last updated 2026-12-06.</sub>

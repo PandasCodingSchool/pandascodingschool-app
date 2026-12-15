@@ -140,3 +140,19 @@ def test_lead_skips_headings_and_is_capped():
     text = "Title\n\n" + ("A real opening paragraph with plenty of words in it. " * 20) + "\n" + "Second paragraph " * 10
     lead = make_lead(text, 200)
     assert not lead.startswith("Title") and len(lead) <= 200 and lead.endswith("…")
+
+
+def test_impact_facts_extracted_and_negative_case_ignored():
+    from ainews.facts import extract_facts, key_facts
+
+    text = (
+        "More than 190 flights cancelled across regional hubs while millions of users affected experienced errors. "
+        "Earlier, 190 engineers attended the conference."
+    )
+    facts = extract_facts(text)
+    impacts = [f.span for f in facts if f.kind == "impact"]
+    assert any("190 flights cancelled" in s for s in impacts)
+    assert any("millions of users affected" in s for s in impacts)
+    assert not any("engineers attended" in s for s in impacts)
+    labelled = key_facts(facts)
+    assert any(line.startswith("Impact: ") for line in labelled)
