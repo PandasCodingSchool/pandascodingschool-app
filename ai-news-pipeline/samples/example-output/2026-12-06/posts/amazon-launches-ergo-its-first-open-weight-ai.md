@@ -5,7 +5,7 @@ excerpt: "Amazon launches Ergo, its first open-weight AI model"
 date: "2026-12-06"
 category: "AI News"
 type: "release"
-importance: 70.9
+importance: 100.0
 tags: ["open-weights", "product-launch", "aws"]
 sources:
   - name: "Official Blog"

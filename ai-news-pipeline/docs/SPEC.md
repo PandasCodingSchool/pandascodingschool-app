@@ -38,7 +38,7 @@ One user, running locally on their own computer (Windows, Mac or Linux) from the
 
 ### FR2 Deduplicate and cluster
 - Normalize URLs (strip tracking params, fragments, trailing slashes) and drop exact duplicates.
-- Cluster near-duplicate titles (token-set similarity, threshold in settings). One cluster is one story; all member URLs become that story's `sources`.
+- Cluster near-duplicate titles deterministically with union-find using either (a) token-set similarity (threshold in settings) or (b) shared distinctive tokens (`len >= 5`, not stopword/vendor, appearing in at most `dedupe.rare_token_max_titles` titles) within `dedupe.cluster_window_hours`, guarded against merging different watchlist vendors/products. Repeated status-page notices from the same provider matching the same normalized pattern also collapse into one story. One cluster is one story; all member URLs become that story's `sources`.
 
 ### FR3 Score
 Score each story from 0 to 100 using weights in `config/settings.yaml`:
@@ -52,7 +52,9 @@ Rules:
 - Items below `min_score` are dropped (unless flagged `breaking`).
 - Keep at most `max_posts_per_day` news stories (default 5).
 - If fewer stories qualify, output fewer. Never pad.
-- **Incident lane (`incidents.enabled`):** Stories matching an incident keyword + tech relevance term (or from a status-page feed) are routed to the `incident` lane, scored with `incidents.weights`, capped separately by `incidents.max_posts_per_day`, and classified as `type: incident`.
+- **Launch detection (`watchlist` + `launch`):** Stories from official sources with a launch term, or matching a watchlist vendor/product + launch term (supporting trailing `*` prefix wildcards), are flagged `launch`, receive `launch.bonus`, are floored at `launch.min_score_floor`, bypass `min_score`, and are ranked first.
+- **Audience relevance gate (`audience`):** Stories exclusively from `scope: general` sources must match an `audience.relevance_terms` entry and must not match an `audience.exclude_terms` entry without a watchlist entity; dropped stories are listed under `Filtered as off-topic` in `digest.md`.
+- **Incident lane (`incidents.enabled`):** Stories matching an incident keyword + tech relevance term, or status-page items matching `incidents.active_terms` and not `incidents.exclude_terms` (unless `incidents.include_maintenance: true`), are routed to the `incident` lane, scored with `incidents.weights`, capped separately by `incidents.max_posts_per_day`, and classified as `type: incident`.
 - **Breaking-news detection (`breaking.enabled`):** Stories with at least `breaking.min_domains` distinct domains publishing within `breaking.window_hours` are flagged `breaking`, gain `breaking.bonus` points (capped at 100), and bypass `min_score`.
 - **Weak-day warning:** When the best news score is below `run.weak_day_threshold`, warn in the CLI and at the top of `digest.md` with the top 5 runner-ups.
 
@@ -95,16 +97,20 @@ For each run, create `output/YYYY-MM-DD/`:
 - `digest.md`: all ranked stories (kept and dropped) with score breakdown, link, one-line summary, and flags.
 - `posts/<slug>.md`: one filled template per kept story.
 - `work/<slug>.json`: the structured record and the full extracted text.
+- `social/<slug>/` (when `social.enabled: true`): `slides.json`, `caption.txt`, `carousel.html` (rendered from `templates/social/carousel.html.j2` with Jinja2 autoescape and `StrictUndefined`), and optional `slide-1..3.png` via Playwright. Failures in social generation log an error and never drop the markdown post.
 - `run.log`: sources fetched, errors, timings.
 
 ### FR10 CLI
 ```
-python -m ainews run [--date YYYY-MM-DD] [--no-llm] [--limit N] [--dry-run] [--pin URL ...]
+python -m ainews run [--date YYYY-MM-DD] [--no-llm] [--no-images] [--limit N] [--dry-run] [--pin URL ...]
 python -m ainews add URL [--type news|incident] [--title TEXT] [--date YYYY-MM-DD]
-python -m ainews collect      # steps 1-2 only, print items
-python -m ainews rank         # steps 1-3, print news and incident lane tables
+python -m ainews collect [--grep TEXT]      # steps 1-2 only, print items
+python -m ainews rank [--grep TEXT]         # steps 1-3, print news and incident lane tables
+python -m ainews explain TEXT [--fixture F] # explain clustering, score parts, and keep decision
+python -m ainews clusters [--fixture F]     # print cluster health and top 10 largest clusters
 python -m ainews render FILE  # render one JSON record to markdown
 python -m ainews validate DIR # validate generated posts
+python -m ainews social DIR [--no-images]   # re-render carousel.html + PNGs from slides.json & check caption
 ```
 
 ## 5. Non-functional requirements
@@ -175,7 +181,7 @@ The record format is defined in `schemas/news-item.schema.json`, with an example
 score = 100 * ( 0.30*source + 0.20*recency + 0.20*coverage
               + 0.15*community + 0.15*keywords )
 ```
-Each component is normalized to 0..1. Recency decays linearly to 0 over `lookback_hours`. Coverage is `min(1, (independent_sources - 1) / 3)`. All weights live in `settings.yaml`.
+Each component is normalized to 0..1. Recency uses configurable half-life decay (`0.5 ** (age / half_life_hours)`) or `linear` decay over `lookback_hours`. Coverage is `min(1, (independent_sources - 1) / 3)`. All weights, developer/consumer adjustments (`audience.developer_terms`, `audience.consumer_terms`), launch bonus (`launch.bonus`), breaking detection (`breaking.min_domains`, `breaking.max_domains`), and anchor clustering limits (`dedupe.max_cluster_size`) live in `settings.yaml`. Clustering uses deterministic anchor matching (no transitive union-find snowballing), never mixes lanes/status-page items with news items, and splits any cluster exceeding `breaking.max_domains` with a `cluster_warning`. Lane, `item_type`, and incident status are determined from the anchor item only; kept and not-kept lists are sorted by descending score within each lane.
 
 ## 9. Legal and ethics
 

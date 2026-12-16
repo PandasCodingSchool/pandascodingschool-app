@@ -10,16 +10,18 @@ from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 from . import __version__
+from .classify import classify_type
+from .cluster import check_cluster_health, cluster_items
 from .collectors import collect_all
 from .config import ConfigError, load_settings, load_site_pages, load_sources
 from .dedupe import dedupe_items
 from .digest import weak_day_warning
-from .cluster import cluster_items
 from .fetch import FetchError, Fetcher
 from .llm import LLMError, build_client
 from .pipeline import add_url, run as run_pipeline
 from .render import RenderError, render_record
 from .score import rank_stories
+from .social import check_caption, render_from_slides_dir
 from .text import truncate
 from .validate import validate_dir
 
@@ -49,6 +51,9 @@ def cmd_collect(args: argparse.Namespace) -> int:
     fetcher = Fetcher(settings.run)
     items, errors = collect_all(sources, fetcher, now - timedelta(hours=settings.run.lookback_hours))
     items = dedupe_items(items, settings.dedupe)
+    grep = (getattr(args, "grep", None) or "").lower()
+    if grep:
+        items = [i for i in items if grep in i.title.lower()]
     rows = [
         [i.published.strftime("%m-%d %H:%M"), truncate(i.display_source, 22), str(i.points), truncate(i.title, 80)]
         for i in sorted(items, key=lambda i: i.published, reverse=True)
@@ -63,7 +68,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
 def _rank_rows(stories) -> list[list[str]]:
     return [
         [
-            ("*" if s.kept else "") + ("B" if s.breaking else ""),
+            ("*" if s.kept else "") + ("L" if s.launch else "") + ("B" if s.breaking else ""),
             s.lane,
             f"{s.score:.1f}",
             *(f"{s.breakdown[k]:.2f}" for k in ("source", "recency", "coverage", "community", "keywords")),
@@ -80,8 +85,25 @@ def cmd_rank(args: argparse.Namespace) -> int:
     fetcher = Fetcher(settings.run)
     items, errors = collect_all(sources, fetcher, now - timedelta(hours=settings.run.lookback_hours))
     items = dedupe_items(items, settings.dedupe)
-    stories = cluster_items(items, settings.dedupe.title_similarity_threshold, settings.posts.slug_max_words)
+    stories = cluster_items(
+        items,
+        settings.dedupe.title_similarity_threshold,
+        settings.posts.slug_max_words,
+        rare_token_max_titles=settings.dedupe.rare_token_max_titles,
+        cluster_window_hours=settings.dedupe.cluster_window_hours,
+        max_cluster_size=settings.dedupe.max_cluster_size,
+        vendors=settings.watchlist.vendors,
+        products=settings.watchlist.products,
+    )
+    stories, _ = check_cluster_health(
+        stories,
+        max_domains=settings.breaking.max_domains,
+        slug_max_words=settings.posts.slug_max_words,
+    )
     ranked = rank_stories(stories, settings, now, args.limit)
+    grep = (getattr(args, "grep", None) or "").lower()
+    if grep:
+        ranked = [s for s in ranked if grep in s.title.lower() or any(grep in i.title.lower() for i in s.items)]
     headers = ["keep", "lane", "score", "S", "R", "C", "M", "K", "n", "title"]
     news_ranked = [s for s in ranked if s.lane == "news"]
     inc_ranked = [s for s in ranked if s.lane == "incident"]
@@ -92,8 +114,170 @@ def cmd_rank(args: argparse.Namespace) -> int:
         print(_table(headers, _rank_rows(inc_ranked)))
     print(
         f"\n* = kept (news >= {settings.run.min_score:g}, max {args.limit or settings.run.max_posts_per_day}; "
-        f"incidents >= {settings.incidents.min_score:g}, max {settings.incidents.max_posts_per_day}; B = breaking)."
+        f"incidents >= {settings.incidents.min_score:g}, max {settings.incidents.max_posts_per_day}; L = launch, B = breaking)."
     )
+    for err in errors:
+        print(f"  error: {err}", file=sys.stderr)
+    return 0
+
+
+def _load_fixture_items(path: Path, now: datetime):
+    from .models import RawItem
+
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    items = []
+    for idx, row in enumerate(rows, 1):
+        items.append(
+            RawItem(
+                title=row["title"],
+                url=row.get("url") or f"https://{row['domain']}/story-{idx}",
+                source=row["source"],
+                weight=row.get("weight", 0.5),
+                official=row.get("official", False),
+                lane=row.get("lane", "news"),
+                scope=row.get("scope", "focused"),
+                status_page=row.get("status_page", False),
+                published=now - timedelta(hours=row.get("hours_ago", 1.0)),
+                summary=row.get("summary", ""),
+                points=row.get("points", 0),
+                comments=row.get("comments", 0),
+            )
+        )
+    return items
+
+
+def cmd_explain(args: argparse.Namespace) -> int:
+    settings, sources, _ = _context(args)
+    now = datetime.now(timezone.utc)
+    errors: list[str] = []
+    if args.fixture:
+        items = _load_fixture_items(Path(args.fixture), now)
+    else:
+        fetcher = Fetcher(settings.run)
+        try:
+            items, errors = collect_all(sources, fetcher, now - timedelta(hours=settings.run.lookback_hours))
+        finally:
+            fetcher.close()
+    items = dedupe_items(items, settings.dedupe)
+    stories = cluster_items(
+        items,
+        settings.dedupe.title_similarity_threshold,
+        settings.posts.slug_max_words,
+        rare_token_max_titles=settings.dedupe.rare_token_max_titles,
+        cluster_window_hours=settings.dedupe.cluster_window_hours,
+        max_cluster_size=settings.dedupe.max_cluster_size,
+        vendors=settings.watchlist.vendors,
+        products=settings.watchlist.products,
+    )
+    stories, _ = check_cluster_health(
+        stories,
+        max_domains=settings.breaking.max_domains,
+        slug_max_words=settings.posts.slug_max_words,
+    )
+    rank_stories(stories, settings, now)
+
+    needle = args.text.lower()
+    matches = [
+        s for s in stories
+        if needle in s.title.lower() or any(needle in i.title.lower() for i in s.items)
+    ]
+    if not matches:
+        print(f"No stories matching {args.text!r}.")
+        return 0
+    for story in matches:
+        anchor = story.items[0]
+        item_type = classify_type(anchor.title, anchor.summary, settings.classification, lane=story.lane)
+        print(f"Story: {story.title}")
+        print(f"  Lane: {story.lane}  Type: {item_type}  Cluster reason: {story.cluster_reason}")
+        print("  Items:")
+        for idx, item in enumerate(story.items):
+            age_h = max(0.0, (now - item.published).total_seconds() / 3600)
+            rule = story.member_links.get(item.url, "anchor-only")
+            if idx == 0 and len(story.items) == 1:
+                rule = "anchor-only"
+            print(f"    - {item.source} ({item.domain}, {age_h:.1f}h ago, lane={item.lane}, rule={rule}): {item.title}")
+        if story.breakdown:
+            parts = " ".join(
+                f"{short}={story.breakdown[k]:.2f}"
+                for k, short in (
+                    ("source", "S"),
+                    ("recency", "R"),
+                    ("coverage", "C"),
+                    ("community", "M"),
+                    ("keywords", "K"),
+                )
+            )
+            print(f"  Score: {story.score:.1f} ({parts})")
+        else:
+            print("  Score: not scored")
+        if story.launch:
+            print(f"  Launch: YES ({', '.join(story.launch_reasons)})")
+        else:
+            print("  Launch: no")
+        if story.breaking:
+            print(f"  Breaking: YES ({len(story.domains)} domains)")
+        else:
+            print("  Breaking: no")
+        print(f"  Audience gate: {'FILTERED (' + story.filtered_reason + ')' if story.filtered_reason else 'passed'}")
+        if story.kept:
+            why = "launch" if story.launch else ("breaking" if story.breaking else "score >= min_score")
+            print(f"  Kept: YES ({why})")
+        else:
+            if story.not_kept_reason:
+                why = story.not_kept_reason
+            elif story.filtered_reason:
+                why = f"filtered: {story.filtered_reason}"
+            elif not story.breakdown:
+                why = "not eligible for any active lane"
+            else:
+                cutoff = settings.incidents.min_score if story.lane == "incident" else settings.run.min_score
+                why = f"score {story.score:.1f} < min_score {cutoff:g}" if story.score < cutoff else "exceeded daily cap"
+            print(f"  Kept: NO ({why})")
+        print()
+    for err in errors:
+        print(f"  error: {err}", file=sys.stderr)
+    return 0
+
+
+def cmd_clusters(args: argparse.Namespace) -> int:
+    settings, sources, _ = _context(args)
+    now = datetime.now(timezone.utc)
+    errors: list[str] = []
+    if args.fixture:
+        items = _load_fixture_items(Path(args.fixture), now)
+    else:
+        fetcher = Fetcher(settings.run)
+        try:
+            items, errors = collect_all(sources, fetcher, now - timedelta(hours=settings.run.lookback_hours))
+        finally:
+            fetcher.close()
+    items = dedupe_items(items, settings.dedupe)
+    stories = cluster_items(
+        items,
+        settings.dedupe.title_similarity_threshold,
+        settings.posts.slug_max_words,
+        rare_token_max_titles=settings.dedupe.rare_token_max_titles,
+        cluster_window_hours=settings.dedupe.cluster_window_hours,
+        max_cluster_size=settings.dedupe.max_cluster_size,
+        vendors=settings.watchlist.vendors,
+        products=settings.watchlist.products,
+    )
+    stories, health = check_cluster_health(
+        stories,
+        max_domains=settings.breaking.max_domains,
+        slug_max_words=settings.posts.slug_max_words,
+    )
+    top = sorted(stories, key=lambda s: (-len(s.items), -len(s.domains), s.title))[:10]
+    print(
+        f"Cluster health: largest cluster size {health['largest_cluster']}, "
+        f"clusters of size 3+: {health['clusters_ge_3']}"
+        + (" (cluster_warning)" if health["cluster_warning"] else "")
+    )
+    rows = []
+    for s in top:
+        titles = " | ".join(truncate(i.title, 48) for i in s.items)
+        rows.append([str(len(s.items)), str(len(s.domains)), titles])
+    print(_table(["size", "domains", "titles"], rows))
     for err in errors:
         print(f"  error: {err}", file=sys.stderr)
     return 0
@@ -124,6 +308,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             limit=args.limit,
             dry_run=args.dry_run,
             pins=args.pin,
+            social_images=not args.no_images,
         )
     finally:
         fetcher.close()
@@ -214,6 +399,33 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def cmd_social(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    folder = Path(args.folder)
+    if not folder.is_dir():
+        print(f"error: not a folder: {folder}", file=sys.stderr)
+        return 2
+    if (folder / "slides.json").is_file():
+        targets = [folder]
+    elif (folder / "social").is_dir():
+        targets = sorted(p.parent for p in (folder / "social").glob("*/slides.json"))
+    else:
+        targets = sorted(p.parent for p in folder.glob("*/slides.json"))
+    if not targets:
+        print(f"error: no slides.json found in {folder}", file=sys.stderr)
+        return 2
+
+    for social_dir in targets:
+        pngs = render_from_slides_dir(social_dir, settings, images=not args.no_images)
+        suffix = f" and {len(pngs)} PNG(s)" if pngs else ""
+        print(f"wrote {social_dir / 'carousel.html'}{suffix}")
+        caption_path = social_dir / "caption.txt"
+        if caption_path.is_file():
+            for msg in check_caption(caption_path.read_text(encoding="utf-8")):
+                print(f"  warning ({social_dir.name}): {msg}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--config-dir", help="folder with settings.yaml and sources.yaml (default: ./config)")
@@ -228,6 +440,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-llm", action="store_true", help="ignore the LLM setting for this run")
     p.add_argument("--limit", type=int, help="maximum number of posts")
     p.add_argument("--dry-run", action="store_true", help="do everything except write files")
+    p.add_argument("--no-images", action="store_true", help="skip rendering Instagram carousel PNGs")
     p.add_argument("--pin", action="append", default=[], metavar="URL", help="manually include URL (repeatable)")
     p.set_defaults(func=cmd_run)
 
@@ -240,11 +453,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_add)
 
     p = sub.add_parser("collect", parents=[common], help="fetch and list deduplicated items")
+    p.add_argument("--grep", help="filter rows whose title contains TEXT")
     p.set_defaults(func=cmd_collect)
 
     p = sub.add_parser("rank", parents=[common], help="collect and show the ranked story table")
     p.add_argument("--limit", type=int, help="maximum number of stories to keep")
+    p.add_argument("--grep", help="filter rows whose title contains TEXT")
     p.set_defaults(func=cmd_rank)
+
+    p = sub.add_parser("explain", parents=[common], help="explain clustering, scoring and keep decision for matching stories")
+    p.add_argument("text", help="case-insensitive substring to match story or item titles")
+    p.add_argument("--fixture", help="optional JSON fixture file to inspect instead of fetching live feeds")
+    p.set_defaults(func=cmd_explain)
+
+    p = sub.add_parser("clusters", parents=[common], help="print the 10 largest clusters with size, domain count and titles")
+    p.add_argument("--fixture", help="optional JSON fixture file to inspect instead of fetching live feeds")
+    p.set_defaults(func=cmd_clusters)
 
     p = sub.add_parser("render", parents=[common], help="render one JSON record to markdown")
     p.add_argument("file")
@@ -255,6 +479,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("directory", help="a day folder (output/2026-12-06) or its posts/ folder")
     p.add_argument("--strict", action="store_true", help="treat warnings (TODOs, review flags) as failures")
     p.set_defaults(func=cmd_validate)
+
+    p = sub.add_parser("social", parents=[common], help="re-render Instagram carousel HTML and PNGs from slides.json")
+    p.add_argument("folder", help="a social/<slug> folder, social/ folder, or day folder")
+    p.add_argument("--no-images", action="store_true", help="only render carousel.html, skip Playwright PNGs")
+    p.set_defaults(func=cmd_social)
     return parser
 
 

@@ -1,0 +1,213 @@
+[
+  {
+    "title": "Meet Skydive",
+    "source": "OpenAI News",
+    "domain": "openai.com",
+    "weight": 1.0,
+    "official": true,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 35.3,
+    "summary": "Introducing Skydive, our high-speed voice-controlled computer use model."
+  },
+  {
+    "title": "OpenAI's Skydive offers high-speed voice-controlled computer use",
+    "source": "TechCrunch AI",
+    "domain": "techcrunch.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 33.8,
+    "summary": "OpenAI launched Skydive for fast voice-driven computer control."
+  },
+  {
+    "title": "Pack a parachute: OpenAI Skydive aims to get you jumping into agentic PC ops",
+    "source": "The Register",
+    "domain": "theregister.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 29.5,
+    "summary": "OpenAI Skydive brings agentic desktop automation to developers."
+  },
+  {
+    "title": "Lyria 4: Evolving music generation into co-production",
+    "source": "Google DeepMind Blog",
+    "domain": "deepmind.google",
+    "weight": 1.0,
+    "official": true,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 11.5,
+    "summary": "Today we are introducing Lyria 4, our latest music generation model."
+  },
+  {
+    "title": "Google announces Lyria 4 music AI with more \"creative control\"",
+    "source": "TechCrunch AI",
+    "domain": "techcrunch.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 11.5,
+    "summary": "Google announced Lyria 4 with finer controls for music generation."
+  },
+  {
+    "title": "Google's Lyria 4 lays out a song's structure before generating it",
+    "source": "The Verge",
+    "domain": "theverge.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 11.1,
+    "summary": "Google's new Lyria 4 AI model structures tracks before synthesis."
+  },
+  {
+    "title": "Security vendor Trend Micro's Japanese operation succumbs to NemesIIS attack",
+    "source": "The Register",
+    "domain": "theregister.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 10.0,
+    "summary": "Trend Micro confirmed a security breach linked to NemesIIS malware targeting IIS servers."
+  },
+  {
+    "title": "NemesIIS worm comes alive, hunts and infects unpatched Microsoft IIS servers",
+    "source": "BleepingComputer",
+    "domain": "bleepingcomputer.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 9.5,
+    "summary": "Researchers spotted a self-spreading NemesIIS worm exploiting a Microsoft IIS security vulnerability."
+  },
+  {
+    "title": "Trend Micro discloses data breach after NemesIIS attacks",
+    "source": "Ars Technica",
+    "domain": "arstechnica.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 9.0,
+    "summary": "Trend Micro disclosed a data breach caused by NemesIIS attacks against Windows IIS servers."
+  },
+  {
+    "title": "Hackers automate NemesIIS exploitation with self-spreading malware",
+    "source": "TechCrunch AI",
+    "domain": "techcrunch.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 8.5,
+    "summary": "Automated NemesIIS malware is scanning and exploiting exposed Microsoft IIS servers."
+  },
+  {
+    "title": "Gemini Decision 2: A frontier decision model",
+    "source": "Google DeepMind Blog",
+    "domain": "deepmind.google",
+    "weight": 1.0,
+    "official": true,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 7.2,
+    "summary": "Today we are releasing Gemini Decision 2, our latest frontier decision model."
+  },
+  {
+    "title": "NVIDIA Nemotron 3.5 Decision Brings Fast, Accurate Decisions to AI Agents",
+    "source": "NVIDIA Developer Blog",
+    "domain": "developer.nvidia.com",
+    "weight": 0.8,
+    "official": true,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 16.0,
+    "summary": "NVIDIA introduces Nemotron 3.5 Decision for fast agent workflows."
+  },
+  {
+    "title": "Introducing GPT-6 Astra 6.3",
+    "source": "OpenAI News",
+    "domain": "openai.com",
+    "weight": 1.0,
+    "official": true,
+    "lane": "news",
+    "scope": "focused",
+    "hours_ago": 4.0,
+    "summary": "Today we are releasing GPT-6 Astra 6.3 to developers in the API."
+  },
+  {
+    "title": "BOS (Boston) on 2026-12-17",
+    "source": "Cloudflare Status",
+    "domain": "cloudflarestatus.com",
+    "weight": 0.9,
+    "official": true,
+    "lane": "incident",
+    "status_page": true,
+    "scope": "focused",
+    "hours_ago": 2.0,
+    "summary": "Scheduled - We will be performing scheduled maintenance in BOS (Boston) datacenter on 2026-12-17 between 07:00 and 12:00 UTC."
+  },
+  {
+    "title": "AI Gateway Meta models returning 503 errors",
+    "source": "Cloudflare Status",
+    "domain": "cloudflarestatus.com",
+    "weight": 0.9,
+    "official": true,
+    "lane": "incident",
+    "status_page": true,
+    "scope": "focused",
+    "hours_ago": 1.5,
+    "summary": "Investigating - We are seeing elevated 503 errors for Meta models."
+  },
+  {
+    "title": "Sky blue is the future of LG's RGB LED TVs",
+    "source": "The Verge",
+    "domain": "theverge.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 3.0,
+    "summary": "LG's latest RGB LED TV panel uses sky-blue subpixels for brighter HDR."
+  },
+  {
+    "title": "Grand Theft Auto VI on PS5 is discounted for the first time",
+    "source": "The Verge",
+    "domain": "theverge.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 2.5,
+    "summary": "A holiday gaming deal drops the price of GTA VI on PlayStation 5."
+  },
+  {
+    "title": "A majestic Aslan is front and center in new Magician's Nephew trailer",
+    "source": "The Verge",
+    "domain": "theverge.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 2.0,
+    "summary": "The first movie trailer shows Aslan in the upcoming fantasy adaptation."
+  },
+  {
+    "title": "Skylight's latest smart calendars have returned to their best price of the year",
+    "source": "The Verge",
+    "domain": "theverge.com",
+    "weight": 0.6,
+    "official": false,
+    "lane": "news",
+    "scope": "general",
+    "hours_ago": 1.8,
+    "summary": "This smart home calendar deal is back to its lowest price."
+  }
+]

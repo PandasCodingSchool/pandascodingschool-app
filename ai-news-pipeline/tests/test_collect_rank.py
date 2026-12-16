@@ -153,6 +153,7 @@ def test_score_components_stay_between_zero_and_one(settings):
 
 
 def test_recency_decays_to_zero_at_lookback(settings):
+    settings.scoring.recency.mode = "linear"
     fresh = story_of(raw("Model launches today", "https://a.example/1", hours_ago=0))
     stale = story_of(raw("Model launches long ago", "https://a.example/2", hours_ago=settings.run.lookback_hours))
     assert score_story(fresh, settings, NOW)[1]["recency"] == 1.0
@@ -278,3 +279,72 @@ def test_breaking_detection_and_min_score_bypass(settings):
     assert fast.score == round(min(100.0, base_score + settings.breaking.bonus), 1)
     assert not spread.breaking and not spread.kept
     assert not two_domains.breaking and not two_domains.kept
+
+
+def test_cluster_distinctive_token_vendor_guard_and_anchor_clustering(settings):
+    # Anchor clustering: A and B share "skydive", C shares "parachute" only with B (NOT A) -> C stays separate!
+    a = raw("Meet Skydive", "https://openai.com/1", weight=1.0, official=True, hours_ago=4)
+    b = raw("OpenAI Skydive parachute mode", "https://a.example/2", weight=0.6, hours_ago=3)
+    c = raw("Hands on with parachute mode for desktop", "https://b.example/3", weight=0.6, hours_ago=2)
+    # Different-vendor guard: both share "decision", different watchlist vendors/products
+    g = raw("Gemini Decision 2 model", "https://deepmind.google/1", weight=1.0, official=True, hours_ago=2)
+    n = raw("NVIDIA Nemotron Decision model", "https://nvidia.com/1", weight=0.8, official=True, hours_ago=2)
+
+    stories = cluster_items(
+        [c, n, a, g, b],  # shuffled order to verify order independence
+        settings.dedupe.title_similarity_threshold,
+        rare_token_max_titles=4,
+        cluster_window_hours=48,
+        max_cluster_size=8,
+        vendors=settings.watchlist.vendors,
+        products=settings.watchlist.products,
+    )
+    skydive = [s for s in stories if any("skydive" in i.title.lower() for i in s.items)]
+    assert len(skydive) == 1 and len(skydive[0].items) == 2
+    assert skydive[0].title == "Meet Skydive"
+
+    gem = [s for s in stories if any("gemini" in i.title.lower() for i in s.items)]
+    nv = [s for s in stories if any("nemotron" in i.title.lower() for i in s.items)]
+    assert len(gem) == 1 and len(nv) == 1 and gem[0] is not nv[0]
+
+
+def test_recency_half_life_and_linear_modes(settings):
+    s24 = story_of(raw("Update note", "https://a.example/1", hours_ago=24))
+    settings.scoring.recency.mode = "half_life"
+    settings.scoring.recency.half_life_hours = 24
+    assert score_story(s24, settings, NOW)[1]["recency"] == pytest.approx(0.5, abs=0.005)
+
+    settings.scoring.recency.mode = "linear"
+    settings.run.lookback_hours = 48
+    assert score_story(s24, settings, NOW)[1]["recency"] == pytest.approx(0.5, abs=0.005)
+    s36 = story_of(raw("Older note", "https://a.example/2", hours_ago=36))
+    assert score_story(s36, settings, NOW)[1]["recency"] == pytest.approx(0.25, abs=0.005)
+
+
+def test_status_page_maintenance_filtered_and_collapsed(settings):
+    from ainews.classify import suggest_tags
+    from ainews.score import is_incident
+
+    m1 = raw(
+        "BOS (Boston) on 2026-12-17",
+        "https://cloudflarestatus.com/1",
+        lane="incident",
+        status_page=True,
+        summary="Scheduled - We will be performing scheduled maintenance in BOS (Boston) datacenter.",
+    )
+    m2 = raw(
+        "DFW (Dallas) on 2026-12-16",
+        "https://cloudflarestatus.com/2",
+        lane="incident",
+        status_page=True,
+        summary="Scheduled - We will be performing scheduled maintenance in DFW (Dallas) datacenter.",
+    )
+    stories = cluster_items([m1, m2], settings.dedupe.title_similarity_threshold)
+    assert len(stories) == 1 and len(stories[0].items) == 2
+    assert not is_incident(stories[0], settings)
+
+    settings.incidents.include_maintenance = True
+    assert is_incident(stories[0], settings)
+
+    tags = suggest_tags("Cloudflare AI Gateway outage", "Elevated 503 errors.", settings.classification, lane="incident")
+    assert "incident" in tags and "cloudflare" in tags

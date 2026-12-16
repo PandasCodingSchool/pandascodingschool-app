@@ -65,6 +65,8 @@
         "llm_used": { "type": "boolean" },
         "incident": { "type": "boolean" },
         "breaking": { "type": "boolean" },
+        "launch": { "type": "boolean" },
+        "launch_reasons": { "type": "array", "items": { "type": "string" } },
         "manual": { "type": "boolean" },
         "unverified_numbers": { "type": "array", "items": { "type": "string" } }
       }

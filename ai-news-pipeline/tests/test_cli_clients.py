@@ -39,7 +39,7 @@ def cfg(tmp_path, sources, routes, monkeypatch, settings):
 
 
 def test_cli_run_then_validate(cfg, tmp_path, capsys):
-    assert cli.main(["run", "--config-dir", str(cfg), "--date", "2026-12-06"]) == 0
+    assert cli.main(["run", "--config-dir", str(cfg), "--date", "2026-12-06", "--no-images"]) == 0
     out = capsys.readouterr().out
     assert "1 kept" in out and "digest.md" in out
     day = tmp_path / "out" / "2026-12-06"
@@ -75,6 +75,35 @@ def test_cli_add_creates_post_and_handles_error(cfg, settings, monkeypatch, caps
     monkeypatch.setattr(cli, "Fetcher", lambda run: make_fetcher(settings, {}))
     assert cli.main(["add", "https://missing.example/404", "--date", "2026-12-06", "--config-dir", str(cfg)]) == 2
     assert "error:" in capsys.readouterr().err
+
+
+def test_cli_explain_and_grep(cfg, capsys):
+    fixture = ROOT / "tests" / "fixtures" / "ranking_2026-12-16b.json"
+    assert cli.main(["explain", "skydive", "--fixture", str(fixture)]) == 0
+    out = capsys.readouterr().out
+    assert "Meet Skydive" in out
+    assert "Type:" in out
+    assert "rule=" in out
+    assert "Launch: YES" in out
+    assert "Breaking:" in out
+    assert "Kept: YES" in out
+    assert "Cluster reason:" in out
+
+    assert cli.main(["clusters", "--fixture", str(fixture)]) == 0
+    out_clusters = capsys.readouterr().out
+    assert "Cluster health:" in out_clusters
+    assert "size" in out_clusters and "domains" in out_clusters and "titles" in out_clusters
+    assert "NemesIIS" in out_clusters
+
+    fixture_a = ROOT / "tests" / "fixtures" / "ranking_2026-12-16.json"
+    assert cli.main(["explain", "LG's RGB LED TVs", "--fixture", str(fixture_a)]) == 0
+    out_noise = capsys.readouterr().out
+    assert "FILTERED" in out_noise and "Kept: NO" in out_noise
+
+    assert cli.main(["collect", "--grep", "Ergo", "--config-dir", str(cfg)]) == 0
+    assert "Ergo" in capsys.readouterr().out
+    assert cli.main(["rank", "--grep", "Ergo", "--config-dir", str(cfg)]) == 0
+    assert "Ergo" in capsys.readouterr().out
 
 
 def test_cli_run_fails_loudly_when_every_source_is_unreachable(cfg, settings, monkeypatch, capsys):

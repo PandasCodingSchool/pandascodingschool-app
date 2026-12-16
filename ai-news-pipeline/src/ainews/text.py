@@ -41,6 +41,24 @@ def slugify(title: str, max_words: int = 8) -> str:
     return "-".join(words)
 
 
+def term_pattern(term: str) -> str:
+    """Build a regex pattern: trailing '*' acts as a prefix wildcard, else whole-word."""
+    cleaned = term.lower().strip()
+    if cleaned.endswith("*"):
+        return rf"\b{re.escape(cleaned[:-1])}\w*"
+    return rf"\b{re.escape(cleaned)}\b"
+
+
+def term_matches(term: str, text: str) -> bool:
+    """Case-insensitive match (expects already-folded/lowercased text)."""
+    return re.search(term_pattern(term), text) is not None
+
+
+def term_count(term: str, text: str) -> int:
+    """Count non-overlapping matches of term in folded/lowercased text."""
+    return len(re.findall(term_pattern(term), text))
+
+
 def title_tokens(title: str) -> set[str]:
     """Content words of a title, without filler and news verbs."""
     return {w for w in re.findall(r"[a-z0-9]+", fold(title)) if w not in STOPWORDS}

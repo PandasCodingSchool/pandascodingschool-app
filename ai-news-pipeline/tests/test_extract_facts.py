@@ -70,6 +70,17 @@ def test_classification_and_tags(settings):
     assert "security" in suggest_tags("Update", "Security audit found a security issue.", settings.classification)
 
 
+def test_phonon_tts_does_not_get_design_tag(settings):
+    title = "Phonon gets smaller: open-sourcing three Text-to-Speech models from 12 MB to 22 MB"
+    body = (
+        "These compact models are designed for microcontrollers and browsers. "
+        "Their architecture design focuses on low-latency audio synthesis and creative voice demos."
+    )
+    tags = suggest_tags(title, body, settings.classification)
+    assert "design" not in tags
+    assert "design" in suggest_tags("Figma launches new UI design tool for designers", "", settings.classification)
+
+
 def test_extracts_stat_and_funding_but_ignores_stock_prices():
     text = (
         "Canva laid off 22% of its staff this quarter. "

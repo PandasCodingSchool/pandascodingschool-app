@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .classify import classify_type, suggest_tags
-from .cluster import cluster_items
+from .cluster import check_cluster_health, cluster_items
 from .collectors import collect_all
 from .config import ROOT, Settings, SourceConfig
 from .dedupe import dedupe_items
@@ -23,6 +23,7 @@ from .models import NewsRecord, RawItem, Story
 from .related import find_related
 from .render import RenderError, has_todo, render_record
 from .score import is_incident, rank_stories, score_story
+from .social import write_social_bundle
 from .text import first_sentences, slugify, truncate
 
 log = logging.getLogger("ainews")
@@ -50,6 +51,8 @@ class RunResult:
     posts: list[Post] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     log_lines: list[str] = field(default_factory=list)
+    filtered: list[Story] = field(default_factory=list)
+    cluster_health: dict = field(default_factory=dict)
 
 
 class _LogCapture(logging.Handler):
@@ -88,7 +91,7 @@ def build_post(
 
     facts = extract_facts(text)
     item_type = classify_type(story.title, text, settings.classification, lane=story.lane)
-    tags = suggest_tags(story.title, text, settings.classification)
+    tags = suggest_tags(story.title, text, settings.classification, lane=story.lane)
     refs = story.source_refs()
 
     title = " ".join(story.title.split())
@@ -99,6 +102,9 @@ def build_post(
         flags["incident"] = True
     if story.breaking:
         flags["breaking"] = True
+    if story.launch:
+        flags["launch"] = True
+        flags["launch_reasons"] = list(story.launch_reasons)
     if story.manual:
         flags["manual"] = True
     record = NewsRecord(
@@ -204,6 +210,7 @@ def add_url(
     site_pages: list[dict] | None = None,
     llm_client: LLMClient | None = None,
     output_root: Path | None = None,
+    social_images: bool = False,
 ) -> tuple[Post, Path]:
     """Fetch one URL manually and write its post + work JSON without clearing today's folder."""
     extracted_title, extraction = extract_url(url, fetcher, settings.posts)
@@ -221,6 +228,11 @@ def add_url(
     slug = _unique_slug(story.slug, used)
     post = build_post(story, settings, fetcher, site_pages or [], llm_client, slug, extraction=extraction)
     _write_post_files(out_dir, post)
+    if settings.social.enabled:
+        try:
+            write_social_bundle(post.record, settings, out_dir / "social" / slug, images=social_images)
+        except Exception as exc:  # noqa: BLE001
+            log.error("social %s: %s", slug, exc)
 
     digest_path = out_dir / "digest.md"
     entry = format_manual_entry(post)
@@ -249,6 +261,7 @@ def run(
     dry_run: bool = False,
     output_root: Path | None = None,
     pins: list[str] | None = None,
+    social_images: bool = False,
 ) -> RunResult:
     """Run the whole pipeline once. Writes output/<date>/ unless `dry_run`."""
     capture = _LogCapture()
@@ -257,7 +270,21 @@ def run(
         since = now - timedelta(hours=settings.run.lookback_hours)
         items, errors = collect_all(sources, fetcher, since)
         items = dedupe_items(items, settings.dedupe)
-        stories = cluster_items(items, settings.dedupe.title_similarity_threshold, settings.posts.slug_max_words)
+        stories = cluster_items(
+            items,
+            settings.dedupe.title_similarity_threshold,
+            settings.posts.slug_max_words,
+            rare_token_max_titles=settings.dedupe.rare_token_max_titles,
+            cluster_window_hours=settings.dedupe.cluster_window_hours,
+            max_cluster_size=settings.dedupe.max_cluster_size,
+            vendors=settings.watchlist.vendors,
+            products=settings.watchlist.products,
+        )
+        stories, cluster_health = check_cluster_health(
+            stories,
+            max_domains=settings.breaking.max_domains,
+            slug_max_words=settings.posts.slug_max_words,
+        )
         ranked = rank_stories(stories, settings, now, limit)
 
         pinned_extractions: dict[int, Extraction] = {}
@@ -302,9 +329,18 @@ def run(
                 errors.append(message)
                 story.kept = False
 
-        result = RunResult(None, ranked, posts, errors)
+        filtered = [s for s in stories if s.filtered_reason]
+        result = RunResult(None, ranked, posts, errors, filtered=filtered, cluster_health=cluster_health)
         if not dry_run:
-            result.out_dir = _write_output(result, settings, run_date, now, capture, output_root)
+            result.out_dir = _write_output(
+                result,
+                settings,
+                run_date,
+                now,
+                capture,
+                output_root,
+                social_images=social_images,
+            )
         result.log_lines = capture.lines
         return result
     finally:
@@ -318,6 +354,8 @@ def _write_output(
     now: datetime,
     capture: _LogCapture,
     output_root: Path | None,
+    *,
+    social_images: bool = False,
 ) -> Path:
     root = output_root or (ROOT / settings.run.output_dir)
     out_dir = root / run_date.isoformat()
@@ -328,6 +366,22 @@ def _write_output(
 
     for post in result.posts:
         _write_post_files(out_dir, post)
+
+    if settings.social.enabled:
+        (out_dir / "social").mkdir()
+        for post in result.posts:
+            slug = post.record["slug"]
+            try:
+                write_social_bundle(
+                    post.record,
+                    settings,
+                    out_dir / "social" / slug,
+                    images=social_images,
+                )
+            except Exception as exc:  # noqa: BLE001 — never lose the article if social fails
+                message = f"social {slug}: {exc}"
+                log.error(message)
+                result.errors.append(message)
 
     (out_dir / "digest.md").write_text(build_digest(result, run_date, now, settings), encoding="utf-8")
     log.info("wrote %s", out_dir)

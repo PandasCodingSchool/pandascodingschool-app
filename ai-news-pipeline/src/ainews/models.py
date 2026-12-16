@@ -19,6 +19,7 @@ class RawItem(BaseModel):
     source: str
     kind: str = "rss"
     lane: Literal["news", "incident"] = "news"
+    scope: Literal["focused", "general"] = "focused"
     status_page: bool = False
     weight: float = 0.5
     official: bool = False
@@ -55,6 +56,12 @@ class Story(BaseModel):
     kept: bool = False
     lane: Literal["news", "incident"] = "news"
     breaking: bool = False
+    launch: bool = False
+    launch_reasons: list[str] = Field(default_factory=list)
+    cluster_reason: str = ""
+    member_links: dict[str, str] = Field(default_factory=dict)
+    filtered_reason: str | None = None
+    not_kept_reason: str = ""
     manual: bool = False
 
     def ordered_items(self) -> list[RawItem]:

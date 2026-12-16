@@ -1,0 +1,86 @@
+{
+  "layout_version": 2,
+  "slug": "amazon-launches-ergo-its-first-open-weight-ai",
+  "cover": {
+    "kicker": "New release",
+    "headline": "Amazon launches Ergo, its first open-weight AI model",
+    "size": "l",
+    "hook": "Amazon introduced Ergo, an open-weights reasoning model for coding and agents.",
+    "hero": {
+      "value": "$1",
+      "label": "per million input tokens"
+    },
+    "date": "Dec 6, 2026"
+  },
+  "facts": {
+    "subject": "Amazon launches Ergo, its first open-weight AI model",
+    "rows": [
+      {
+        "label": "Size",
+        "big": "1.1T",
+        "small": "parameters",
+        "items": [
+          {
+            "big": "1.1T",
+            "small": "parameters"
+          },
+          {
+            "big": "55B",
+            "small": "active parameters"
+          }
+        ],
+        "value": "1.1 trillion parameters / 55 billion active parameters"
+      },
+      {
+        "label": "Context window",
+        "big": "1M",
+        "small": "tokens",
+        "items": [
+          {
+            "big": "1M",
+            "small": "tokens"
+          }
+        ],
+        "value": "1 million-token"
+      },
+      {
+        "label": "Pricing",
+        "big": "$1",
+        "small": "per million input tokens",
+        "items": [
+          {
+            "big": "$1",
+            "small": "per million input tokens"
+          },
+          {
+            "big": "$3",
+            "small": "per million output tokens"
+          }
+        ],
+        "value": "$1 per million input tokens / $3 per million output tokens"
+      },
+      {
+        "label": "Speed",
+        "big": "400+",
+        "small": "output tokens per second",
+        "items": [
+          {
+            "big": "400+",
+            "small": "output tokens per second"
+          }
+        ],
+        "value": "more than 400 output tokens per second"
+      }
+    ]
+  },
+  "takeaway": {
+    "text": "Open weights: you can download it and run it yourself. Useful if you build or deploy on AWS.",
+    "save_line": "Save this for later",
+    "follow_line": "Follow @pandacodingschool for daily AI news",
+    "cta": "Full breakdown on the site, link in bio",
+    "source": "Official Blog"
+  },
+  "needs_edit": [
+    "takeaway"
+  ]
+}

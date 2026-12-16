@@ -63,6 +63,27 @@ sources:
     weight: 0.8
     official: true
 
+  - name: GitHub Blog
+    type: rss
+    url: https://github.blog/feed/   # VERIFY
+    weight: 0.9
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
+  - name: Vercel Blog
+    type: rss
+    url: https://vercel.com/atom   # VERIFY
+    weight: 0.8
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
+  - name: Mistral News
+    type: rss
+    url: https://mistral.ai/news/rss.xml   # VERIFY
+    weight: 0.9
+    official: true
+    enabled: false   # VERIFY feed URL before enabling
+
   # --- News and analysis ---
   - name: TechCrunch AI
     type: rss
@@ -116,24 +137,28 @@ sources:
   - name: The Verge
     type: rss
     lane: news
+    scope: general
     url: https://www.theverge.com/rss/index.xml   # VERIFY
     weight: 0.6
 
   - name: Ars Technica
     type: rss
     lane: news
+    scope: general
     url: https://feeds.arstechnica.com/arstechnica/index   # VERIFY
     weight: 0.6
 
   - name: BleepingComputer
     type: rss
     lane: news
+    scope: general
     url: https://www.bleepingcomputer.com/feed/   # VERIFY
     weight: 0.6
 
   - name: The Register
     type: rss
     lane: news
+    scope: general
     url: https://www.theregister.com/headlines.atom   # VERIFY
     weight: 0.6
 
@@ -184,6 +209,7 @@ sources:
   - name: Hacker News (Front Page)
     type: hn
     lane: incident
+    scope: general
     mode: front_page
     url: https://hn.algolia.com/api/v1/search   # VERIFY
     min_points: 150

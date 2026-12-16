@@ -25,7 +25,7 @@ def test_end_to_end_creates_expected_folder(settings, sources, routes, tmp_path)
     result = do_run(settings, sources, routes, tmp_path)
     out = result.out_dir
     assert out == tmp_path / "2026-12-06"
-    assert {p.name for p in out.iterdir()} == {"digest.md", "posts", "work", "run.log"}
+    assert {p.name for p in out.iterdir()} == {"digest.md", "posts", "work", "social", "run.log"}
 
     # three sources about Ergo become one story; the webinar story is dropped by score
     kept = [s for s in result.ranked if s.kept]

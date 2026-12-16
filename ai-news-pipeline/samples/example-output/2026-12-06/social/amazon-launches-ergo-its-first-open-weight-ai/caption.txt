@@ -1,0 +1,14 @@
+Amazon launches Ergo, its first open-weight AI model
+
+Amazon introduced Ergo, an open-weights reasoning model for coding and agents.
+
+• Size: 1.1 trillion parameters / 55 billion active parameters
+• Context window: 1 million-token
+• Pricing: $1 per million input tokens / $3 per million output tokens
+
+TODO: add your own one-line take.
+
+Full breakdown on the site, link in bio
+https://pandascodingschool.com/news/amazon-launches-ergo-its-first-open-weight-ai
+
+#openweights #productlaunch #aws #AI #AINews #LearnToCode

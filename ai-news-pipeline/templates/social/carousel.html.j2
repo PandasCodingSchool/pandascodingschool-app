@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ slides.cover.headline }} — {{ theme.brand_name }}</title>
+  <style>
+    :root {
+      --accent: {{ theme.accent }};
+      --accent-text: {{ theme.accent_text }};
+      --bg1: {{ theme.bg_from }};
+      --bg2: {{ theme.bg_to }};
+      --text: {{ theme.text }};
+      --muted: {{ theme.muted }};
+      --surface: {{ theme.surface }};
+      --border: {{ theme.border }};
+      --font-body: {{ theme.font_family }};
+      --font-heading: {{ theme.heading_font_family if theme.heading_font_family else theme.font_family }};
+      --slide-w: {{ theme.width }}px;
+      --slide-h: {{ theme.height }}px;
+      --radius-card: 14px;
+      --radius-btn: 10px;
+      /*
+       * Central safe area: 80px side padding and 96px top/bottom padding.
+       * Top row and footer sit at the safe-area edges while primary content
+       * fills flex: 1 in between so no slide leaves >8% empty bottom space.
+       */
+      --safe-x: 80px;
+      --safe-y: 96px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #050505;
+      color: var(--text);
+      font-family: var(--font-body);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+      padding: 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      background: linear-gradient(165deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--text);
+      font-family: var(--font-body);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--safe-y) var(--safe-x);
+      border: 1px solid var(--border);
+    }
+
+    {% if theme.glow %}
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: -260px;
+      right: -240px;
+      width: 920px;
+      height: 920px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent) 0%, transparent 66%);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+    {% endif %}
+
+    /* Watermark: panda head only at 6% opacity in right-middle area, clear of footer */
+    .watermark-wrap {
+      position: absolute;
+      right: var(--safe-x);
+      bottom: 196px;
+      width: 360px;
+      height: 175px;
+      overflow: hidden;
+      opacity: 0.06;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .watermark-wrap--full {
+      height: 360px;
+    }
+
+    .watermark-logo {
+      display: block;
+      width: 360px;
+      height: 360px;
+      object-fit: contain;
+      object-position: center top;
+    }
+
+    .slide > *:not(.watermark-wrap) {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Shared top row across all three slides */
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .brand-logo {
+      width: 60px;
+      height: 60px;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .brand-name {
+      font-family: var(--font-heading);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Slide 1: Cover */
+    .cover-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 56px 0 40px;
+      gap: 32px;
+    }
+
+    .cover-upper {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    .accent-rule {
+      width: 112px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .headline {
+      font-family: var(--font-heading);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .headline--xl {
+      font-size: 120px;
+    }
+
+    .headline--l {
+      font-size: 104px;
+    }
+
+    .headline--m {
+      font-size: 88px;
+    }
+
+    .headline--s {
+      font-size: 76px;
+    }
+
+    .cover-hook {
+      font-size: 40px;
+      font-weight: 500;
+      line-height: 1.32;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+
+    .cover-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .hero-value {
+      font-family: var(--font-heading);
+      font-size: 150px;
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+    }
+
+    .hero-label {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+
+    /* Slide 2: Key facts (top-aligned values, subject line under top row) */
+    .facts-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 26px 0 32px;
+      gap: 24px;
+    }
+
+    .facts-subject {
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cards {
+      flex: 1;
+      display: grid;
+      gap: 24px;
+      align-content: stretch;
+    }
+
+    .cards--grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 1fr;
+    }
+
+    .cards--stack {
+      grid-template-columns: 1fr;
+      grid-auto-rows: 1fr;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 24px;
+    }
+
+    .card-label {
+      color: var(--accent);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+
+    .card-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .card-pairs {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 26px;
+      width: 100%;
+    }
+
+    .cards--stack .card-pairs {
+      flex-direction: row;
+      gap: 44px;
+    }
+
+    .cards--stack .card-pairs .card-stat {
+      flex: 1;
+    }
+
+    .card-big {
+      font-family: var(--font-heading);
+      font-size: 84px;
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .cards--grid .card-pairs .card-big {
+      font-size: 64px;
+    }
+
+    .card-big--text {
+      font-size: 52px;
+      line-height: 1.15;
+    }
+
+    .card-small {
+      font-size: 34px;
+      font-weight: 500;
+      line-height: 1.28;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+
+    .cards--grid .card-pairs .card-small {
+      font-size: 28px;
+    }
+
+    .card-value {
+      color: var(--text);
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.3;
+      text-wrap: balance;
+    }
+
+    /* Slide 3: Takeaway -> CTA -> Save/Follow -> Source */
+    .takeaway-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 52px 0 28px;
+      gap: 28px;
+    }
+
+    .quote-box {
+      border-left: 10px solid var(--accent);
+      padding: 12px 0 12px 40px;
+      font-family: var(--font-heading);
+      font-size: 58px;
+      font-weight: 700;
+      line-height: 1.26;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .cta-button {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: var(--radius-btn);
+      padding: 36px 40px;
+      font-family: var(--font-heading);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    .save-follow {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 30px 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+    }
+
+    .save-line {
+      font-family: var(--font-heading);
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .follow-line {
+      font-size: 31px;
+      font-weight: 500;
+      color: var(--muted);
+      text-wrap: balance;
+    }
+
+    .source-line {
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    /* Shared bottom bar & page dots across all three slides */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding-top: 26px;
+      border-top: 1px solid var(--border);
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .bottom-left {
+      justify-self: start;
+    }
+
+    .bottom-left--prominent {
+      justify-self: start;
+      color: var(--text);
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .bottom-right {
+      justify-self: end;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .bottom-right--muted {
+      justify-self: end;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-self: center;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--muted);
+    }
+
+    .dot--active {
+      width: 36px;
+      border-radius: 999px;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <section class="slide" id="slide-1">
+    {% if watermark_data_uri %}
+    <div class="watermark-wrap{% if watermark_is_head_only %} watermark-wrap--full{% endif %}">
+      <img class="watermark-logo" src="{{ watermark_data_uri }}" alt="">
+    </div>
+    {% endif %}
+
+    <header class="top-row">
+      <div class="brand">
+        {% if logo_data_uri %}
+        <img class="brand-logo" src="{{ logo_data_uri }}" alt="{{ theme.brand_name }}">
+        {% endif %}
+        <span class="brand-name">{{ theme.brand_name }}</span>
+      </div>
+      <span class="pill">{{ slides.cover.kicker }}</span>
+    </header>
+
+    <div class="cover-body">
+      <div class="cover-upper">
+        <div class="accent-rule"></div>
+        <h1 class="headline headline--{{ slides.cover.size }}">{{ slides.cover.headline | replace('-', '\u2011') }}</h1>
+        {% if 'hook' in slides.cover and slides.cover.hook %}
+        <p class="cover-hook">{{ slides.cover.hook }}</p>
+        {% endif %}
+      </div>
+
+      {% if 'hero' in slides.cover and slides.cover.hero %}
+      <div class="cover-hero">
+        <div class="hero-value">{{ slides.cover.hero.value }}</div>
+        <div class="hero-label">{{ slides.cover.hero.label }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <footer class="bottom-row">
+      <span class="bottom-left--prominent">{{ slides.cover.date }}</span>
+      <div class="dots">
+        <span class="dot dot--active"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+      <span class="bottom-right">Swipe →</span>
+    </footer>
+  </section>
+
+  <section class="slide" id="slide-2">
+    <header class="top-row">
+      <div class="brand">
+        {% if logo_data_uri %}
+        <img class="brand-logo" src="{{ logo_data_uri }}" alt="{{ theme.brand_name }}">
+        {% endif %}
+        <span class="brand-name">{{ theme.brand_name }}</span>
+      </div>
+      <span class="pill">Key facts</span>
+    </header>
+
+    <div class="facts-body">
+      {% if 'subject' in slides.facts and slides.facts.subject %}
+      <p class="facts-subject">{{ slides.facts.subject }}</p>
+      {% endif %}
+
+      <div class="cards {% if slides.facts.rows | length >= 4 %}cards--grid{% else %}cards--stack{% endif %}">
+        {% for row in slides.facts.rows %}
+        <div class="card">
+          <div class="card-label">{{ row.label }}</div>
+          {% if 'items' in row and row['items'] %}
+            {% if row['items'] | length > 1 %}
+            <div class="card-pairs">
+              {% for item in row['items'] %}
+              <div class="card-stat">
+                <div class="card-big">{{ item.big }}</div>
+                {% if item.small %}
+                <div class="card-small">{{ item.small }}</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="card-stat">
+              <div class="card-big{% if not row['items'][0].small and row['items'][0].big | length > 8 %} card-big--text{% endif %}">{{ row['items'][0].big }}</div>
+              {% if row['items'][0].small %}
+              <div class="card-small">{{ row['items'][0].small }}</div>
+              {% endif %}
+            </div>
+            {% endif %}
+          {% elif 'big' in row %}
+          <div class="card-stat">
+            <div class="card-big{% if ('small' not in row or not row.small) and row.big | length > 8 %} card-big--text{% endif %}">{{ row.big }}</div>
+            {% if 'small' in row and row.small %}
+            <div class="card-small">{{ row.small }}</div>
+            {% endif %}
+          </div>
+          {% else %}
+          <div class="card-value">{{ row.value }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <footer class="bottom-row">
+      <span class="bottom-left">{{ theme.site_label }}</span>
+      <div class="dots">
+        <span class="dot"></span>
+        <span class="dot dot--active"></span>
+        <span class="dot"></span>
+      </div>
+      <span class="bottom-right">Swipe →</span>
+    </footer>
+  </section>
+
+  <section class="slide" id="slide-3">
+    <header class="top-row">
+      <div class="brand">
+        {% if logo_data_uri %}
+        <img class="brand-logo" src="{{ logo_data_uri }}" alt="{{ theme.brand_name }}">
+        {% endif %}
+        <span class="brand-name">{{ theme.brand_name }}</span>
+      </div>
+      <span class="pill">Why it matters</span>
+    </header>
+
+    <div class="takeaway-body">
+      <blockquote class="quote-box">{{ slides.takeaway.text }}</blockquote>
+
+      <div class="cta-button">{{ slides.takeaway.cta }}</div>
+
+      {% if 'save_line' in slides.takeaway or 'follow_line' in slides.takeaway %}
+      <div class="save-follow">
+        {% if 'save_line' in slides.takeaway and slides.takeaway.save_line %}
+        <div class="save-line">{{ slides.takeaway.save_line }}</div>
+        {% endif %}
+        {% if 'follow_line' in slides.takeaway and slides.takeaway.follow_line %}
+        <div class="follow-line">{{ slides.takeaway.follow_line }}</div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if slides.takeaway.source %}
+      <div class="source-line">Source: {{ slides.takeaway.source }}</div>
+      {% endif %}
+    </div>
+
+    <footer class="bottom-row">
+      <span class="bottom-left">{{ theme.handle }}</span>
+      <div class="dots">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot dot--active"></span>
+      </div>
+      <span class="bottom-right--muted">{{ theme.site_label }}</span>
+    </footer>
+  </section>
+</body>
+</html>

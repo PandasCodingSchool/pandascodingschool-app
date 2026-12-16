@@ -35,6 +35,7 @@ class Collector(ABC):
             source=self.source.name,
             kind=self.kind,
             lane=self.source.lane,
+            scope=self.source.scope,
             status_page=self.source.status_page,
             weight=self.source.weight,
             official=self.source.official,

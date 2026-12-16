@@ -4,7 +4,7 @@
     "slug": "amazon-launches-ergo-its-first-open-weight-ai",
     "date": "2026-12-06",
     "item_type": "release",
-    "score": 70.9,
+    "score": 100.0,
     "tags": [
       "open-weights",
       "product-launch",
@@ -66,12 +66,19 @@
     "our_take": null,
     "flags": {
       "extraction_failed": false,
+      "launch": true,
+      "launch_reasons": [
+        "official:launch*",
+        "amazon",
+        "introduc*",
+        "launch*"
+      ],
       "rewrite_needed": true
     }
   },
   "score_breakdown": {
     "source": 1.0,
-    "recency": 0.556,
+    "recency": 0.63,
     "coverage": 0.333,
     "community": 0.54,
     "keywords": 1.0

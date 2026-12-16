@@ -22,7 +22,7 @@ class _Model(BaseModel):
 
 
 class RunSettings(_Model):
-    lookback_hours: int = Field(36, gt=0)
+    lookback_hours: int = Field(48, gt=0)
     max_posts_per_day: int = Field(5, ge=1)
     min_score: float = Field(50, ge=0, le=100)
     weak_day_threshold: float = Field(55, ge=0, le=100)
@@ -36,6 +36,9 @@ class RunSettings(_Model):
 
 class DedupeSettings(_Model):
     title_similarity_threshold: float = Field(82, ge=0, le=100)
+    rare_token_max_titles: int = Field(4, ge=1)
+    cluster_window_hours: float = Field(48, gt=0)
+    max_cluster_size: int = Field(8, ge=1)
     strip_params: list[str] = Field(default_factory=list)
 
 
@@ -59,8 +62,14 @@ class CommunitySettings(_Model):
     hn_comments_full_at: int = Field(300, gt=0)
 
 
+class RecencySettings(_Model):
+    mode: Literal["half_life", "linear"] = "half_life"
+    half_life_hours: float = Field(24, gt=0)
+
+
 class ScoringSettings(_Model):
     weights: Weights = Weights()
+    recency: RecencySettings = RecencySettings()
     coverage_full_at_sources: int = Field(4, ge=2)
     community: CommunitySettings = CommunitySettings()
     keyword_boost: dict[str, float] = Field(default_factory=dict)
@@ -85,6 +94,34 @@ class PostsSettings(_Model):
     related_ignore_tags: list[str] = Field(default_factory=lambda: ["llm", "ai-news"])
 
 
+class SocialSettings(_Model):
+    enabled: bool = True
+    layout_version: int = Field(2, ge=1)
+    brand_name: str = "Panda Coding School"
+    handle: str = "@yourhandle"
+    site_label: str = "pandascodingschool.com"
+    accent: str = "#37c080"
+    accent_text: str = "#0a0a0a"
+    bg_from: str = "#0a0a0a"
+    bg_to: str = "#0a0a0a"
+    text: str = "#fafafa"
+    muted: str = "#a1a1a1"
+    surface: str = "#171717"
+    border: str = "rgba(255, 255, 255, 0.10)"
+    font_family: str = "Inter, ui-sans-serif, system-ui, sans-serif"
+    heading_font_family: str = ""
+    logo_path: str = ""
+    watermark_path: str = ""
+    glow: bool = True
+    width: int = Field(1080, gt=0)
+    height: int = Field(1350, gt=0)
+    max_facts: int = Field(4, ge=1, le=6)
+    max_hashtags: int = Field(8, ge=1, le=30)
+    base_hashtags: list[str] = Field(default_factory=lambda: ["AI", "AINews", "LearnToCode"])
+    audience_lines: dict[str, str] = Field(default_factory=dict)
+    cta: str = "Full breakdown on the site, link in bio"
+
+
 class LLMSettings(_Model):
     enabled: bool = False
     provider: Literal["ollama", "openai_compatible"] = "ollama"
@@ -100,18 +137,44 @@ class LLMSettings(_Model):
 
 class IncidentsSettings(_Model):
     enabled: bool = False
+    include_maintenance: bool = False
     min_score: float = Field(45, ge=0, le=100)
     max_posts_per_day: int = Field(3, ge=1)
     weights: Weights = Weights(recency=0.30, coverage=0.35, community=0.15, source=0.10, keywords=0.10)
     keywords: list[str] = Field(default_factory=list)
     relevance_terms: list[str] = Field(default_factory=list)
+    active_terms: list[str] = Field(default_factory=list)
+    exclude_terms: list[str] = Field(default_factory=list)
 
 
 class BreakingSettings(_Model):
     enabled: bool = False
     min_domains: int = Field(3, ge=2)
+    max_domains: int = Field(10, ge=2)
     window_hours: float = Field(6, gt=0)
     bonus: float = Field(15, ge=0, le=100)
+
+
+class WatchlistSettings(_Model):
+    vendors: list[str] = Field(default_factory=list)
+    products: list[str] = Field(default_factory=list)
+
+
+class LaunchSettings(_Model):
+    terms: list[str] = Field(default_factory=list)
+    official_sources_count_as_launch: bool = True
+    bonus: float = Field(20, ge=0, le=100)
+
+
+class AudienceSettings(_Model):
+    bonus: float = Field(0.10, ge=0, le=1)
+    developer_title_bonus: float = Field(10, ge=0, le=100)
+    developer_lead_bonus: float = Field(5, ge=0, le=100)
+    consumer_penalty: float = Field(8, ge=0, le=100)
+    developer_terms: list[str] = Field(default_factory=list)
+    consumer_terms: list[str] = Field(default_factory=list)
+    relevance_terms: list[str] = Field(default_factory=list)
+    exclude_terms: list[str] = Field(default_factory=list)
 
 
 class Settings(_Model):
@@ -120,8 +183,12 @@ class Settings(_Model):
     scoring: ScoringSettings = ScoringSettings()
     incidents: IncidentsSettings = IncidentsSettings()
     breaking: BreakingSettings = BreakingSettings()
+    watchlist: WatchlistSettings = WatchlistSettings()
+    launch: LaunchSettings = LaunchSettings()
+    audience: AudienceSettings = AudienceSettings()
     classification: ClassificationSettings = ClassificationSettings()
     posts: PostsSettings = PostsSettings()
+    social: SocialSettings = SocialSettings()
     llm: LLMSettings = LLMSettings()
 
 
@@ -130,6 +197,7 @@ class SourceConfig(_Model):
     type: Literal["rss", "hn", "arxiv", "reddit"]
     url: str
     lane: Literal["news", "incident"] = "news"
+    scope: Literal["focused", "general"] = "focused"
     mode: Literal["search", "front_page"] = "search"
     status_page: bool = False
     weight: float = Field(0.5, ge=0, le=1)

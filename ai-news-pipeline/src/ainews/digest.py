@@ -45,6 +45,9 @@ def weak_day_warning(ranked: list[Story], threshold: float) -> str | None:
 
 def _flags(post: "Post") -> str:
     flags = []
+    if post.flags.get("launch"):
+        reasons = ", ".join(post.flags.get("launch_reasons") or [])
+        flags.append(f"launch ({reasons})" if reasons else "launch")
     if post.flags.get("breaking"):
         flags.append("breaking")
     if post.flags.get("incident"):
@@ -82,17 +85,31 @@ def format_manual_entry(post: "Post") -> str:
     return "\n".join(lines)
 
 
+def _kept_because(story: Story) -> str:
+    if story.manual:
+        return "manually added"
+    if story.launch:
+        return f"LAUNCH ({', '.join(story.launch_reasons)})"
+    if story.breaking:
+        return f"breaking ({len(story.domains)} domains)"
+    return f"top score parts ({_top_parts(story)})"
+
+
 def _render_kept_section(heading: str, stories: list[Story], posts: list["Post"]) -> list[str]:
     lines = [f"## {heading}", ""]
     if not stories:
         lines += ["Nothing reached the minimum score today.", ""]
         return lines
-    for rank, story in enumerate(stories, 1):
+    for rank, story in enumerate(sorted(stories, key=lambda s: (-s.score, s.title)), 1):
         post = next((p for p in posts if p.story is story), None)
+        n_items = len(story.items)
+        n_domains = len(story.domains)
         lines += [
             f"### {rank}. {_link(story)}",
             "",
             f"- Score: **{story.score:g}** ({_breakdown(story)})",
+            f"- Cluster: {n_items} {'item' if n_items == 1 else 'items'} across {n_domains} {'domain' if n_domains == 1 else 'domains'}",
+            f"- Kept because: {_kept_because(story)}",
             f"- Sources: {', '.join(sorted({i.display_source for i in story.items}))}",
         ]
         if post:
@@ -117,6 +134,17 @@ def build_digest(result: "RunResult", run_date: date, now: datetime, settings: S
         f"(minimum score {settings.run.min_score:g}, daily cap {settings.run.max_posts_per_day}).",
         "",
     ]
+    health = result.cluster_health or {
+        "largest_cluster": max((len(s.items) for s in result.ranked), default=0),
+        "clusters_ge_3": sum(1 for s in result.ranked if len(s.items) >= 3),
+        "cluster_warning": False,
+    }
+    warn_tag = " · **cluster_warning**" if health.get("cluster_warning") else ""
+    lines += [
+        f"Cluster health: largest cluster size {health.get('largest_cluster', 0)}, "
+        f"clusters of size 3+: {health.get('clusters_ge_3', 0)}{warn_tag}.",
+        "",
+    ]
     warn = weak_day_warning(result.ranked, settings.run.weak_day_threshold)
     if warn:
         lines += [f"> **{warn}**", ""]
@@ -134,10 +162,22 @@ def build_digest(result: "RunResult", run_date: date, now: datetime, settings: S
     lines += _render_kept_section("Kept: News", kept_news, result.posts)
     lines += _render_kept_section("Kept: Incidents", kept_incidents, result.posts)
 
-    dropped = [s for s in result.ranked if not s.kept]
-    lines += ["## Not kept", "", "| Score | Lane | Story | Parts |", "|---|---|---|---|"]
-    lines += [f"| {s.score:g} | {s.lane} | {_link(s)} | {_breakdown(s)} |" for s in dropped] or ["| | | none | |"]
+    dropped = sorted(
+        (s for s in result.ranked if not s.kept),
+        key=lambda s: (s.lane != "news", -s.score, s.title),
+    )
+    lines += ["## Not kept", "", "| Score | Lane | Story | Parts | Why not kept |", "|---|---|---|---|---|"]
+    lines += [
+        f"| {s.score:g} | {s.lane} | {_link(s)} | {_breakdown(s)} | "
+        f"{s.not_kept_reason or (f'filtered: {s.filtered_reason}' if s.filtered_reason else '')} |"
+        for s in dropped
+    ] or ["| | | none | | |"]
     lines.append("")
+
+    if result.filtered:
+        lines += ["## Filtered as off-topic", "", "| Story | Reason |", "|---|---|"]
+        lines += [f"| {_link(s)} | {s.filtered_reason} |" for s in result.filtered]
+        lines.append("")
 
     if result.errors:
         lines += ["## Errors", ""] + [f"- {e}" for e in result.errors] + [""]
