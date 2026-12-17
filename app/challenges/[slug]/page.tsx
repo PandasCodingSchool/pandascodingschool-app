@@ -52,6 +52,18 @@ export default async function ChallengePage({
 
   const challenge = challenges[index];
   const next = challenges[index + 1];
+  const relatedChallenges = challenges
+    .filter((c) => c.slug !== challenge.slug)
+    .map((c) => ({
+      c,
+      score:
+        c.tags.filter((t) => challenge.tags.includes(t)).length * 2 +
+        (c.language === challenge.language ? 1 : 0),
+    }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || a.c.order - b.c.order)
+    .slice(0, 3)
+    .map(({ c }) => c);
   const relatedPost = challenge.relatedPost
     ? getBlogPost(challenge.relatedPost)
     : null;
@@ -107,6 +119,74 @@ export default async function ChallengePage({
                 {challenge.setup.trim()}
               </pre>
             </details>
+          )}
+          <section className="mt-8">
+            <h2 className="text-lg font-semibold text-foreground">
+              Test cases your solution must pass
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The checker runs {challenge.tests.length} tests against your{" "}
+              {LANGUAGES[challenge.language]} solution.
+            </p>
+            <ul className="mt-3 space-y-2 text-sm text-foreground">
+              {challenge.tests.map((test) => (
+                <li key={test.name} className="rounded-lg border border-border p-3">
+                  <span className="font-medium">{test.name}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    — expected{" "}
+                    <code className="rounded bg-muted px-1 py-0.5 text-xs">
+                      {JSON.stringify(test.expected).slice(0, 200)}
+                    </code>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {challenge.hints.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-lg font-semibold text-foreground">Hints</h2>
+              <div className="mt-2 space-y-2">
+                {challenge.hints.map((hint, i) => (
+                  <details
+                    key={i}
+                    className="rounded-lg border border-border p-3 text-sm"
+                  >
+                    <summary className="cursor-pointer font-medium text-foreground">
+                      Hint {i + 1}
+                    </summary>
+                    <p className="mt-2 text-muted-foreground">{hint}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+          {relatedChallenges.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-lg font-semibold text-foreground">
+                Related challenges
+              </h2>
+              <ul className="mt-2 space-y-2">
+                {relatedChallenges.map((c) => (
+                  <li key={c.slug}>
+                    <Link
+                      href={`/challenges/${c.slug}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm hover:border-primary/50"
+                    >
+                      <span>
+                        <span className="block font-medium text-foreground">
+                          {c.title}
+                        </span>
+                        <span className="block text-muted-foreground">
+                          {c.excerpt}
+                        </span>
+                      </span>
+                      <DifficultyBadge difficulty={c.difficulty} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
           {relatedPost && !relatedPost.draft && (
             <Link

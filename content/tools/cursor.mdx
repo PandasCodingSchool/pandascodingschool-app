@@ -32,22 +32,90 @@ url: "https://cursor.com"
 
 ## Overview
 
-Cursor is an AI-first code editor that has become the go-to tool for developers who want AI deeply integrated into their coding workflow. Built on the VS Code foundation, it combines the familiar editor experience with powerful AI capabilities.
+Cursor is an AI-first code editor built on the VS Code foundation. Your settings, themes and most extensions carry over, so the switch is easy. What changes is that AI is part of the editor itself: it indexes your project, answers questions about it, edits several files at once and can run an agent that works through a task on its own.
+
+It is the editor most developers compare everything else against. If you are choosing between AI coding tools, start with the [best AI coding tools of 2026](/blog/best-ai-coding-tools-2026), then come back here for the detail on Cursor.
 
 ## Key Features
 
 ### Codebase Indexing
-Cursor indexes your entire project, allowing the AI to understand relationships between files, functions, and modules. This means more relevant suggestions and fewer hallucinations.
+Cursor indexes your entire project, so the AI understands how files, functions and modules relate. Suggestions are more relevant and it invents fewer APIs that do not exist in your code. You can also point it at specific files, symbols or docs with `@` references to control what it reads.
 
-### Composer
-The standout feature — Composer can edit multiple files simultaneously based on a single natural language prompt. It's particularly powerful for refactoring, adding new features, and maintaining consistency across components.
+### Composer and Agent Mode
+Composer edits multiple files from one natural-language prompt, and agent mode goes further: it plans the change, edits files, runs terminal commands and reacts to errors. It is strongest on refactors, new features that touch several layers, and keeping naming and types consistent across a codebase.
 
 ### Tab Completion
-Cursor's inline completions are context-aware and fast. They consider not just the current file but your entire codebase context.
+Inline completions predict your next edit, not just the next token. They consider the surrounding file and your wider project, and they can suggest multi-line changes and jumps to the next likely edit location.
 
 ### Chat
-The integrated chat lets you ask questions about your codebase, debug errors, and plan implementations. You can reference specific files, symbols, and documentation.
+The side-panel chat lets you ask questions about your codebase, explain unfamiliar code, debug stack traces and plan an implementation before you write it. Answers can be applied to your files with one click.
+
+### Rules for the AI
+Project rules let you describe your stack, conventions and things to avoid, so every request follows them. A good rules file is one of the cheapest ways to improve output quality. The step-by-step setup is in [5 Cursor tips every developer should know](/blog/5-cursor-ai-tips-every-developer-should-know).
+
+### Model Choice
+Cursor lets you pick between several frontier models for chat and agent work, so you can use a faster model for quick edits and a stronger one for hard problems.
+
+## Getting Started
+
+1. Download Cursor from [cursor.com](https://cursor.com) and import your VS Code settings and extensions when prompted.
+2. Open your project and let it finish indexing. Large repositories can take a while on the first run.
+3. Add a short rules file describing your framework, code style and test command.
+4. Start with chat to explore the codebase, then try Composer on a small, well-defined change.
+5. Review every diff before accepting. The speed is real, but so is the risk of plausible-looking mistakes.
+
+## A Realistic Workflow
+
+A pattern that works well on medium and large projects:
+
+- **Explore** with chat: "Where is authentication handled and what calls it?"
+- **Plan** the change in chat before touching code, and correct the plan if it is wrong.
+- **Implement** with Composer or agent mode on one feature at a time.
+- **Verify** by running tests and reading the diff. Ask the agent to fix failures, but keep the final judgment yourself.
+- **Commit** in small steps so a bad suggestion is easy to roll back.
+
+## Pricing
+
+Cursor has a free tier with limited usage and a Pro plan at around $20 per month with much higher limits. Team and higher-usage plans exist as well. Plans and limits change often, so confirm current numbers on the [official site](https://cursor.com) before you decide.
+
+## Limitations
+
+- Heavy agent usage can run through plan limits faster than you expect.
+- Indexing very large monorepos can be slow and resource-hungry.
+- It is a fork of VS Code, so you depend on Cursor to keep up with upstream changes.
+- Like every AI tool, it can be confidently wrong. Tests and code review still matter.
+
+## Cursor vs Alternatives
+
+| | Cursor | Windsurf | GitHub Copilot |
+| --- | --- | --- | --- |
+| Type | Standalone editor | Standalone editor | Extension for existing editors |
+| Agent | Agent mode and Composer | Cascade | Agent mode in supported editors |
+| Strength | Polish, community, multi-file editing | Value, clear step-by-step flow | Works inside your current setup |
+| Best for | Daily professional use | Cost-conscious developers | Teams that cannot change editors |
+
+For the full head-to-head, read [Cursor vs Windsurf](/blog/cursor-vs-windsurf) or the [Windsurf review](/tools/windsurf).
 
 ## Who Should Use Cursor
 
-Cursor is ideal for professional developers working on medium to large codebases who want AI assistance throughout their entire workflow. If you're building production software and want the most capable AI editor available, Cursor is the top choice.
+Cursor is ideal for professional developers working on medium to large codebases who want AI help across their whole workflow. If you build production software and want one of the most capable AI editors available, it is a top choice. If you only want light autocomplete inside an editor you already love, an extension may be enough.
+
+## Cursor FAQ
+
+### What is Cursor?
+Cursor is an AI code editor built on VS Code. It combines codebase indexing, chat, tab completion, multi-file editing and an agent in one editor.
+
+### Is Cursor free?
+There is a free tier with limited usage, and paid plans (Pro starts around $20 per month) for heavier use. Check the official site for current limits.
+
+### Is Cursor better than VS Code with Copilot?
+Cursor is more deeply integrated, especially for multi-file edits and agent workflows. Copilot is a good choice if you want AI inside your existing editor. Try both on a real task.
+
+### Can I use my VS Code extensions in Cursor?
+Most of them, yes. Cursor is built on VS Code and can import your settings and extensions on first run.
+
+### Is my code safe in Cursor?
+Cursor offers privacy settings, including modes that limit data retention. Read the current privacy documentation and your company policy before using it on sensitive code.
+
+### Cursor or Windsurf?
+Cursor leads on ecosystem and polish, Windsurf often on price. See [Cursor vs Windsurf](/blog/cursor-vs-windsurf) for a direct comparison.
