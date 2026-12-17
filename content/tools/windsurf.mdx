@@ -31,22 +31,55 @@ url: "https://windsurf.com"
 
 ## Overview
 
-Windsurf is an AI code editor that differentiates itself with Cascade — an AI agent that can autonomously plan and execute multi-step coding tasks. Rather than just suggesting code, Cascade thinks through problems step by step.
+Windsurf is an AI code editor that differentiates itself with Cascade, an AI agent that plans and carries out multi-step coding tasks. Rather than only suggesting the next line, Cascade works through a problem step by step and shows its reasoning as it goes, which makes it easy to follow along and correct course.
+
+Like [Cursor](/tools/cursor), it is built on VS Code, so your settings, themes and most extensions come with you. If you are still choosing between tools, start with the [best AI coding tools of 2026](/blog/best-ai-coding-tools-2026).
 
 ## Key Features
 
 ### Cascade Agent
-Cascade can read your codebase, plan a series of changes, and execute them across multiple files. It shows its reasoning at each step, making it easy to follow along and course-correct.
+Cascade reads your codebase, plans a series of changes and executes them across multiple files. It can also run terminal commands and respond to errors. Because each step is visible, you can interrupt when it heads in the wrong direction instead of reviewing one giant diff at the end.
 
 ### Flows
-Windsurf introduces the concept of "Flows" — persistent AI-assisted workflows that maintain context across interactions. This is particularly useful for complex feature development.
+Windsurf describes "Flows" as AI-assisted workflows that keep context across interactions, so you and the agent share an understanding of what you are doing. This is most useful on features that take several rounds of back-and-forth.
 
 ### Codebase Awareness
-Like Cursor, Windsurf indexes your project for context-aware assistance. It can reference files, understand imports, and maintain consistency.
+Windsurf indexes your project for context-aware help. It can follow imports, reference related files and keep naming and types consistent, which reduces suggestions that ignore how your code is organized.
 
-## Who Should Use Windsurf
+### Inline Completions and Chat
+Besides the agent, you get fast inline completions and a chat panel for questions, explanations and debugging. Use chat to understand code and Cascade to change it.
 
-Windsurf is great for developers who prefer AI that works more autonomously. If you like the idea of describing what you want and having an AI agent figure out the implementation details, Windsurf's Cascade is compelling. The lower price point also makes it attractive for individual developers.
+### Rules and Memories
+You can give the AI persistent instructions about your stack and conventions, so each task starts from the right assumptions. A short, specific rules file is one of the cheapest ways to improve results.
+
+## Getting Started
+
+1. Download Windsurf from [windsurf.com](https://windsurf.com) and import your VS Code settings and extensions when prompted.
+2. Open your project and let it finish indexing.
+3. Add a short rules file with your framework, code style and test command.
+4. Ask chat to explain a part of the codebase you do not know well.
+5. Give Cascade one small, well-defined task, watch each step and review the diff before accepting.
+
+## A Realistic Workflow
+
+- **Describe the goal** in plain words, including constraints such as "do not change the public API".
+- **Read the plan** Cascade proposes and fix it before it edits anything.
+- **Let it work in small steps**, stopping it as soon as a step looks wrong.
+- **Run the tests** and have Cascade fix failures, but make the final call yourself.
+- **Commit often** so a bad change is easy to roll back.
+
+Agents are fastest on scaffolding, repetitive refactors and bug hunts with a clear failing test. They are weakest on vague tasks and unfamiliar architecture, where a human plan still wins.
+
+## Pricing
+
+Windsurf has a free tier with limited usage and a Pro plan at around $15 per month, which is usually a little cheaper than comparable editors. Team and enterprise plans exist as well. Plans and limits change often, so confirm current numbers on the [official site](https://windsurf.com).
+
+## Limitations
+
+- It is a newer product and still maturing, so rough edges appear more often than in older tools.
+- The community, tutorials and shared rules are smaller than Cursor's.
+- Agents can take wrong turns on complex tasks, so tests and review are still essential.
+- Heavy agent use can hit plan limits.
 
 ## What Is Windsurf Cascade?
 
@@ -56,13 +89,12 @@ Cascade is Windsurf's AI agent. You describe a task, and it reads the relevant f
 
 Both are AI-first code editors built on VS Code. Cursor has the larger community and polish; Windsurf is often cheaper and leans on its Cascade agent. Read the full head-to-head in [Cursor vs Windsurf](/blog/cursor-vs-windsurf), see the [Cursor review](/tools/cursor), or browse the [best AI coding tools of 2026](/blog/best-ai-coding-tools-2026).
 
-| | Windsurf | Cursor |
-| --- | --- | --- |
-| Agent | Cascade | Agent mode and Composer |
-| Editor base | VS Code fork | VS Code fork |
-| Strength | Value and transparent multi-step flow | Ecosystem, community, polish |
-
-Pricing and plan limits change often, so confirm current numbers on the official site.
+| | Windsurf | Cursor | GitHub Copilot |
+| --- | --- | --- | --- |
+| Type | Standalone editor | Standalone editor | Extension for existing editors |
+| Agent | Cascade | Agent mode and Composer | Agent mode in supported editors |
+| Strength | Value and transparent multi-step flow | Ecosystem, community, polish | Works inside your current setup |
+| Best for | Cost-conscious developers | Daily professional use | Teams that cannot change editors |
 
 ## Who Should Use Windsurf
 
@@ -74,7 +106,16 @@ Developers who want an agentic editor at a lower price, and teams comfortable wi
 Windsurf is an AI code editor with an agent called Cascade that can plan and carry out multi-step coding tasks.
 
 ### Is Windsurf free?
-There is a free tier, with paid plans for heavier use. See the official site for current limits.
+There is a free tier, with paid plans for heavier use (Pro starts around $15 per month). See the official site for current limits.
 
 ### Windsurf or Cursor?
 Try both on a real task. Windsurf tends to win on price and clear step-by-step reasoning; Cursor on ecosystem and maturity.
+
+### Can I use my VS Code extensions in Windsurf?
+Most of them, yes. Windsurf is built on VS Code and can import your settings and extensions on first run.
+
+### Is Windsurf good for beginners?
+It can be, because the agent explains its steps. Beginners should still read the diffs and run the code, so they learn instead of only accepting changes.
+
+### Is my code safe in Windsurf?
+Check the current privacy documentation and the data-retention settings, and follow your company policy before using it on sensitive code.
