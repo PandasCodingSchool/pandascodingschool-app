@@ -59,3 +59,36 @@ Retrieval systems compare embedding vectors by **direction**, not size:
 ## Your task
 
 Write `search(query, documents, k)` returning the ids of the `k` most similar documents, best first. Vectors are non-zero and have equal dimensions. Do not modify `documents`.
+
+## Why this matters
+
+Semantic search turns text into embedding vectors and finds the documents whose vectors point in the most similar direction to the query. It powers retrieval-augmented generation (RAG), recommendation and duplicate detection. Vector databases do this at scale, but the core calculation is the one you write here.
+
+## Worked example
+
+Take the query `[1, 0]` and two documents:
+
+- `a` with vector `[0, 1]`: the dot product is 0, so the similarity is 0. They point in unrelated directions.
+- `b` with vector `[1, 0]`: the similarity is 1. They point the same way.
+
+So `search([1, 0], docs, 1)` returns `["b"]`. A vector pointing the opposite way, such as `[-1, -1]` against `[1, 1]`, scores -1 and ranks last.
+
+## Why direction and not size
+
+Dividing by the vector lengths means a long document and a short one are compared by meaning rather than magnitude. In the tests, `[10, 10]` and `[0.5, 0]` are compared to the query `[1, 0]`: the short vector points exactly the same way and wins, even though the long one has bigger numbers.
+
+## Common pitfalls
+
+- Using the dot product alone, which favors long vectors.
+- Sorting `documents` in place. The tests check that your function leaves the input unchanged, so copy before sorting.
+- Taking the first `k` before sorting, instead of sorting all scores and then slicing.
+- Forgetting that `k` can be larger than the list.
+- Dividing by zero for an all-zero vector. This challenge guarantees non-zero vectors, but real systems must guard against it.
+
+## Complexity
+
+Scoring every document is O(n x d) for n documents of dimension d, and sorting adds O(n log n). That is fine for thousands of documents. For millions, vector databases use approximate nearest-neighbour indexes such as HNSW instead of scanning everything. If your vectors are normalized to length 1, cosine similarity equals the plain dot product.
+
+## Keep practicing
+
+Start the pipeline earlier with [chunk text for a RAG pipeline](/challenges/chunk-text-for-rag), and see [how I built an AI resume matcher](/blog/how-i-built-ai-resume-matcher) for a full project that uses embeddings.

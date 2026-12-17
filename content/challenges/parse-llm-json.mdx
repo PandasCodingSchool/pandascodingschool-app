@@ -57,3 +57,35 @@ You asked a model for JSON. It replied with a friendly sentence, a code fence, a
 ## Your task
 
 Write `parseModelJson(reply)`. Each reply contains **at most one** JSON object. Return it parsed, or `null` if there is no valid object.
+
+## Why this matters
+
+Models are chatty. Even when you ask for JSON only, replies often arrive with a friendly sentence, a markdown code fence or a trailing note. If your pipeline calls `JSON.parse` on the raw reply, it crashes on the first polite response. Extracting the object defensively is a basic skill for any AI application that feeds model output into code.
+
+## Worked example
+
+Given the reply:
+
+`Sure! Here it is: {"ok": true} Hope that helps.`
+
+the object starts at the first `{` and ends at the last `}`. Cutting out that slice leaves `{"ok": true}`, which parses to `{ ok: true }`. A fenced reply works the same way because the fence characters sit outside the braces. A reply such as `I cannot answer that.` has no braces, so the answer is `null`.
+
+## Common pitfalls
+
+- Calling `JSON.parse` on the whole reply. Any extra text makes it throw.
+- Not catching the error. Broken JSON such as `{"score": }` must give `null`, not crash the pipeline.
+- Using a greedy regex that breaks on nested objects. Slicing from the first `{` to the last `}` keeps nested objects intact.
+- Forgetting the case with no braces at all, where `lastIndexOf` returns `-1`.
+- Evaluating the text with `eval` or `new Function`. Never execute model output.
+
+## Limits of this approach
+
+The first-brace to last-brace trick assumes one object per reply, which is what this challenge guarantees. If a reply holds several objects, or prose that contains braces, you would need a proper scanner that tracks nesting and quoted strings. Top-level arrays need the same treatment with square brackets.
+
+## Better in production
+
+Prefer your provider's structured output or JSON mode, and validate the result against a schema such as Zod. When parsing still fails, send the error back to the model and retry. See [retry with exponential backoff](/challenges/retry-with-backoff) for the retry loop, and the [production AI agent architecture](/blog/production-ai-agent-architecture) article for how this fits into a full system.
+
+## Complexity
+
+O(n) time in the length of the reply.

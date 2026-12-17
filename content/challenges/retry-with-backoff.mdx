@@ -75,3 +75,31 @@ Write `retry(task, { retries, baseDelay, sleep })`:
 - If every call fails, throw the **last** error.
 
 `sleep` is passed in so the tests run instantly.
+
+## Why this matters
+
+Networks fail, and LLM and third-party APIs return rate-limit and overload errors (such as HTTP 429 and 503) several times a day at scale. A well-built client retries those failures instead of surfacing them to users. But retrying immediately makes an overloaded service worse, so each retry waits longer than the last. This pattern is called exponential backoff, and it is a standard part of production AI agents.
+
+## Worked example
+
+With `retries = 3` and `baseDelay = 100`, a task that always fails runs 4 times in total. The delays between attempts are:
+
+`100 ms, 200 ms, 400 ms`
+
+so the whole sequence waits 700 ms before giving up and throwing the last error. If the third call succeeds, the function returns that result and the 400 ms wait never happens.
+
+## Common pitfalls
+
+- Off-by-one on `retries`. It counts retries after the first attempt, so `retries: 3` means up to 4 calls.
+- Writing `return task()` instead of `return await task()`. Without `await`, a rejection escapes the `try/catch` and nothing is retried.
+- Sleeping after the final failure. There is nothing left to wait for.
+- Throwing the first error instead of the last one, which hides the most recent failure when debugging.
+- Retrying errors that can never succeed, such as validation errors (HTTP 400). Real code should only retry transient failures.
+
+## Beyond the basics
+
+Production implementations add three things. **Jitter** randomizes each delay so many clients do not retry in lockstep. A **maximum delay** keeps waits from growing without bound. And **idempotency**: only retry operations that are safe to run twice, or use an idempotency key. This challenge keeps `sleep` injectable so tests run instantly, which is also how you test retry logic in real projects.
+
+## Keep practicing
+
+Pair this with the [sliding window rate limiter](/challenges/sliding-window-rate-limiter), and see [parse JSON from an LLM response](/challenges/parse-llm-json) for another failure mode in AI pipelines. The [production AI agent architecture](/blog/production-ai-agent-architecture) article shows where retries fit in a full system.

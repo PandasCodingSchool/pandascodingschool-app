@@ -81,3 +81,40 @@ Write `createRateLimiter(limit, windowMs, now)` returning `allow(userId)`:
 - Rejected requests do not count.
 
 `now()` returns the current time in milliseconds, so tests can control the clock.
+
+## Why this matters
+
+Rate limiting protects an API from one noisy client, whether that is a buggy script, a scraper or an overeager agent hammering a paid model endpoint. It keeps latency predictable for everyone else and caps your bill. Gateways, CDNs and most public APIs enforce limits like the one you are building.
+
+## Worked example
+
+With `limit = 2` and `windowMs = 1000` for one user:
+
+| Time (ms) | Request | Recent hits | Result |
+| --- | --- | --- | --- |
+| 0 | first | none | allowed |
+| 600 | second | 0 | allowed |
+| 700 | third | 0, 600 | rejected (limit reached) |
+| 1000 | fourth | 600 (the hit at 0 is exactly `windowMs` old) | allowed |
+
+The window moves with every request, so a slot opens the moment the oldest hit ages out.
+
+## Common pitfalls
+
+- Off-by-one at the boundary. A hit exactly `windowMs` old no longer counts.
+- Recording rejected requests. They must not use up a slot, or a blocked client can never recover.
+- Sharing one list of timestamps across users instead of keeping state per user.
+- Never cleaning up. Old timestamps and idle users grow memory forever in a long-running process.
+- Reading the real clock inside the function. Injecting `now()` is what makes the logic testable.
+
+## Fixed window vs sliding window
+
+A fixed window (for example "100 requests per calendar minute") is cheaper but allows a burst of double the limit across a boundary: 100 requests at 12:00:59 and another 100 at 12:01:00. A sliding window removes that burst. Token bucket and leaky bucket are other popular designs that allow controlled bursts.
+
+## Complexity
+
+Each call is O(limit) in the worst case for filtering recent hits, and memory is O(users x limit). Production systems usually keep this state in Redis, often with a sorted set per user.
+
+## Keep practicing
+
+Try [LRU cache](/challenges/lru-cache) for per-key state with a size bound, and [retry with backoff](/challenges/retry-with-backoff), the client-side partner of a rate limiter.

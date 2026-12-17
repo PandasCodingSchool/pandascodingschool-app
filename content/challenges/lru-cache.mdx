@@ -83,3 +83,32 @@ Write `createCache(capacity)` with:
 - `set(key, value)`: add or update. When over capacity, evict the **least recently used** key.
 
 Both reading and writing count as use. Aim for constant time per operation.
+
+## Why this matters
+
+An LRU (least recently used) cache is one of the most common interview questions because it shows up everywhere in real systems: browser caches, database buffer pools, CDN edges and Redis with an LRU eviction policy. In AI apps it keeps repeated prompts, embeddings and tool results from being paid for twice. The idea is simple: when space runs out, drop the item you have not touched for the longest time, because it is the least likely to be needed again.
+
+## Worked example
+
+With a capacity of 2:
+
+1. `set('a', 1)` and `set('b', 2)` fill the cache. `a` is now the oldest.
+2. `get('a')` returns `1` and marks `a` as fresh, so `b` is now the oldest.
+3. `set('c', 3)` goes over capacity and evicts `b`, not `a`.
+
+The first two steps are why reading counts as use. Without step 2, `a` would be evicted instead.
+
+## Common pitfalls
+
+- Treating only `set` as a use. A `get` must also refresh the key.
+- Evicting when you merely update an existing key. Updating should refresh the key without growing the cache.
+- Checking `if (!value)` to detect a missing key. Values such as `0` or an empty string are valid, so check whether the key exists instead.
+- Scanning every key to find the oldest. That makes each operation linear instead of constant time.
+
+## Complexity
+
+Both `get` and `set` should run in O(1) time, with O(capacity) memory. The standard answer is a hash map plus an ordering of keys, either a doubly linked list or the insertion order a JavaScript `Map` already keeps.
+
+## Keep practicing
+
+If you enjoy this one, try the [sliding window rate limiter](/challenges/sliding-window-rate-limiter), which also keeps per-key state over time, and [retry with backoff](/challenges/retry-with-backoff) for another reliability building block.

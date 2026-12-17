@@ -57,3 +57,37 @@ Write `chunkText(text, size, overlap)`:
 - Each chunk has at most `size` words, joined by single spaces.
 - Each chunk repeats the last `overlap` words of the previous one. `overlap` is always smaller than `size`.
 - Stop once a chunk includes the final word.
+
+## Why this matters
+
+Retrieval-augmented generation (RAG) works by splitting documents into chunks, embedding each chunk and retrieving the most relevant ones at question time. Chunks that are too large dilute the meaning and waste context window. Chunks that are too small lose context. Overlap helps because a sentence that crosses a boundary still appears whole in at least one chunk.
+
+## Worked example
+
+For the text `a b c d e` with `size = 3` and `overlap = 1`:
+
+1. The first chunk is `a b c`.
+2. The next chunk starts `size - overlap = 2` words later, so it is `c d e`.
+3. That chunk includes the last word, so you stop.
+
+The result is `["a b c", "c d e"]`. Notice the shared word `c` linking the two chunks.
+
+## Common pitfalls
+
+- Splitting on a single space. Real text has tabs, newlines and repeated spaces, so split on any run of whitespace and drop empty strings.
+- Emitting a redundant tail. For `a b c d` with `size = 4` and `overlap = 2`, one chunk already covers everything, so you must not add a second chunk made of leftovers.
+- Stepping by `size` instead of `size - overlap`, which removes the overlap.
+- Looping forever when `overlap` equals `size`. The step must be at least 1.
+- Returning `[""]` for empty text instead of an empty array.
+
+## Choosing sizes in practice
+
+This challenge counts words, but production pipelines usually count tokens, often 200 to 500 per chunk with 10 to 20 percent overlap. Better splitters also respect sentence and paragraph boundaries and keep headings with their content. There is no universal best value, so measure retrieval quality on your own questions.
+
+## Complexity
+
+One pass over the words, so O(n) time and O(n) output size for n words.
+
+## Keep practicing
+
+Continue with [semantic search with cosine similarity](/challenges/cosine-similarity-search), which ranks the chunks you just created, and read [how I built an AI resume matcher](/blog/how-i-built-ai-resume-matcher) for an end-to-end example.
