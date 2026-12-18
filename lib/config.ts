@@ -57,6 +57,7 @@ export const mainNav: NavItem[] = [
   { title: "Blog", href: "/blog" },
   { title: "AI News", href: "/news" },
   { title: "Challenges", href: "/challenges" },
+  { title: "Explorer", href: "/devops/architecture-explorer" },
   { title: "AI Tools", href: "/tools" },
   { title: "Resources", href: "/resources" },
   { title: "About", href: "/about" },

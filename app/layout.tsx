@@ -109,7 +109,7 @@ export default function RootLayout({
         >
           <ReelonAnimations />
           <SiteHeader />
-          <main className="relative z-10 flex-1">{children}</main>
+          <main className="relative z-10 flex-1 overflow-x-clip">{children}</main>
           <SiteFooter />
           <Analytics />
         </ThemeProvider>

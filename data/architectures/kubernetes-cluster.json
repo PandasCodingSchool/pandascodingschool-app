@@ -1,0 +1,1305 @@
+{
+  "slug": "kubernetes-cluster",
+  "title": "Kubernetes Cluster Architecture",
+  "subtitle": "Control Plane, Worker Nodes, Networking & Pod Lifecycle",
+  "description": "Explore how a production Kubernetes cluster schedules workloads, persists state in etcd, routes external HTTP traffic, and heals failed containers.",
+  "category": "Kubernetes",
+  "difficulty": "Intermediate",
+  "estimatedMinutes": 25,
+  "featured": true,
+  "recentlyAdded": true,
+  "learningPath": "Cloud-Native & Kubernetes Engineer",
+  "tags": [
+    "Kubernetes",
+    "Control Plane",
+    "etcd",
+    "Ingress",
+    "CNI",
+    "Scheduling"
+  ],
+  "prerequisites": [
+    "Basic Linux processes and namespaces",
+    "Docker containers and images",
+    "HTTP/TCP networking fundamentals"
+  ],
+  "objectives": [
+    "Explain the exact responsibilities of API Server, etcd, Scheduler, and Controller Manager",
+    "Trace an incoming HTTP request from Client through Ingress and kube-proxy to a Container",
+    "Trace how `kubectl apply` moves from YAML declaration to a running Pod",
+    "Diagnose Pending Pods, OOMKilled containers, and NotReady worker nodes"
+  ],
+  "beginnerOverview": "Think of Kubernetes as a restaurant kitchen. You write your order on a YAML ticket and hand it to the front counter (API Server). The order book (etcd) saves it, the coordinator (Controller Manager) checks if enough dishes are cooking, the dispatcher (Scheduler) picks a station (Worker Node), and the station chef (Kubelet + Container Runtime) actually cooks the dish (Pod + Container).",
+  "advancedOverview": "Kubernetes implements a declarative, level-triggered control loop architecture. All cluster state lives in Raft-replicated etcd and is mutated exclusively through kube-apiserver after authentication, RBAC authorization, and mutating/validating admission webhooks. Asynchronous controllers watch resource streams via Informers and converge actual state toward desired state.",
+  "howItWorksOverview": [
+    "Every interaction\u2014whether from `kubectl`, an Operator, or `kubelet`\u2014goes exclusively through the API Server.",
+    "etcd is the single source of truth; no other Control Plane component writes directly to disk state.",
+    "Controllers and the Scheduler react to state changes via watch streams rather than direct RPC calls between themselves.",
+    "Services map virtual ClusterIPs to healthy Pod IPs using kube-proxy iptables/IPVS rules or eBPF datapaths."
+  ],
+  "yamlManifest": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api-service\n  namespace: production\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: api-service\n  template:\n    metadata:\n      labels:\n        app: api-service\n    spec:\n      containers:\n        - name: api\n          image: ghcr.io/pandacodingschool/api:1.4.2\n          ports:\n            - containerPort: 8080\n          resources:\n            requests:\n              cpu: \"250m\"\n              memory: \"256Mi\"\n            limits:\n              cpu: \"500m\"\n              memory: \"512Mi\"\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: api-service\nspec:\n  selector:\n    app: api-service\n  ports:\n    - port: 80\n      targetPort: 8080",
+  "cliCommands": [
+    {
+      "command": "kubectl get nodes -o wide",
+      "description": "Inspect worker node status, internal IPs, OS, and container runtime version"
+    },
+    {
+      "command": "kubectl get pods -A -o wide",
+      "description": "List all Pods across namespaces along with scheduled Worker Node placement"
+    },
+    {
+      "command": "kubectl describe pod <pod-name>",
+      "description": "Inspect Scheduler events, volume mounts, image pulls, and OOMKilled exit codes"
+    },
+    {
+      "command": "kubectl get endpointslices -l kubernetes.io/service-name=api-service",
+      "description": "Verify which healthy Pod IPs are currently registered behind a Service"
+    },
+    {
+      "command": "kubectl apply -f deployment.yaml --dry-run=server",
+      "description": "Validate manifests against API Server schema and admission webhooks without persisting"
+    }
+  ],
+  "commonMistakes": [
+    "Assuming the Service sends traffic directly\u2014in reality kube-proxy/CNI programs node-level packet forwarding rules to Pod IPs.",
+    "Omitting memory limits/requests, preventing the Scheduler from accurately packing Pods and risking OOMKills.",
+    "Treating a Pod IP as stable instead of routing via a Kubernetes Service DNS name.",
+    "Exposing etcd or unauthenticated kubelet ports publicly outside private VPC subnets."
+  ],
+  "troubleshootingScenarios": [
+    {
+      "symptom": "Pod stuck in Pending state indefinitely",
+      "cause": "Insufficient CPU/memory on ready Worker Nodes, unmatched nodeSelector/taints, or bound PVC missing.",
+      "fix": "Run `kubectl describe pod <name>` to read FailedScheduling events and check `kubectl describe nodes` allocatable resources."
+    },
+    {
+      "symptom": "Container restarts repeatedly with Exit Code 137 (OOMKilled)",
+      "cause": "Application heap or cache exceeded the container's `resources.limits.memory` ceiling.",
+      "fix": "Inspect `kubectl top pods`, profile memory leaks, or raise `limits.memory` alongside appropriate JVM/Node heap flags."
+    },
+    {
+      "symptom": "Ingress returns 503 Service Unavailable",
+      "cause": "Service `spec.selector` labels do not match any Ready Pod labels, or Pod readinessProbe is failing.",
+      "fix": "Verify `kubectl get endpoints <svc>` has Pod IPs and check readiness probe paths/ports."
+    }
+  ],
+  "interviewQuestions": [
+    {
+      "question": "Walk me through what happens when you run `kubectl apply -f pod.yaml`.",
+      "answer": "kubectl sends an authenticated HTTPS request to kube-apiserver. API Server runs AuthN, RBAC AuthZ, mutating/validating admission webhooks, and persists the Pod spec (unscheduled) into etcd. The Scheduler watches unscheduled Pods, scores Worker Nodes, and updates `spec.nodeName` via API Server. Kubelet on that node sees the binding, calls the Container Runtime (containerd) over CRI to pull images and start containers, creates sandbox networking via CNI, and updates Pod status back to API Server."
+    },
+    {
+      "question": "Why does Kubernetes require etcd, and why not just let nodes store state?",
+      "answer": "etcd provides a strongly consistent, Raft-replicated key-value store with optimistic concurrency (`resourceVersion`) and watch streams. Without a central source of truth, partitioned worker nodes would split-brain and run conflicting replica counts."
+    },
+    {
+      "question": "How does a Kubernetes Service load balance traffic to Pods?",
+      "answer": "The Endpoints/EndpointSlice controller watches matching Ready Pods and updates EndpointSlices. `kube-proxy` (or eBPF CNI like Cilium) watches those slices on every node and programs iptables/IPVS/eBPF NAT rules mapping the virtual ClusterIP to healthy Pod IPs."
+    }
+  ],
+  "learningSections": [
+    {
+      "id": "sec-control-plane",
+      "title": "Inspect Control Plane (API Server, etcd, Scheduler, Controller Manager)",
+      "description": "Click through all 4 Control Plane nodes to understand state persistence and reconciliation."
+    },
+    {
+      "id": "sec-worker-nodes",
+      "title": "Inspect Worker Nodes & Runtime Execution",
+      "description": "Understand how kubelet, containerd, Pods, and containers execute workloads."
+    },
+    {
+      "id": "sec-request-flow",
+      "title": "Run the Request Traffic Flow",
+      "description": "Step through Client -> Load Balancer -> Ingress -> Service -> Pod."
+    },
+    {
+      "id": "sec-pod-flow",
+      "title": "Run the Pod Creation Flow",
+      "description": "Trace `kubectl apply` from API validation to container execution."
+    },
+    {
+      "id": "sec-simulator",
+      "title": "Test Scaling & Failure in the Simulator",
+      "description": "Modify replicas, CPU, memory limits, or disable a Worker Node to observe Kubernetes reactions."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "client",
+      "label": "Client / Browser",
+      "subtitle": "HTTPS Traffic",
+      "componentType": "External Consumer",
+      "group": "external",
+      "position": {
+        "x": 30,
+        "y": 85
+      },
+      "overview": "End users, mobile apps, or external services initiating HTTPS requests toward your cluster domain.",
+      "responsibilities": [
+        "Resolves DNS to the external Load Balancer IP",
+        "Initiates TLS handshake and sends HTTP/gRPC requests"
+      ],
+      "howItWorks": "Traffic leaves the public internet and hits the cloud Load Balancer's public endpoint before entering private cluster networking.",
+      "configExample": "curl -i https://api.pandascodingschool.com/health",
+      "commands": [
+        "dig +short api.pandascodingschool.com",
+        "curl -I https://api.pandascodingschool.com"
+      ],
+      "relatedComponents": [
+        "load-balancer",
+        "ingress"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "DNS resolution fails or times out",
+          "cause": "A/CNAME record does not point to Load Balancer hostname.",
+          "fix": "Inspect ExternalDNS logs and verify DNS propagation."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Where does TLS termination typically happen for external clients?",
+          "answer": "Either at the cloud Load Balancer or at the Ingress Controller inside the cluster using cert-manager TLS Secrets."
+        }
+      ]
+    },
+    {
+      "id": "load-balancer",
+      "label": "External Load Balancer",
+      "subtitle": "Cloud L4 / L7 LB",
+      "componentType": "Cloud Edge Proxy",
+      "group": "networking",
+      "position": {
+        "x": 320,
+        "y": 85
+      },
+      "overview": "Managed cloud Load Balancer (AWS ALB/NLB, GCP LB, Azure LB) provisioned when creating a LoadBalancer Service or Ingress.",
+      "responsibilities": [
+        "Provides a stable public IP/hostname",
+        "Health-checks cluster nodes and distributes inbound TCP/HTTPS traffic"
+      ],
+      "howItWorks": "Cloud Controller Manager provisions the LB and registers Worker Node NodePorts as targets, forwarding traffic to the Ingress Controller.",
+      "configExample": "apiVersion: v1\nkind: Service\nmetadata:\n  name: ingress-nginx\nspec:\n  type: LoadBalancer\n  ports:\n    - port: 443\n      targetPort: 443",
+      "commands": [
+        "kubectl get svc -n ingress-nginx"
+      ],
+      "relatedComponents": [
+        "client",
+        "ingress"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "External-IP stuck on <pending>",
+          "cause": "Cloud provider CCM missing IAM permissions or local cluster (kind/minikube) without MetalLB.",
+          "fix": "Check Cloud Controller Manager logs or install MetalLB for bare-metal."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How does a cloud Load Balancer know which nodes to target?",
+          "answer": "The Cloud Controller Manager watches LoadBalancer Services and updates target groups with Healthy Worker Node IPs."
+        }
+      ]
+    },
+    {
+      "id": "ingress",
+      "label": "Ingress Controller",
+      "subtitle": "HTTP Routing & TLS",
+      "componentType": "L7 Reverse Proxy",
+      "group": "networking",
+      "position": {
+        "x": 575,
+        "y": 85
+      },
+      "overview": "In-cluster L7 proxy (NGINX, Envoy, Traefik, or Gateway API) that routes hostnames and URL paths to internal Kubernetes Services.",
+      "responsibilities": [
+        "Host and path-based HTTP routing (`/api` -> api-service)",
+        "TLS certificate termination and rate-limiting"
+      ],
+      "howItWorks": "Watches Ingress and EndpointSlice objects via the API Server, dynamically reloading upstream Pod endpoints without losing connections.",
+      "configExample": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: panda-ingress\nspec:\n  rules:\n    - host: api.pandascodingschool.com\n      http:\n        paths:\n          - path: /\n            pathType: Prefix\n            backend:\n              service:\n                name: api-service\n                port:\n                  number: 80",
+      "commands": [
+        "kubectl get ingress -A",
+        "kubectl describe ingress panda-ingress"
+      ],
+      "relatedComponents": [
+        "load-balancer",
+        "service"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "404 Not Found from Ingress",
+          "cause": "Ingress `host` or `pathType` does not match incoming request headers.",
+          "fix": "Inspect `kubectl describe ingress` and Ingress Controller logs."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Ingress vs LoadBalancer Service: why use Ingress?",
+          "answer": "A single LoadBalancer can back an Ingress Controller that routes dozens of domains/paths, saving cloud LB cost and centralizing TLS/auth."
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "label": "Kubernetes Service",
+      "subtitle": "ClusterIP Virtual VIP",
+      "componentType": "Service Abstraction",
+      "group": "networking",
+      "position": {
+        "x": 835,
+        "y": 85
+      },
+      "overview": "Stable virtual IP and internal DNS name (`api-service.production.svc.cluster.local`) fronting a dynamic set of Pods.",
+      "responsibilities": [
+        "Selects target Pods using label selectors (`app: api-service`)",
+        "Maintains stable DNS & ClusterIP despite Pod restarts and IP churn"
+      ],
+      "howItWorks": "Kubernetes updates EndpointSlices whenever matching Pods become Ready. Node-level `kube-proxy` translates the ClusterIP to a healthy Pod IP.",
+      "configExample": "apiVersion: v1\nkind: Service\nmetadata:\n  name: api-service\nspec:\n  type: ClusterIP\n  selector:\n    app: api-service\n  ports:\n    - port: 80\n      targetPort: 8080",
+      "commands": [
+        "kubectl get svc api-service",
+        "kubectl get endpoints api-service"
+      ],
+      "relatedComponents": [
+        "ingress",
+        "pod-network",
+        "kube-proxy-1",
+        "kube-proxy-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Connection refused to Service DNS",
+          "cause": "Empty Endpoints because Pod labels do not match `spec.selector`, or `targetPort` mismatch.",
+          "fix": "Run `kubectl get endpoints api-service` and compare labels."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Is a ClusterIP a real network interface?",
+          "answer": "No, it is a virtual IP realized in kernel packet-filtering rules (iptables, IPVS, or eBPF) programmed across all cluster nodes."
+        }
+      ]
+    },
+    {
+      "id": "pod-network",
+      "label": "Pod Network (CNI)",
+      "subtitle": "Flat Cluster Overlay",
+      "componentType": "CNI Networking",
+      "group": "networking",
+      "position": {
+        "x": 1095,
+        "y": 85
+      },
+      "overview": "Container Network Interface (Calico, Cilium, Flannel) ensuring every Pod gets a unique cluster-routable IP without NAT.",
+      "responsibilities": [
+        "Allocates Pod IPs from node CIDR ranges",
+        "Enforces Kubernetes NetworkPolicies between Pods"
+      ],
+      "howItWorks": "Creates veth pairs inside each Pod's network namespace bridged onto the node or encapsulated via VXLAN/Geneve/eBPF across nodes.",
+      "configExample": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: allow-ingress-only\nspec:\n  podSelector:\n    matchLabels:\n      app: api-service\n  policyTypes: [\"Ingress\"]",
+      "commands": [
+        "kubectl get networkpolicy -A",
+        "kubectl get pods -o wide"
+      ],
+      "relatedComponents": [
+        "service",
+        "pod-1",
+        "pod-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Cross-node Pod communication fails",
+          "cause": "CNI DaemonSet Pod crashing or firewall blocking VXLAN/BGP ports.",
+          "fix": "Inspect `kubectl -n kube-system get pods` for CNI health."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What are Kubernetes' core networking requirements?",
+          "answer": "All Pods can communicate with all other Pods across nodes without NAT, and node agents can communicate with all Pods on that node."
+        }
+      ]
+    },
+    {
+      "id": "kubectl-cli",
+      "label": "kubectl / GitOps",
+      "subtitle": "Manifest Apply",
+      "componentType": "Developer CLI",
+      "group": "external",
+      "position": {
+        "x": 30,
+        "y": 315
+      },
+      "overview": "The Kubernetes CLI (or Argo CD / CI pipeline) used to submit declarative YAML manifests to the Control Plane.",
+      "responsibilities": [
+        "Reads `~/.kube/config` credentials and cluster CA",
+        "Sends declarative REST payloads over HTTPS to API Server"
+      ],
+      "howItWorks": "Performs strategic server-side apply or JSON merge patch against `/apis/apps/v1/namespaces/.../deployments`.",
+      "configExample": "kubectl apply -f deployment.yaml",
+      "commands": [
+        "kubectl config current-context",
+        "kubectl apply -f deployment.yaml"
+      ],
+      "relatedComponents": [
+        "api-server"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "The connection to the server was refused",
+          "cause": "Wrong kubeconfig context or API Server down.",
+          "fix": "Check `kubectl config get-contexts` and cluster reachability."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between `kubectl create` and `kubectl apply`?",
+          "answer": "`create` is imperative and fails if the object exists; `apply` is declarative and creates or patches resources idempotently."
+        }
+      ]
+    },
+    {
+      "id": "api-server",
+      "label": "kube-apiserver",
+      "subtitle": "Auth \u2022 Admission \u2022 Hub",
+      "componentType": "Control Plane",
+      "group": "control-plane",
+      "position": {
+        "x": 325,
+        "y": 315
+      },
+      "overview": "The front door and central hub of the Kubernetes Control Plane. Every internal component and CLI client talks exclusively to it.",
+      "responsibilities": [
+        "Authenticates requests (X.509 certs, OIDC, ServiceAccount tokens)",
+        "Enforces RBAC authorization and Mutating/Validating Admission Webhooks",
+        "Validates schemas and reads/writes state to etcd"
+      ],
+      "howItWorks": "Stateless horizontally scalable REST server exposing Kubernetes API groups and serving long-lived watch connections to Informers.",
+      "configExample": "apiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: pod-reader\nrules:\n  - apiGroups: [\"\"]\n    resources: [\"pods\"]\n    verbs: [\"get\", \"watch\", \"list\"]",
+      "commands": [
+        "kubectl get --raw /readyz",
+        "kubectl -n kube-system logs -l component=kube-apiserver"
+      ],
+      "relatedComponents": [
+        "kubectl-cli",
+        "etcd",
+        "scheduler",
+        "controller-manager",
+        "kubelet-1",
+        "kubelet-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "403 Forbidden or webhook timeout on apply",
+          "cause": "Missing RBAC RoleBinding or unreachable ValidatingWebhookConfiguration.",
+          "fix": "Check `kubectl auth can-i` and inspect admission webhook services."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens in the API Server request pipeline before persistence?",
+          "answer": "Authentication -> Authorization (RBAC) -> Mutating Admission -> Schema Validation -> Validating Admission -> etcd persistence."
+        }
+      ]
+    },
+    {
+      "id": "etcd",
+      "label": "etcd",
+      "subtitle": "Raft Key-Value Store",
+      "componentType": "Control Plane Storage",
+      "group": "storage",
+      "position": {
+        "x": 580,
+        "y": 255
+      },
+      "overview": "Distributed, strongly consistent Raft key-value store that persists all Kubernetes cluster objects, Secrets, and desired/current state.",
+      "responsibilities": [
+        "Persists cluster state atomically with Raft quorum consensus",
+        "Powers optimistic concurrency via `resourceVersion` and MVCC watch streams"
+      ],
+      "howItWorks": "Requires an odd number of members (3 or 5) for quorum `(N/2)+1`. Only `kube-apiserver` communicates with etcd over mutual TLS.",
+      "configExample": "ETCDCTL_API=3 etcdctl snapshot save /backup/etcd-snapshot.db \\\n  --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt",
+      "commands": [
+        "kubectl -n kube-system exec etcd-control-plane -- etcdctl endpoint health"
+      ],
+      "relatedComponents": [
+        "api-server"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Cluster writes fail with `etcdserver: mvcc: database space exceeded`",
+          "cause": "etcd history compacted or hit default 2GB quota without defrag.",
+          "fix": "Compact old revisions, run `etcdctl defrag`, and disarm alarm."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why should etcd run an odd number of nodes (3 or 5) instead of 4?",
+          "answer": "Quorum for 3 nodes is 2 (tolerates 1 failure); quorum for 4 nodes is 3 (still tolerates only 1 failure, with higher Raft replication overhead)."
+        }
+      ]
+    },
+    {
+      "id": "controller-manager",
+      "label": "Controller Manager",
+      "subtitle": "Reconciliation Loops",
+      "componentType": "Control Plane",
+      "group": "control-plane",
+      "position": {
+        "x": 580,
+        "y": 375
+      },
+      "overview": "Runs core reconciliation loops (Deployment, ReplicaSet, Node, EndpointSlice controllers) that drive actual cluster state toward desired state.",
+      "responsibilities": [
+        "Deployment -> ReplicaSet -> Pod creation and rolling updates",
+        "Marks unresponsive Worker Nodes NotReady and triggers Pod rescheduling"
+      ],
+      "howItWorks": "Watches API Server Informer caches. When a Deployment specifies `replicas: 3` and only 2 Pods exist, it creates a new unscheduled Pod object.",
+      "configExample": "spec:\n  replicas: 3\n  strategy:\n    type: RollingUpdate\n    rollingUpdate:\n      maxSurge: 1\n      maxUnavailable: 0",
+      "commands": [
+        "kubectl -n kube-system get pods -l component=kube-controller-manager"
+      ],
+      "relatedComponents": [
+        "api-server",
+        "scheduler"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Deleted Pod is not recreated",
+          "cause": "Pod was standalone (not owned by a ReplicaSet/Deployment) or Controller Manager lost leader election.",
+          "fix": "Verify `ownerReferences` and check `kube-controller-manager` lease in `kube-system`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is a reconciliation loop in Kubernetes?",
+          "answer": "A continuous control loop observing actual vs. desired state and issuing API mutations until they match."
+        }
+      ]
+    },
+    {
+      "id": "scheduler",
+      "label": "kube-scheduler",
+      "subtitle": "Filter & Score Nodes",
+      "componentType": "Control Plane",
+      "group": "control-plane",
+      "position": {
+        "x": 835,
+        "y": 315
+      },
+      "overview": "Watches newly created Pods that have an empty `spec.nodeName` and selects the optimal Worker Node to run each Pod.",
+      "responsibilities": [
+        "Filtering phase: checks CPU/memory requests, nodeSelector, taints/tolerations, affinity",
+        "Scoring phase: ranks surviving nodes for balanced spread and writes `spec.nodeName` via API Server"
+      ],
+      "howItWorks": "Does NOT start containers directly\u2014it only binds the Pod object to a Node name in the API Server.",
+      "configExample": "spec:\n  affinity:\n    podAntiAffinity:\n      preferredDuringSchedulingIgnoredDuringExecution:\n        - weight: 100\n          podAffinityTerm:\n            topologyKey: kubernetes.io/hostname",
+      "commands": [
+        "kubectl get events --field-selector reason=Scheduled"
+      ],
+      "relatedComponents": [
+        "api-server",
+        "worker-node-1",
+        "worker-node-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "0/2 nodes are available: Insufficient cpu",
+          "cause": "Sum of Pod CPU `requests` exceeds allocatable CPU on ready nodes.",
+          "fix": "Scale Worker Nodes or tune Pod `resources.requests`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Does the Scheduler care about current CPU usage (`limits`) or `requests`?",
+          "answer": "The Scheduler places Pods based on reserved `resources.requests`, not real-time utilization."
+        }
+      ]
+    },
+    {
+      "id": "worker-node-1",
+      "label": "Worker Node 1",
+      "subtitle": "Compute Host A",
+      "componentType": "Worker Node",
+      "group": "worker-node",
+      "position": {
+        "x": 325,
+        "y": 565
+      },
+      "overview": "Virtual or physical Linux machine running the node agents and hosting scheduled Pods.",
+      "responsibilities": [
+        "Provides CPU, RAM, and ephemeral storage capacity",
+        "Runs kubelet, kube-proxy, containerd, and application Pods"
+      ],
+      "howItWorks": "Registers its Node object and allocatable capacity with API Server via `kubelet` heartbeats.",
+      "configExample": "kubectl label nodes worker-node-1 workload=api",
+      "commands": [
+        "kubectl describe node worker-node-1"
+      ],
+      "relatedComponents": [
+        "kubelet-1",
+        "kube-proxy-1",
+        "container-runtime-1",
+        "pod-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Node status becomes NotReady",
+          "cause": "kubelet stopped, disk pressure exceeded, or network partition.",
+          "fix": "SSH into host and check `systemctl status kubelet` and `journalctl -u kubelet`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens to Pods when a Worker Node goes NotReady?",
+          "answer": "After `pod-eviction-timeout` (or taint-based eviction), Node Controller marks Pods Terminating and ReplicaSet recreates replacements on healthy nodes."
+        }
+      ]
+    },
+    {
+      "id": "kubelet-1",
+      "label": "kubelet (Node 1)",
+      "subtitle": "Node Agent \u2022 Probes",
+      "componentType": "Node Agent",
+      "group": "worker-node",
+      "position": {
+        "x": 325,
+        "y": 685
+      },
+      "overview": "Primary node agent watching API Server for Pods bound to Worker Node 1 and ensuring their containers run cleanly.",
+      "responsibilities": [
+        "Calls Container Runtime via CRI to pull images and start containers",
+        "Executes liveness, readiness, and startup health probes"
+      ],
+      "howItWorks": "Runs a PodSync loop reconciling PodSpecs bound to its hostname and reporting Pod phases back to kube-apiserver.",
+      "configExample": "livenessProbe:\n  httpGet:\n    path: /healthz\n    port: 8080\n  initialDelaySeconds: 10",
+      "commands": [
+        "systemctl status kubelet",
+        "journalctl -u kubelet -n 50"
+      ],
+      "relatedComponents": [
+        "api-server",
+        "worker-node-1",
+        "container-runtime-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Readiness probe failed: connection refused",
+          "cause": "Container listening on localhost instead of 0.0.0.0 or wrong port.",
+          "fix": "Bind app server to `0.0.0.0` and verify `containerPort`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Does kubelet manage containers not created via API Server?",
+          "answer": "Only Static Pods defined in kubelet's local manifest directory (`/etc/kubernetes/manifests`), which are mirrored as read-only objects in API Server."
+        }
+      ]
+    },
+    {
+      "id": "kube-proxy-1",
+      "label": "kube-proxy (Node 1)",
+      "subtitle": "iptables / IPVS Rules",
+      "componentType": "Node Network Proxy",
+      "group": "worker-node",
+      "position": {
+        "x": 575,
+        "y": 565
+      },
+      "overview": "Network agent maintaining packet forwarding rules on Worker Node 1 so Service ClusterIPs route to healthy Pod IPs.",
+      "responsibilities": [
+        "Watches Service and EndpointSlice changes from API Server",
+        "Programs kernel netfilter/IPVS load-balancing rules"
+      ],
+      "howItWorks": "Intercepts traffic destined for Service virtual IPs and DNATs packets to one of the backing Pod IPs across Node 1 or Node 2.",
+      "configExample": "mode: \"ipvs\" # or iptables",
+      "commands": [
+        "kubectl -n kube-system get pods -l k8s-app=kube-proxy"
+      ],
+      "relatedComponents": [
+        "service",
+        "pod-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Stale Service routing after Pod termination",
+          "cause": "kube-proxy lagging or Pod missing graceful `preStop` sleep before closing sockets.",
+          "fix": "Check kube-proxy logs and configure graceful shutdown."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How does Cilium replace kube-proxy?",
+          "answer": "Cilium uses eBPF socket-level load balancing directly in the Linux kernel, avoiding linear iptables chain scans at large Service counts."
+        }
+      ]
+    },
+    {
+      "id": "container-runtime-1",
+      "label": "containerd (Node 1)",
+      "subtitle": "CRI Image & Cgroups",
+      "componentType": "Container Runtime",
+      "group": "worker-node",
+      "position": {
+        "x": 575,
+        "y": 685
+      },
+      "overview": "OCI-compliant Container Runtime (containerd / CRI-O) executing Linux namespaces, cgroups, and container filesystems.",
+      "responsibilities": [
+        "Pulls OCI container images from registries",
+        "Isolates CPU, memory, PID, and filesystem namespaces via runc"
+      ],
+      "howItWorks": "Receives gRPC Container Runtime Interface (CRI) calls from kubelet (`RunPodSandbox`, `CreateContainer`, `StartContainer`).",
+      "configExample": "crictl ps\ncrictl images",
+      "commands": [
+        "crictl pods",
+        "crictl logs <container-id>"
+      ],
+      "relatedComponents": [
+        "kubelet-1",
+        "pod-1",
+        "container-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "ImagePullBackOff",
+          "cause": "Typo in image tag, private registry without `imagePullSecrets`, or rate limit.",
+          "fix": "Inspect `kubectl describe pod` Events section for registry error."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why did Kubernetes remove dockershim?",
+          "answer": "To simplify the runtime layer by speaking CRI directly to containerd/CRI-O instead of routing through the extra Docker Engine daemon."
+        }
+      ]
+    },
+    {
+      "id": "pod-1",
+      "label": "Pod (Node 1)",
+      "subtitle": "api-service-7d9f \u2022 10.244.1.8",
+      "componentType": "Kubernetes Pod",
+      "group": "workload",
+      "position": {
+        "x": 325,
+        "y": 805
+      },
+      "overview": "Smallest deployable unit in Kubernetes wrapping one or more containers that share a Pod IP, network namespace, and volumes.",
+      "responsibilities": [
+        "Holds shared pause/sandbox network namespace (`10.244.1.8`)",
+        "Shares mounted ConfigMaps, Secrets, and emptyDir volumes across sidecars"
+      ],
+      "howItWorks": "Pods are ephemeral; when a Pod fails or is evicted, controllers spin up a replacement Pod with a new IP.",
+      "configExample": "kubectl exec -it api-service-7d9f -- sh",
+      "commands": [
+        "kubectl logs api-service-7d9f",
+        "kubectl top pod api-service-7d9f"
+      ],
+      "relatedComponents": [
+        "pod-network",
+        "container-1",
+        "kubelet-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "CrashLoopBackOff",
+          "cause": "Main container exits non-zero repeatedly due to missing env var, panic, or OOM.",
+          "fix": "Run `kubectl logs <pod> --previous` to inspect the crash stack trace."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why does Kubernetes wrap containers in a Pod instead of scheduling containers directly?",
+          "answer": "So tightly coupled main and sidecar containers (e.g., service mesh proxy, log shipper) can share localhost networking and volumes atomically on the same host."
+        }
+      ]
+    },
+    {
+      "id": "container-1",
+      "label": "App Container (1)",
+      "subtitle": "api:1.4.2 \u2022 :8080",
+      "componentType": "Running Container",
+      "group": "workload",
+      "position": {
+        "x": 575,
+        "y": 805
+      },
+      "overview": "Your actual application process running inside isolated Linux cgroups and namespaces.",
+      "responsibilities": [
+        "Serves application endpoints on containerPort 8080",
+        "Emits structured logs to stdout/stderr for node collection"
+      ],
+      "howItWorks": "Runs PID 1 inside its namespace. When it exceeds `limits.memory`, the Linux OOM killer terminates it with Exit Code 137.",
+      "configExample": "resources:\n  requests:\n    cpu: \"250m\"\n    memory: \"256Mi\"\n  limits:\n    memory: \"512Mi\"",
+      "commands": [
+        "kubectl logs -f api-service-7d9f -c api"
+      ],
+      "relatedComponents": [
+        "pod-1",
+        "container-runtime-1"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Exit Code 137",
+          "cause": "Container exceeded cgroup memory limit.",
+          "fix": "Increase memory limit or optimize in-memory buffers."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens if an app writes logs to a file instead of stdout?",
+          "answer": "Standard cluster log collectors won't capture it, and ephemeral node disk can fill up causing DiskPressure evictions."
+        }
+      ]
+    },
+    {
+      "id": "worker-node-2",
+      "label": "Worker Node 2",
+      "subtitle": "Compute Host B",
+      "componentType": "Worker Node",
+      "group": "worker-node",
+      "position": {
+        "x": 865,
+        "y": 565
+      },
+      "overview": "Second Worker Node providing high availability across failure domains when replicas are spread.",
+      "responsibilities": [
+        "Runs independent kubelet, kube-proxy, and containerd",
+        "Absorbs rescheduled Pods if Worker Node 1 fails"
+      ],
+      "howItWorks": "Topology spread constraints ensure replicas land on separate nodes so single-host maintenance causes zero downtime.",
+      "configExample": "kubectl drain worker-node-2 --ignore-daemonsets --delete-emptydir-data",
+      "commands": [
+        "kubectl get nodes",
+        "kubectl cordon worker-node-2"
+      ],
+      "relatedComponents": [
+        "kubelet-2",
+        "kube-proxy-2",
+        "container-runtime-2",
+        "pod-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Node drained slowly",
+          "cause": "Strict PodDisruptionBudget (PDB) blocking eviction.",
+          "fix": "Ensure other nodes have capacity for replacement Pods before draining."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between `cordon` and `drain`?",
+          "answer": "`cordon` marks a node unschedulable for new Pods; `drain` cordons AND gracefully evicts existing Pods."
+        }
+      ]
+    },
+    {
+      "id": "kubelet-2",
+      "label": "kubelet (Node 2)",
+      "subtitle": "Node Agent \u2022 Probes",
+      "componentType": "Node Agent",
+      "group": "worker-node",
+      "position": {
+        "x": 865,
+        "y": 685
+      },
+      "overview": "Node agent managing Pods scheduled onto Worker Node 2.",
+      "responsibilities": [
+        "Syncs Node 2 PodSpecs with API Server",
+        "Reports Node 2 memory/CPU pressure conditions"
+      ],
+      "howItWorks": "Maintains constant lease heartbeats in `kube-node-lease` namespace.",
+      "configExample": "readinessProbe:\n  httpGet:\n    path: /ready\n    port: 8080",
+      "commands": [
+        "kubectl get lease -n kube-node-lease"
+      ],
+      "relatedComponents": [
+        "api-server",
+        "worker-node-2",
+        "container-runtime-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Pod eviction under DiskPressure",
+          "cause": "Unused container images or container logs filled root filesystem.",
+          "fix": "Configure kubelet imageGC thresholds and log rotation."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How does Kubernetes detect a crashed Worker Node quickly?",
+          "answer": "Each kubelet renews a lightweight Lease object every 10s; missing leases trigger Node Controller tainting."
+        }
+      ]
+    },
+    {
+      "id": "kube-proxy-2",
+      "label": "kube-proxy (Node 2)",
+      "subtitle": "iptables / IPVS Rules",
+      "componentType": "Node Network Proxy",
+      "group": "worker-node",
+      "position": {
+        "x": 1115,
+        "y": 565
+      },
+      "overview": "Maintains Service ClusterIP load-balancing rules on Worker Node 2.",
+      "responsibilities": [
+        "Syncs Service endpoints across Node 2",
+        "Routes internal Pod-to-Service traffic seamlessly"
+      ],
+      "howItWorks": "Keeps Node 2's netfilter/IPVS tables identical to every other node in the cluster.",
+      "configExample": "externalTrafficPolicy: Local",
+      "commands": [
+        "kubectl get endpointslices -A"
+      ],
+      "relatedComponents": [
+        "service",
+        "pod-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Client source IP lost on NodePort",
+          "cause": "Default `externalTrafficPolicy: Cluster` SNATs cross-node hops.",
+          "fix": "Set `externalTrafficPolicy: Local` when preserving client IP."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why does Kubernetes use EndpointSlices instead of Endpoints at scale?",
+          "answer": "Large Services previously triggered massive full-object updates per Pod change; EndpointSlices shard endpoints into smaller chunks (~100 each)."
+        }
+      ]
+    },
+    {
+      "id": "container-runtime-2",
+      "label": "containerd (Node 2)",
+      "subtitle": "CRI Image & Cgroups",
+      "componentType": "Container Runtime",
+      "group": "worker-node",
+      "position": {
+        "x": 1115,
+        "y": 685
+      },
+      "overview": "Executes container images and cgroup isolation on Worker Node 2.",
+      "responsibilities": [
+        "Pulls container images onto Node 2",
+        "Enforces CPU shares and memory ceilings"
+      ],
+      "howItWorks": "Manages container shim processes independently so containerd restarts don't kill running Pods.",
+      "configExample": "crictl inspectp <pod-id>",
+      "commands": [
+        "crictl stats"
+      ],
+      "relatedComponents": [
+        "kubelet-2",
+        "pod-2",
+        "container-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "ErrImageNeverPull",
+          "cause": "`imagePullPolicy: Never` set when image wasn't preloaded on Node 2.",
+          "fix": "Use `IfNotPresent` or `Always` with a reachable registry."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens when CPU limit is exceeded vs Memory limit?",
+          "answer": "CPU is compressible (the container gets throttled); Memory is incompressible (exceeding limits triggers OOMKill)."
+        }
+      ]
+    },
+    {
+      "id": "pod-2",
+      "label": "Pod (Node 2)",
+      "subtitle": "api-service-9k2m \u2022 10.244.2.14",
+      "componentType": "Kubernetes Pod",
+      "group": "workload",
+      "position": {
+        "x": 865,
+        "y": 805
+      },
+      "overview": "Second replica Pod scheduled on Worker Node 2 for zero-downtime redundancy.",
+      "responsibilities": [
+        "Receives ~50% of traffic from `api-service`",
+        "Continues serving if Worker Node 1 restarts"
+      ],
+      "howItWorks": "Registered in the same EndpointSlice as Pod 1 once its readinessProbe returns HTTP 200.",
+      "configExample": "replicas: 2",
+      "commands": [
+        "kubectl get pods -o wide"
+      ],
+      "relatedComponents": [
+        "pod-network",
+        "container-2",
+        "kubelet-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "All replicas scheduled on same node",
+          "cause": "Missing `topologySpreadConstraints` or `podAntiAffinity`.",
+          "fix": "Add spread constraints keyed by `kubernetes.io/hostname`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How do readinessProbe and livenessProbe differ?",
+          "answer": "Readiness controls whether a Pod receives Service traffic; Liveness triggers a container restart when stuck."
+        }
+      ]
+    },
+    {
+      "id": "container-2",
+      "label": "App Container (2)",
+      "subtitle": "api:1.4.2 \u2022 :8080",
+      "componentType": "Running Container",
+      "group": "workload",
+      "position": {
+        "x": 1115,
+        "y": 805
+      },
+      "overview": "Container instance executing the `api:1.4.2` workload on Worker Node 2.",
+      "responsibilities": [
+        "Processes HTTP requests forwarded via Pod 2 namespace",
+        "Shuts down gracefully on SIGTERM during rolling updates"
+      ],
+      "howItWorks": "Receives `SIGTERM` before Pod removal; Kubernetes waits `terminationGracePeriodSeconds` (default 30s) before `SIGKILL`.",
+      "configExample": "terminationGracePeriodSeconds: 30",
+      "commands": [
+        "kubectl logs api-service-9k2m -c api"
+      ],
+      "relatedComponents": [
+        "pod-2",
+        "container-runtime-2"
+      ],
+      "troubleshooting": [
+        {
+          "symptom": "Dropped in-flight requests during deploy",
+          "cause": "App exits immediately without draining keep-alive connections or `preStop` hook.",
+          "fix": "Handle SIGTERM gracefully and pair with a short `preStop` sleep."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why add a `preStop` sleep even when your app handles SIGTERM?",
+          "answer": "EndpointSlice propagation to Ingress/kube-proxy happens asynchronously in parallel with SIGTERM delivery."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-client-lb",
+      "source": "client",
+      "target": "load-balancer",
+      "label": "HTTPS :443"
+    },
+    {
+      "id": "e-lb-ing",
+      "source": "load-balancer",
+      "target": "ingress",
+      "label": "Forward"
+    },
+    {
+      "id": "e-ing-svc",
+      "source": "ingress",
+      "target": "service",
+      "label": "Host/Path Match"
+    },
+    {
+      "id": "e-svc-net",
+      "source": "service",
+      "target": "pod-network",
+      "label": "ClusterIP -> Endpoint"
+    },
+    {
+      "id": "e-net-p1",
+      "source": "pod-network",
+      "target": "pod-1",
+      "label": "10.244.1.8"
+    },
+    {
+      "id": "e-net-p2",
+      "source": "pod-network",
+      "target": "pod-2",
+      "label": "10.244.2.14"
+    },
+    {
+      "id": "e-kubectl-api",
+      "source": "kubectl-cli",
+      "target": "api-server",
+      "label": "REST + TLS"
+    },
+    {
+      "id": "e-api-etcd",
+      "source": "api-server",
+      "target": "etcd",
+      "label": "gRPC Persist"
+    },
+    {
+      "id": "e-api-cm",
+      "source": "api-server",
+      "target": "controller-manager",
+      "label": "Watch Stream"
+    },
+    {
+      "id": "e-api-sched",
+      "source": "api-server",
+      "target": "scheduler",
+      "label": "Unscheduled Pods"
+    },
+    {
+      "id": "e-api-k1",
+      "source": "api-server",
+      "target": "kubelet-1",
+      "label": "PodSpec Sync"
+    },
+    {
+      "id": "e-api-k2",
+      "source": "api-server",
+      "target": "kubelet-2",
+      "label": "PodSpec Sync"
+    },
+    {
+      "id": "e-svc-kp1",
+      "source": "service",
+      "target": "kube-proxy-1",
+      "label": "EndpointSlice"
+    },
+    {
+      "id": "e-svc-kp2",
+      "source": "service",
+      "target": "kube-proxy-2",
+      "label": "EndpointSlice"
+    },
+    {
+      "id": "e-w1-k1",
+      "source": "worker-node-1",
+      "target": "kubelet-1"
+    },
+    {
+      "id": "e-k1-cr1",
+      "source": "kubelet-1",
+      "target": "container-runtime-1",
+      "label": "CRI"
+    },
+    {
+      "id": "e-cr1-p1",
+      "source": "container-runtime-1",
+      "target": "pod-1",
+      "label": "Sandbox"
+    },
+    {
+      "id": "e-p1-c1",
+      "source": "pod-1",
+      "target": "container-1",
+      "label": ":8080"
+    },
+    {
+      "id": "e-w2-k2",
+      "source": "worker-node-2",
+      "target": "kubelet-2"
+    },
+    {
+      "id": "e-k2-cr2",
+      "source": "kubelet-2",
+      "target": "container-runtime-2",
+      "label": "CRI"
+    },
+    {
+      "id": "e-cr2-p2",
+      "source": "container-runtime-2",
+      "target": "pod-2",
+      "label": "Sandbox"
+    },
+    {
+      "id": "e-p2-c2",
+      "source": "pod-2",
+      "target": "container-2",
+      "label": ":8080"
+    }
+  ],
+  "flows": [
+    {
+      "id": "request-flow",
+      "name": "Show Request Flow",
+      "description": "Trace a live HTTPS API call from an external client all the way to the running container.",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "Client initiates HTTPS request",
+          "activeNodeIds": [
+            "client"
+          ],
+          "activeEdgeIds": [
+            "e-client-lb"
+          ],
+          "summary": "The client resolves `api.pandascodingschool.com` and sends an HTTPS request to port 443.",
+          "internalDetail": "DNS returns the public IP of the Cloud Load Balancer; TLS negotiation begins at the edge."
+        },
+        {
+          "stepNumber": 2,
+          "title": "External Load Balancer forwards edge traffic",
+          "activeNodeIds": [
+            "load-balancer"
+          ],
+          "activeEdgeIds": [
+            "e-lb-ing"
+          ],
+          "summary": "The cloud L4/L7 Load Balancer distributes traffic across healthy cluster Ingress targets.",
+          "internalDetail": "Health checks ensure traffic never hits dead Worker Nodes; NodePort/NLB forwards packets into the cluster."
+        },
+        {
+          "stepNumber": 3,
+          "title": "Ingress Controller matches Host & Path",
+          "activeNodeIds": [
+            "ingress"
+          ],
+          "activeEdgeIds": [
+            "e-ing-svc"
+          ],
+          "summary": "Ingress terminates TLS and matches `/` to backend Service `api-service`.",
+          "internalDetail": "Most Ingress Controllers bypass kube-proxy by directly targeting EndpointSlice Pod IPs or resolving the Service endpoint list."
+        },
+        {
+          "stepNumber": 4,
+          "title": "Service & CNI route to healthy Pod IP",
+          "activeNodeIds": [
+            "service",
+            "pod-network",
+            "kube-proxy-1",
+            "kube-proxy-2"
+          ],
+          "activeEdgeIds": [
+            "e-svc-net",
+            "e-net-p1",
+            "e-net-p2",
+            "e-svc-kp1",
+            "e-svc-kp2"
+          ],
+          "summary": "ClusterIP/EndpointSlices map the virtual Service to live Pod IP `10.244.1.8` or `10.244.2.14`.",
+          "internalDetail": "iptables/IPVS/eBPF NAT rules rewrite the destination VIP to one of the Ready Pod endpoints across the CNI overlay."
+        },
+        {
+          "stepNumber": 5,
+          "title": "Pod & Container process request",
+          "activeNodeIds": [
+            "pod-1",
+            "container-1",
+            "pod-2",
+            "container-2"
+          ],
+          "activeEdgeIds": [
+            "e-p1-c1",
+            "e-p2-c2"
+          ],
+          "summary": "The packet enters the Pod's veth interface and hits the application listening on `:8080`.",
+          "internalDetail": "The application container handles the request inside its isolated network namespace and returns HTTP 200."
+        }
+      ]
+    },
+    {
+      "id": "pod-creation-flow",
+      "name": "Pod Creation Flow",
+      "description": "Watch how `kubectl apply` flows from YAML declaration through Control Plane reconciliation to a running container.",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "kubectl apply sends manifest",
+          "activeNodeIds": [
+            "kubectl-cli"
+          ],
+          "activeEdgeIds": [
+            "e-kubectl-api"
+          ],
+          "summary": "Developer runs `kubectl apply -f deployment.yaml` over authenticated HTTPS.",
+          "internalDetail": "kubectl reads kubeconfig certs/tokens and posts the declarative Deployment JSON to kube-apiserver."
+        },
+        {
+          "stepNumber": 2,
+          "title": "API Server AuthN, AuthZ & Admission",
+          "activeNodeIds": [
+            "api-server"
+          ],
+          "activeEdgeIds": [],
+          "summary": "kube-apiserver authenticates identity, verifies RBAC permissions, and runs admission webhooks.",
+          "internalDetail": "Mutating webhooks inject defaults/sidecars, OpenAPI schema validates fields, and Validating webhooks approve policy."
+        },
+        {
+          "stepNumber": 3,
+          "title": "etcd persists desired Deployment state",
+          "activeNodeIds": [
+            "api-server",
+            "etcd"
+          ],
+          "activeEdgeIds": [
+            "e-api-etcd"
+          ],
+          "summary": "API Server writes the Deployment object atomically to Raft-replicated etcd.",
+          "internalDetail": "Once Raft quorum confirms durability, etcd assigns a `resourceVersion` and triggers watch events."
+        },
+        {
+          "stepNumber": 4,
+          "title": "Controller Manager reconciles replicas",
+          "activeNodeIds": [
+            "controller-manager",
+            "api-server"
+          ],
+          "activeEdgeIds": [
+            "e-api-cm"
+          ],
+          "summary": "Deployment & ReplicaSet controllers notice 0 running Pods vs desired 2 and create unscheduled Pods.",
+          "internalDetail": "Controllers do not schedule Pods directly; they post new Pod objects with an empty `spec.nodeName`."
+        },
+        {
+          "stepNumber": 5,
+          "title": "kube-scheduler binds Pods to Worker Nodes",
+          "activeNodeIds": [
+            "scheduler",
+            "api-server"
+          ],
+          "activeEdgeIds": [
+            "e-api-sched"
+          ],
+          "summary": "Scheduler filters nodes by CPU/RAM requests, scores spread, and sets `spec.nodeName`.",
+          "internalDetail": "Pod 1 binds to Worker Node 1 and Pod 2 binds to Worker Node 2 via API Server Binding subresource."
+        },
+        {
+          "stepNumber": 6,
+          "title": "Kubelet & Container Runtime launch Pods",
+          "activeNodeIds": [
+            "kubelet-1",
+            "kubelet-2",
+            "container-runtime-1",
+            "container-runtime-2",
+            "pod-1",
+            "pod-2",
+            "container-1",
+            "container-2"
+          ],
+          "activeEdgeIds": [
+            "e-api-k1",
+            "e-api-k2",
+            "e-k1-cr1",
+            "e-k2-cr2",
+            "e-cr1-p1",
+            "e-cr2-p2",
+            "e-p1-c1",
+            "e-p2-c2"
+          ],
+          "summary": "Both kubelets receive the PodSpecs, call containerd over CRI, pull images, and start containers.",
+          "internalDetail": "CNI allocates Pod IPs, probes pass, and kubelets report `Running / Ready` status back to API Server."
+        }
+      ]
+    }
+  ],
+  "simulation": {
+    "defaultReplicas": 2,
+    "defaultCpuUtilization": 38,
+    "defaultMemoryLimitMb": 512,
+    "defaultWorkerNodes": 2,
+    "defaultPodHealth": "healthy",
+    "defaultNodeHealth": "all-ready"
+  }
+}

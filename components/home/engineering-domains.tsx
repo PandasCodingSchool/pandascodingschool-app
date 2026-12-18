@@ -29,7 +29,7 @@ const DOMAINS = [
       "Build reliable deployment pipelines, automate infrastructure and operate scalable cloud-native systems.",
     tags: ["Kubernetes", "Docker", "CI/CD", "Terraform", "Cloud"],
     cta: "Explore DevOps",
-    href: "/blog/tag/docker",
+    href: "/devops/architecture-explorer",
     large: true,
     Visual: CloudDomainVisual,
   },

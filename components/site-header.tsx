@@ -109,7 +109,7 @@ export function SiteHeader() {
                 data-active={isActive ? "true" : "false"}
                 onMouseEnter={(e) => movePillTo(e.currentTarget)}
                 className={cn(
-                  "relative z-10 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  "relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors xl:px-3.5 xl:text-sm",
                   isActive
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -122,7 +122,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          <form onSubmit={handleSearch} className="hidden xl:block">
+          <form onSubmit={handleSearch} className="hidden 2xl:block">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
