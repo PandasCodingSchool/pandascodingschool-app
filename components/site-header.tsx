@@ -15,13 +15,47 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { mainNav, siteConfig } from "@/lib/config";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+
+  const movePillTo = useCallback((el: HTMLElement | null) => {
+    const nav = navRef.current;
+    if (!nav || !el) {
+      setPill((p) => (p.visible ? { ...p, visible: false } : p));
+      return;
+    }
+    const navRect = nav.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    setPill({
+      left: elRect.left - navRect.left,
+      width: elRect.width,
+      visible: true,
+    });
+  }, []);
+
+  const syncActivePill = useCallback(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const active = nav.querySelector<HTMLElement>("[data-active='true']");
+    movePillTo(active);
+  }, [movePillTo]);
+
+  useEffect(() => {
+    syncActivePill();
+    window.addEventListener("resize", syncActivePill);
+    return () => window.removeEventListener("resize", syncActivePill);
+  }, [pathname, syncActivePill]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -31,62 +65,89 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
-          <Image
-            src="/favicon.png"
-            alt={siteConfig.name}
-            width={36}
-            height={36}
-            className="shrink-0 rounded-md"
-          />
-          <span className="hidden whitespace-nowrap text-lg font-bold tracking-tight sm:inline md:hidden lg:inline">
+    <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 sm:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-3">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary p-1.5 shadow-sm">
+            <Image
+              src="/favicon.png"
+              alt={siteConfig.name}
+              width={24}
+              height={24}
+              className="rounded-full"
+            />
+          </span>
+          <span className="hidden whitespace-nowrap text-lg font-semibold tracking-tight text-foreground sm:inline md:hidden lg:inline">
             {siteConfig.name}
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-0.5 md:flex lg:gap-1">
-          {mainNav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors hover:text-foreground",
-                pathname === item.href
-                  ? "text-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              {item.title}
-            </Link>
-          ))}
+        <nav
+          ref={navRef}
+          onMouseLeave={syncActivePill}
+          className="relative hidden items-center gap-1 rounded-full border border-border bg-card p-1.5 lg:flex"
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: pill.width,
+              transform: `translate3d(${pill.left}px, 0, 0)`,
+              opacity: pill.visible ? 1 : 0,
+              transition:
+                "transform 0.38s var(--ease-spring, cubic-bezier(0.34, 1.36, 0.64, 1)), width 0.38s var(--ease-spring, cubic-bezier(0.34, 1.36, 0.64, 1)), opacity 0.2s ease",
+            }}
+            className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 rounded-full bg-border/90 backdrop-blur-sm"
+          />
+          {mainNav.map((item) => {
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(item.href));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                data-active={isActive ? "true" : "false"}
+                onMouseEnter={(e) => movePillTo(e.currentTarget)}
+                className={cn(
+                  "relative z-10 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {item.title}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2.5">
           <form onSubmit={handleSearch} className="hidden xl:block">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search blog..."
+                placeholder="Search..."
                 aria-label="Search blog"
-                className="h-9 w-40 pl-8 2xl:w-48"
+                className="h-9 w-36 rounded-full border-border bg-card pl-9 text-sm 2xl:w-44"
               />
             </div>
           </form>
-          <Link href="/newsletter" className="hidden sm:block">
-            <Button variant="default" size="sm">
-              Newsletter
-            </Button>
+          <Link
+            href="/newsletter"
+            data-magnetic=""
+            data-cursor="button"
+            className="hidden rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 sm:inline-flex"
+          >
+            Newsletter
           </Link>
           <ThemeToggle />
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
-              className="md:hidden"
+              className="lg:hidden"
               render={
                 <Button variant="ghost" size="icon" className="h-9 w-9" />
               }
