@@ -82,6 +82,24 @@ export interface LearningSectionItem {
   description: string;
 }
 
+export interface ArchitectureSectionDefinition {
+  id: string;
+  label: string;
+  nodeIds: string[];
+}
+
+export interface ArchitectureZoneDefinition {
+  id: string;
+  sectionId: string;
+  title: string;
+  subtitle: string;
+  position: { x: number; y: number };
+  width: number;
+  height: number;
+  accentHex: string;
+  isOuterCluster?: boolean;
+}
+
 export interface ArchitectureDefinition {
   slug: string;
   title: string;
@@ -105,6 +123,8 @@ export interface ArchitectureDefinition {
   troubleshootingScenarios: ComponentTroubleshooting[];
   interviewQuestions: ComponentInterviewQA[];
   learningSections: LearningSectionItem[];
+  sections?: ArchitectureSectionDefinition[];
+  zones?: ArchitectureZoneDefinition[];
   nodes: ArchitectureNodeData[];
   edges: ArchitectureEdgeData[];
   flows: ArchitectureFlow[];

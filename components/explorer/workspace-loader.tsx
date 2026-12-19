@@ -9,7 +9,7 @@ const ExplorerWorkspace = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[70vh] items-center justify-center bg-[#101010] font-mono text-sm text-[#B8FF45]">
+      <div className="flex min-h-[70vh] items-center justify-center bg-background font-mono text-sm text-primary">
         Loading Interactive Architecture Workspace...
       </div>
     ),

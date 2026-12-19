@@ -98,7 +98,7 @@ export default function Home() {
       <EngineeringExperiments challenges={allChallenges} />
 
       {/* FAQ Section */}
-      <section className="border-t border-border/80 bg-background">
+      <section className="border-t border-border bg-white transition-colors dark:bg-[#0B1220]">
         <div className="mx-auto max-w-4xl px-6 py-20 sm:px-8">
           <script
             type="application/ld+json"

@@ -1,4 +1,5 @@
 import kubernetesCluster from "@/data/architectures/kubernetes-cluster.json";
+import dockerEngine from "@/data/architectures/docker-engine.json";
 import type { ArchitectureDefinition } from "@/types/architecture";
 
 export interface PlannedArchitecture {
@@ -12,17 +13,10 @@ export interface PlannedArchitecture {
 
 const ARCHITECTURES: ArchitectureDefinition[] = [
   kubernetesCluster as ArchitectureDefinition,
+  dockerEngine as ArchitectureDefinition,
 ];
 
 export const PLANNED_ARCHITECTURES: PlannedArchitecture[] = [
-  {
-    slug: "docker-multi-stage-builds",
-    title: "Docker Multi-Stage Builds",
-    category: "Containers",
-    difficulty: "Beginner",
-    description: "Layer caching, distroless runtime images, and minimal attack surface.",
-    status: "coming-soon",
-  },
   {
     slug: "argocd-gitops",
     title: "Argo CD GitOps Pipeline",

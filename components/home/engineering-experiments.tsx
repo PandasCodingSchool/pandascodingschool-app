@@ -63,7 +63,7 @@ export function EngineeringExperiments({
   const featuredChallenges = challenges.slice(0, 3);
 
   return (
-    <section className="border-t border-border/80 bg-card/25">
+    <section className="border-t border-border bg-[#EAF2FA] transition-colors dark:bg-[#111D30]">
       <div className="mx-auto max-w-[1260px] px-6 py-20 sm:px-8 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-5">
@@ -85,7 +85,7 @@ export function EngineeringExperiments({
                   <Link
                     key={c.slug}
                     href={`/challenges/${c.slug}`}
-                    className="flex items-center justify-between rounded-xl border border-border bg-card/80 px-4 py-3 text-sm transition-colors hover:border-primary/50"
+                    className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-2xs transition-colors hover:border-primary/50 hover:bg-accent/50"
                   >
                     <span className="font-medium text-foreground">
                       {c.title}
@@ -121,8 +121,9 @@ export function EngineeringExperiments({
 
           {/* Terminal Code Card */}
           <div className="min-w-0 lg:col-span-7">
-            <div className="overflow-hidden rounded-2xl border border-border bg-[#121212] shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+            {/* Intentionally dark embedded developer terminal */}
+            <div className="overflow-hidden rounded-2xl border border-[#273449] bg-[#0B1220] text-[#F8FAFC] shadow-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#273449] px-4 py-3">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                   <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -135,8 +136,8 @@ export function EngineeringExperiments({
                         onClick={() => setActiveIdx(idx)}
                         className={`rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${
                           idx === activeIdx
-                            ? "bg-primary/15 text-primary"
-                            : "text-muted-foreground hover:text-foreground"
+                            ? "bg-[#38BDF8]/15 text-[#38BDF8]"
+                            : "text-[#A8B4C7] hover:text-[#F8FAFC]"
                         }`}
                       >
                         {exp.label}
@@ -148,28 +149,28 @@ export function EngineeringExperiments({
                 <button
                   type="button"
                   onClick={() => setRanId(current.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 font-mono text-xs font-medium text-primary transition hover:bg-primary/20"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 font-mono text-xs font-medium text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
                 >
                   <Play className="h-3 w-3 fill-current" />
                   Run
                 </button>
               </div>
 
-              <div className="border-b border-border/60 bg-background/40 px-5 py-2 font-mono text-xs text-muted-foreground">
+              <div className="border-b border-[#273449]/70 bg-[#111D30]/60 px-5 py-2 font-mono text-xs text-[#A8B4C7]">
                 $ {current.cmd}
               </div>
 
-              <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-foreground">
+              <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-[#F8FAFC]">
                 {current.code}
               </pre>
 
-              <div className="border-t border-border bg-background/60 px-5 py-3 font-mono text-xs">
+              <div className="border-t border-[#273449] bg-[#111D30]/80 px-5 py-3 font-mono text-xs">
                 {ranId === current.id ? (
-                  <span className="text-primary">{current.output}</span>
+                  <span className="text-[#38BDF8]">{current.output}</span>
                 ) : (
-                  <span className="text-muted-foreground">
+                  <span className="text-[#A8B4C7]">
                     Click &quot;Run&quot; to simulate execution or open full suite in{" "}
-                    <Link href="/challenges" className="text-primary underline">
+                    <Link href="/challenges" className="text-[#38BDF8] underline">
                       /challenges
                     </Link>
                     .

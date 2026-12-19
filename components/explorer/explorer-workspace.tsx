@@ -3,6 +3,7 @@
 import "@xyflow/react/dist/style.css";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import Link from "next/link";
 import {
   ReactFlow,
@@ -49,16 +50,9 @@ import type {
 
 const nodeTypes = { infraNode: InfraNode, zoneNode: ZoneNode };
 
-type SectionId =
-  | "all"
-  | "outside"
-  | "networking"
-  | "master"
-  | "worker-1"
-  | "worker-2"
-  | "workers";
+type SectionId = string;
 
-const SECTIONS: { id: SectionId; label: string; nodeIds: string[] }[] = [
+const K8S_SECTIONS: { id: SectionId; label: string; nodeIds: string[] }[] = [
   { id: "all", label: "Full Cluster", nodeIds: [] },
   {
     id: "outside",
@@ -133,7 +127,7 @@ const CLUSTER_ZONES: ArchitectureFlowNode[] = [
       subtitle: "Single Managed Cluster Boundary",
       width: 1085,
       height: 918,
-      accentHex: "#B8FF45",
+      accentHex: "#38BDF8",
       isOuterCluster: true,
     },
   },
@@ -149,7 +143,7 @@ const CLUSTER_ZONES: ArchitectureFlowNode[] = [
       subtitle: "Inbound",
       width: 245,
       height: 424,
-      accentHex: "#F5F5F0",
+      accentHex: "#F8FAFC",
     },
   },
   {
@@ -179,7 +173,7 @@ const CLUSTER_ZONES: ArchitectureFlowNode[] = [
       subtitle: "Click to focus Control Plane",
       width: 765,
       height: 274,
-      accentHex: "#B8FF45",
+      accentHex: "#38BDF8",
     },
   },
   {
@@ -230,7 +224,13 @@ export function ExplorerWorkspace({
   const containerRef = useRef<HTMLDivElement>(null);
   const rfInstance = useRef<ReactFlowInstance<ArchitectureFlowNode, Edge> | null>(null);
 
-  const [selectedNodeId, setSelectedNodeId] = useState<string>("api-server");
+  const [selectedNodeId, setSelectedNodeId] = useState<string>(
+    () =>
+      architecture.nodes.find((n) => n.id === "api-server" || n.id === "dockerd")
+        ?.id ??
+      architecture.nodes[0]?.id ??
+      ""
+  );
   const [activeSection, setActiveSection] = useState<SectionId>("all");
   const [activeFlowId, setActiveFlowId] = useState<string | null>(null);
   const [flowStepIdx, setFlowStepIdx] = useState(0);
@@ -285,7 +285,21 @@ export function ExplorerWorkspace({
     });
   };
 
-  const simResult = useMemo(() => runSimulation(simInput), [simInput]);
+  const isDocker = architecture.slug === "docker-engine";
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== "light";
+
+  const sections = useMemo(() => {
+    if (architecture.sections && architecture.sections.length > 0) {
+      return architecture.sections;
+    }
+    return architecture.slug === "kubernetes-cluster" ? K8S_SECTIONS : [];
+  }, [architecture.sections, architecture.slug]);
+
+  const simResult = useMemo(
+    () => runSimulation(simInput, architecture.slug),
+    [simInput, architecture.slug]
+  );
 
   const activeFlow: ArchitectureFlow | null = useMemo(
     () => architecture.flows.find((f) => f.id === activeFlowId) ?? null,
@@ -337,9 +351,30 @@ export function ExplorerWorkspace({
         group: n.group,
       },
     }));
-    const zones = architecture.slug === "kubernetes-cluster" ? CLUSTER_ZONES : [];
+    const zones: ArchitectureFlowNode[] =
+      architecture.zones && architecture.zones.length > 0
+        ? architecture.zones.map((z) => ({
+            id: z.id,
+            type: "zoneNode",
+            position: z.position,
+            zIndex: z.isOuterCluster ? -2 : -1,
+            draggable: false,
+            selectable: !z.isOuterCluster,
+            data: {
+              sectionId: z.sectionId,
+              title: z.title,
+              subtitle: z.subtitle,
+              width: z.width,
+              height: z.height,
+              accentHex: z.accentHex,
+              isOuterCluster: z.isOuterCluster,
+            },
+          }))
+        : architecture.slug === "kubernetes-cluster"
+          ? CLUSTER_ZONES
+          : [];
     return [...zones, ...infra];
-  }, [architecture.nodes, architecture.slug]);
+  }, [architecture.nodes, architecture.zones, architecture.slug]);
 
   const initialEdges: Edge[] = useMemo(
     () =>
@@ -351,17 +386,17 @@ export function ExplorerWorkspace({
         type: "smoothstep",
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#525252",
+          color: isDark ? "#525252" : "#64748B",
           width: 14,
           height: 14,
         },
-        style: { stroke: "rgba(255,255,255,0.22)", strokeWidth: 1.5 },
+        style: { stroke: isDark ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.22)", strokeWidth: 1.5 },
         labelStyle: {
-          fill: "#A3A3A3",
+          fill: isDark ? "#A8B4C7" : "#475569",
           fontSize: 10,
           fontFamily: "var(--font-mono)",
         },
-        labelBgStyle: { fill: "#101010", fillOpacity: 0.85 },
+        labelBgStyle: { fill: isDark ? "#0B1220" : "#FFFFFF", fillOpacity: 0.9 },
       })),
     [architecture.edges]
   );
@@ -371,9 +406,9 @@ export function ExplorerWorkspace({
 
   const sectionNodeSet = useMemo(() => {
     if (activeSection === "all") return null;
-    const found = SECTIONS.find((s) => s.id === activeSection);
+    const found = sections.find((s) => s.id === activeSection);
     return found ? new Set(found.nodeIds) : null;
-  }, [activeSection]);
+  }, [activeSection, sections]);
 
   // Sync visual highlights (selection, section focus, flow steps, simulation overrides)
   useEffect(() => {
@@ -448,15 +483,27 @@ export function ExplorerWorkspace({
           animated: active,
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: active ? "#B8FF45" : "#525252",
+            color: active ? (isDark ? "#38BDF8" : "#0284C7") : isDark ? "#525252" : "#64748B",
             width: 14,
             height: 14,
           },
           style: {
-            stroke: active ? "#B8FF45" : "rgba(255,255,255,0.16)",
+            stroke: active
+              ? isDark
+                ? "#38BDF8"
+                : "#0284C7"
+              : isDark
+                ? "rgba(255,255,255,0.16)"
+                : "rgba(15,23,42,0.2)",
             strokeWidth: active ? 2.4 : 1.3,
-            opacity: flowEdges || sectionNodeSet ? (active ? 1 : 0.18) : active ? 1 : 0.55,
+            opacity: flowEdges || sectionNodeSet ? (active ? 1 : 0.18) : active ? 1 : 0.6,
           },
+          labelStyle: {
+            fill: isDark ? "#A8B4C7" : "#475569",
+            fontSize: 10,
+            fontFamily: "var(--font-mono)",
+          },
+          labelBgStyle: { fill: isDark ? "#0B1220" : "#FFFFFF", fillOpacity: 0.9 },
         };
       })
     );
@@ -468,6 +515,7 @@ export function ExplorerWorkspace({
     currentStep,
     simOpen,
     simResult,
+    isDark,
     setNodes,
     setEdges,
   ]);
@@ -496,7 +544,7 @@ export function ExplorerWorkspace({
       setIsPlaying(false);
       setActiveSection(next);
 
-      const sec = SECTIONS.find((s) => s.id === next);
+      const sec = sections.find((s) => s.id === next);
       if (sec && sec.nodeIds.length > 0) {
         setSelectedNodeId(sec.nodeIds[0]);
         setTimeout(() => {
@@ -512,7 +560,7 @@ export function ExplorerWorkspace({
         }, 40);
       }
     },
-    [activeSection]
+    [activeSection, sections]
   );
 
   const handleShare = async () => {
@@ -564,14 +612,14 @@ export function ExplorerWorkspace({
   return (
     <div
       ref={containerRef}
-      className="flex min-h-[calc(100vh-76px)] flex-col bg-[#101010] text-[#F5F5F0]"
+      className="flex min-h-[calc(100vh-76px)] flex-col bg-background text-foreground"
     >
       {/* Top Workspace Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#141414] px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card dark:bg-[#111D30] px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/devops/architecture-explorer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#181818] px-3 py-1.5 text-xs font-medium text-[#A3A3A3] transition hover:border-white/25 hover:text-[#F5F5F0]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary/60 dark:bg-[#17243A] px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-[var(--border-strong)] hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Explorer
@@ -579,13 +627,13 @@ export function ExplorerWorkspace({
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-bold text-[#F5F5F0] sm:text-lg">
+              <h1 className="text-base font-bold text-foreground sm:text-lg">
                 {architecture.title}
               </h1>
-              <span className="rounded-full border border-[#B8FF45]/30 bg-[#B8FF45]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#B8FF45]">
+              <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
                 {architecture.difficulty}
               </span>
-              <span className="inline-flex items-center gap-1 font-mono text-xs text-[#A3A3A3]">
+              <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 {architecture.estimatedMinutes} min
               </span>
@@ -606,8 +654,8 @@ export function ExplorerWorkspace({
                 }
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? "bg-[#B8FF45] text-[#101010]"
-                    : "border border-white/10 bg-[#181818] text-[#F5F5F0] hover:border-[#B8FF45]/50"
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-foreground hover:border-primary/50"
                 }`}
               >
                 <Play className="h-3 w-3 fill-current" />
@@ -621,8 +669,8 @@ export function ExplorerWorkspace({
             onClick={() => setSimOpen((s) => !s)}
             className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               simOpen
-                ? "border border-[#B8FF45] bg-[#B8FF45]/15 text-[#B8FF45]"
-                : "border border-white/10 bg-[#181818] text-[#F5F5F0] hover:border-white/25"
+                ? "border border-primary bg-primary/15 text-primary"
+                : "border border-border bg-card text-foreground hover:border-[var(--border-strong)]"
             }`}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -633,7 +681,7 @@ export function ExplorerWorkspace({
             type="button"
             onClick={handleResetLayout}
             aria-label="Reset diagram layout"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#181818] px-2.5 py-1.5 text-xs text-[#A3A3A3] transition hover:text-[#F5F5F0]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card dark:bg-[#17243A] px-2.5 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Reset</span>
@@ -643,10 +691,10 @@ export function ExplorerWorkspace({
             type="button"
             onClick={handleShare}
             aria-label="Share architecture"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#181818] px-2.5 py-1.5 text-xs text-[#A3A3A3] transition hover:text-[#F5F5F0]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card dark:bg-[#17243A] px-2.5 py-1.5 text-xs text-muted-foreground transition hover:text-foreground"
           >
             {copiedKey === "share" ? (
-              <Check className="h-3.5 w-3.5 text-[#B8FF45]" />
+              <Check className="h-3.5 w-3.5 text-primary" />
             ) : (
               <Share2 className="h-3.5 w-3.5" />
             )}
@@ -659,7 +707,7 @@ export function ExplorerWorkspace({
             type="button"
             onClick={toggleFullscreen}
             aria-label="Toggle fullscreen"
-            className="rounded-lg border border-white/10 bg-[#181818] p-1.5 text-[#A3A3A3] transition hover:text-[#F5F5F0]"
+            className="rounded-lg border border-border bg-card dark:bg-[#17243A] p-1.5 text-muted-foreground transition hover:text-foreground"
           >
             {isFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -670,13 +718,13 @@ export function ExplorerWorkspace({
         </div>
       </div>
 
-      {/* Section Highlight Bar — Isolate Outside / Master / Worker Nodes */}
-      {architecture.slug === "kubernetes-cluster" && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/[0.08] bg-[#121212] px-4 py-2 sm:px-6">
-          <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-[#A3A3A3]">
+      {/* Section Highlight Bar — Isolate Subsystems */}
+      {sections.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-secondary/60 dark:bg-[#0B1220] px-4 py-2 sm:px-6">
+          <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Focus Section:
           </span>
-          {SECTIONS.map((sec) => {
+          {sections.map((sec) => {
             const active = activeSection === sec.id;
             return (
               <button
@@ -685,8 +733,8 @@ export function ExplorerWorkspace({
                 onClick={() => selectSection(sec.id)}
                 className={`rounded-full px-3 py-1 font-mono text-[11px] transition ${
                   active
-                    ? "bg-[#B8FF45] font-semibold text-[#101010]"
-                    : "border border-white/10 bg-[#181818] text-[#A3A3A3] hover:border-[#B8FF45]/50 hover:text-[#F5F5F0]"
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "border border-border bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground"
                 }`}
               >
                 {sec.label}
@@ -699,7 +747,7 @@ export function ExplorerWorkspace({
       {/* Main Split Workspace: Canvas + Right Inspector */}
       <div className="relative flex flex-1 flex-col lg:flex-row">
         {/* Main React Flow Canvas */}
-        <div className="relative h-[520px] flex-1 bg-[#101010] lg:h-[620px]">
+        <div className="relative h-[520px] flex-1 bg-[#F5F8FC] dark:bg-[#0B1220] lg:h-[620px]">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -725,23 +773,27 @@ export function ExplorerWorkspace({
             maxZoom={1.7}
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#242424" gap={24} size={1} />
-            <Controls className="!border-white/10 !bg-[#181818] !text-[#F5F5F0]" />
+            <Background color={isDark ? "#273449" : "#CBD5E1"} gap={24} size={1} />
+            <Controls className="!border !border-border !bg-card !text-foreground shadow-sm [&>button]:!border-border [&>button]:!bg-card [&>button]:!text-foreground" />
             <MiniMap
-              nodeColor={(n) => (n.type === "zoneNode" ? "transparent" : "#B8FF45")}
+              nodeColor={(n) => (n.type === "zoneNode" ? "transparent" : isDark ? "#38BDF8" : "#0284C7")}
               nodeStrokeColor={(n) =>
-                n.type === "zoneNode" ? "rgba(184,255,69,0.25)" : "transparent"
+                n.type === "zoneNode"
+                  ? isDark
+                    ? "rgba(56,189,248,0.25)"
+                    : "rgba(2,132,199,0.25)"
+                  : "transparent"
               }
-              maskColor="rgba(16,16,16,0.78)"
-              className="hidden !border !border-white/10 !bg-[#141414] sm:block"
+              maskColor={isDark ? "rgba(11,18,32,0.78)" : "rgba(245,248,252,0.82)"}
+              className="hidden !border !border-border !bg-card sm:block"
             />
           </ReactFlow>
 
           {/* Animated Flow Stepper HUD Overlay */}
           {activeFlow && currentStep && (
-            <div className="absolute bottom-4 left-4 right-4 z-20 mx-auto max-w-2xl rounded-2xl border border-[#B8FF45]/40 bg-[#141414]/95 p-4 shadow-2xl backdrop-blur-md">
+            <div className="absolute bottom-4 left-4 right-4 z-20 mx-auto max-w-2xl rounded-2xl border border-primary/40 bg-card/95 dark:bg-[#111D30]/95 p-4 shadow-2xl backdrop-blur-md">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#B8FF45]">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
                   {activeFlow.name} • Step {currentStep.stepNumber} of{" "}
                   {activeFlow.steps.length}
                 </span>
@@ -754,7 +806,7 @@ export function ExplorerWorkspace({
                       setIsPlaying(false);
                       setFlowStepIdx((i) => Math.max(0, i - 1));
                     }}
-                    className="rounded-lg border border-white/10 bg-[#181818] p-1.5 text-[#F5F5F0] hover:border-[#B8FF45]/50"
+                    className="rounded-lg border border-border bg-card dark:bg-[#17243A] p-1.5 text-foreground hover:border-primary/50"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
@@ -762,7 +814,7 @@ export function ExplorerWorkspace({
                     type="button"
                     aria-label={isPlaying ? "Pause flow" : "Play flow"}
                     onClick={() => setIsPlaying((p) => !p)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#B8FF45] px-2.5 py-1 text-xs font-semibold text-[#101010]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground"
                   >
                     {isPlaying ? (
                       <>
@@ -783,7 +835,7 @@ export function ExplorerWorkspace({
                         Math.min(activeFlow.steps.length - 1, i + 1)
                       );
                     }}
-                    className="rounded-lg border border-white/10 bg-[#181818] p-1.5 text-[#F5F5F0] hover:border-[#B8FF45]/50"
+                    className="rounded-lg border border-border bg-card dark:bg-[#17243A] p-1.5 text-foreground hover:border-primary/50"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -794,7 +846,7 @@ export function ExplorerWorkspace({
                       setFlowStepIdx(0);
                       setIsPlaying(true);
                     }}
-                    className="rounded-lg border border-white/10 bg-[#181818] p-1.5 text-[#A3A3A3] hover:text-[#F5F5F0]"
+                    className="rounded-lg border border-border bg-card dark:bg-[#17243A] p-1.5 text-muted-foreground hover:text-foreground"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -805,20 +857,20 @@ export function ExplorerWorkspace({
                       setIsPlaying(false);
                       setActiveFlowId(null);
                     }}
-                    className="ml-1 rounded-lg border border-white/10 bg-[#181818] p-1.5 text-[#A3A3A3] hover:text-[#F5F5F0]"
+                    className="ml-1 rounded-lg border border-border bg-card dark:bg-[#17243A] p-1.5 text-muted-foreground hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
 
-              <h3 className="mt-2 text-sm font-bold text-[#F5F5F0]">
+              <h3 className="mt-2 text-sm font-bold text-foreground">
                 {currentStep.title}
               </h3>
-              <p className="mt-1 text-xs text-[#F5F5F0]/90">
+              <p className="mt-1 text-xs text-foreground/90">
                 {currentStep.summary}
               </p>
-              <p className="mt-1.5 font-mono text-[11px] text-[#A3A3A3]">
+              <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
                 Internal: {currentStep.internalDetail}
               </p>
             </div>
@@ -826,33 +878,39 @@ export function ExplorerWorkspace({
 
           {/* Deterministic Rule-Based Simulator Overlay */}
           {simOpen && (
-            <div className="absolute left-4 top-4 z-20 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-[#B8FF45]/35 bg-[#141414]/95 p-4 shadow-2xl backdrop-blur-md">
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-2.5">
+            <div className="absolute left-4 top-4 z-20 w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-primary/35 bg-card/95 dark:bg-[#111D30]/95 p-4 shadow-2xl backdrop-blur-md">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-[#B8FF45]" />
-                  <span className="font-mono text-xs font-semibold text-[#F5F5F0]">
-                    Rule-Based Cluster Simulator
+                  <Activity className="h-4 w-4 text-primary" />
+                  <span className="font-mono text-xs font-semibold text-foreground">
+                    {isDocker
+                      ? "Container Runtime Simulator"
+                      : "Rule-Based Cluster Simulator"}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSimOpen(false)}
                   aria-label="Close simulator"
-                  className="text-[#A3A3A3] hover:text-[#F5F5F0]"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <p className="mt-2 rounded bg-[#B8FF45]/10 px-2 py-1 font-mono text-[10px] text-[#B8FF45]">
-                SIMULATED METRICS (not connected to a live cluster)
+              <p className="mt-2 rounded bg-primary/10 px-2 py-1 font-mono text-[10px] text-primary">
+                {isDocker
+                  ? "SIMULATED METRICS (not connected to a live Docker daemon)"
+                  : "SIMULATED METRICS (not connected to a live cluster)"}
               </p>
 
               <div className="mt-3 space-y-3 text-xs">
                 <div>
                   <div className="flex justify-between">
-                    <span className="text-[#A3A3A3]">Replicas</span>
-                    <span className="font-mono font-semibold text-[#F5F5F0]">
+                    <span className="text-muted-foreground">
+                      {isDocker ? "Container Instances" : "Replicas"}
+                    </span>
+                    <span className="font-mono font-semibold text-foreground">
                       {simInput.replicas}
                     </span>
                   </div>
@@ -867,14 +925,14 @@ export function ExplorerWorkspace({
                         replicas: Number(e.target.value),
                       }))
                     }
-                    className="mt-1 w-full accent-[#B8FF45]"
+                    className="mt-1 w-full accent-primary"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between">
-                    <span className="text-[#A3A3A3]">CPU Utilization</span>
-                    <span className="font-mono font-semibold text-[#F5F5F0]">
+                    <span className="text-muted-foreground">CPU Utilization</span>
+                    <span className="font-mono font-semibold text-foreground">
                       {simInput.cpuUtilization}%
                     </span>
                   </div>
@@ -889,14 +947,14 @@ export function ExplorerWorkspace({
                         cpuUtilization: Number(e.target.value),
                       }))
                     }
-                    className="mt-1 w-full accent-[#B8FF45]"
+                    className="mt-1 w-full accent-primary"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between">
-                    <span className="text-[#A3A3A3]">Memory Limit</span>
-                    <span className="font-mono font-semibold text-[#F5F5F0]">
+                    <span className="text-muted-foreground">Memory Limit</span>
+                    <span className="font-mono font-semibold text-foreground">
                       {simInput.memoryLimitMb} Mi
                     </span>
                   </div>
@@ -912,30 +970,34 @@ export function ExplorerWorkspace({
                         memoryLimitMb: Number(e.target.value),
                       }))
                     }
-                    className="mt-1 w-full accent-[#B8FF45]"
+                    className="mt-1 w-full accent-primary"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className={`grid gap-2 ${isDocker ? "grid-cols-1" : "grid-cols-2"}`}>
+                  {!isDocker && (
+                    <label className="block">
+                      <span className="text-muted-foreground">Worker Nodes</span>
+                      <select
+                        value={simInput.workerNodes}
+                        onChange={(e) =>
+                          setSimInput((s) => ({
+                            ...s,
+                            workerNodes: Number(e.target.value),
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-border bg-background dark:bg-[#17243A] px-2 py-1.5 text-xs text-foreground"
+                      >
+                        <option value={1}>1 Node</option>
+                        <option value={2}>2 Nodes</option>
+                        <option value={3}>3 Nodes</option>
+                      </select>
+                    </label>
+                  )}
                   <label className="block">
-                    <span className="text-[#A3A3A3]">Worker Nodes</span>
-                    <select
-                      value={simInput.workerNodes}
-                      onChange={(e) =>
-                        setSimInput((s) => ({
-                          ...s,
-                          workerNodes: Number(e.target.value),
-                        }))
-                      }
-                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#181818] px-2 py-1.5 text-xs text-[#F5F5F0]"
-                    >
-                      <option value={1}>1 Node</option>
-                      <option value={2}>2 Nodes</option>
-                      <option value={3}>3 Nodes</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="text-[#A3A3A3]">Pod Health</span>
+                    <span className="text-muted-foreground">
+                      {isDocker ? "Container Health" : "Pod Health"}
+                    </span>
                     <select
                       value={simInput.podHealth}
                       onChange={(e) =>
@@ -944,39 +1006,43 @@ export function ExplorerWorkspace({
                           podHealth: e.target.value as SimulationStateInput["podHealth"],
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-white/10 bg-[#181818] px-2 py-1.5 text-xs text-[#F5F5F0]"
+                      className="mt-1 w-full rounded-lg border border-border bg-background dark:bg-[#17243A] px-2 py-1.5 text-xs text-foreground"
                     >
                       <option value="healthy">Healthy</option>
-                      <option value="oom-killed">OOMKilled</option>
-                      <option value="crash-loop">CrashLoopBackOff</option>
+                      <option value="oom-killed">OOMKilled (Exit 137)</option>
+                      <option value="crash-loop">
+                        {isDocker ? "Restart Loop" : "CrashLoopBackOff"}
+                      </option>
                     </select>
                   </label>
                 </div>
 
-                <label className="flex items-center justify-between rounded-lg border border-white/10 bg-[#181818] px-3 py-2">
-                  <span className="text-[#A3A3A3]">Simulate Node 2 Failure</span>
-                  <input
-                    type="checkbox"
-                    checked={simInput.nodeHealth === "node-2-down"}
-                    onChange={(e) =>
-                      setSimInput((s) => ({
-                        ...s,
-                        nodeHealth: e.target.checked
-                          ? "node-2-down"
-                          : "all-ready",
-                      }))
-                    }
-                    className="accent-[#B8FF45]"
-                  />
-                </label>
+                {!isDocker && (
+                  <label className="flex items-center justify-between rounded-lg border border-border bg-secondary/60 dark:bg-[#17243A] px-3 py-2">
+                    <span className="text-muted-foreground">Simulate Node 2 Failure</span>
+                    <input
+                      type="checkbox"
+                      checked={simInput.nodeHealth === "node-2-down"}
+                      onChange={(e) =>
+                        setSimInput((s) => ({
+                          ...s,
+                          nodeHealth: e.target.checked
+                            ? "node-2-down"
+                            : "all-ready",
+                        }))
+                      }
+                      className="accent-primary"
+                    />
+                  </label>
+                )}
               </div>
 
-              <div className="mt-3 space-y-2 border-t border-white/[0.08] pt-3">
-                <div className="font-mono text-[11px] font-semibold text-[#F5F5F0]">
+              <div className="mt-3 space-y-2 border-t border-border pt-3">
+                <div className="font-mono text-[11px] font-semibold text-foreground">
                   {simResult.summary}
                 </div>
                 {simResult.explanations.map((exp, i) => (
-                  <p key={i} className="text-[11px] leading-relaxed text-[#A3A3A3]">
+                  <p key={i} className="text-[11px] leading-relaxed text-muted-foreground">
                     • {exp}
                   </p>
                 ))}
@@ -986,8 +1052,8 @@ export function ExplorerWorkspace({
                       key={i}
                       className={`rounded px-2 py-1 ${
                         ev.type === "Warning"
-                          ? "bg-[#FFB84D]/10 text-[#FFB84D]"
-                          : "bg-white/5 text-[#A3A3A3]"
+                          ? "bg-amber-500/12 text-amber-700 dark:text-[#FFB84D]"
+                          : "bg-secondary text-muted-foreground"
                       }`}
                     >
                       [{ev.reason}] {ev.object}: {ev.message}
@@ -1002,7 +1068,7 @@ export function ExplorerWorkspace({
             <button
               type="button"
               onClick={() => setInspectorOpen(true)}
-              className="absolute right-4 top-4 z-10 rounded-full border border-white/15 bg-[#181818] px-3.5 py-1.5 font-mono text-xs text-[#F5F5F0] shadow-lg hover:border-[#B8FF45]"
+              className="absolute right-4 top-4 z-10 rounded-full border border-border bg-secondary/60 dark:bg-card dark:bg-[#17243A] px-3.5 py-1.5 font-mono text-xs text-foreground shadow-lg hover:border-primary"
             >
               Open Inspector
             </button>
@@ -1011,13 +1077,13 @@ export function ExplorerWorkspace({
 
         {/* Right Component Inspector Panel */}
         {inspectorOpen && (
-          <aside className="flex w-full flex-col border-t border-white/[0.08] bg-[#141414] lg:h-[620px] lg:w-[380px] lg:border-l lg:border-t-0">
-            <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-3.5">
+          <aside className="flex w-full flex-col border-t border-border bg-card dark:bg-[#111D30] lg:h-[620px] lg:w-[380px] lg:border-l lg:border-t-0">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
               <div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[#B8FF45]">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-primary">
                   {selectedNodeData.componentType}
                 </div>
-                <h2 className="text-base font-bold text-[#F5F5F0]">
+                <h2 className="text-base font-bold text-foreground">
                   {selectedNodeData.label}
                 </h2>
               </div>
@@ -1025,7 +1091,7 @@ export function ExplorerWorkspace({
                 type="button"
                 aria-label="Collapse inspector"
                 onClick={() => setInspectorOpen(false)}
-                className="rounded-lg p-1 text-[#A3A3A3] hover:bg-white/5 hover:text-[#F5F5F0]"
+                className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1033,22 +1099,22 @@ export function ExplorerWorkspace({
 
             <div className="flex-1 space-y-5 overflow-y-auto p-5 text-sm">
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                   Overview
                 </h3>
-                <p className="mt-1.5 leading-relaxed text-[#F5F5F0]/90">
+                <p className="mt-1.5 leading-relaxed text-foreground/90">
                   {selectedNodeData.overview}
                 </p>
               </div>
 
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                   Responsibilities
                 </h3>
-                <ul className="mt-1.5 space-y-1.5 text-xs text-[#A3A3A3]">
+                <ul className="mt-1.5 space-y-1.5 text-xs text-muted-foreground">
                   {selectedNodeData.responsibilities.map((r) => (
                     <li key={r} className="flex gap-2">
-                      <span className="text-[#B8FF45]">•</span>
+                      <span className="text-primary">•</span>
                       <span>{r}</span>
                     </li>
                   ))}
@@ -1056,17 +1122,17 @@ export function ExplorerWorkspace({
               </div>
 
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                   How It Works
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#A3A3A3]">
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {selectedNodeData.howItWorks}
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center justify-between">
-                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Configuration / Command
                   </h3>
                   <button
@@ -1074,20 +1140,20 @@ export function ExplorerWorkspace({
                     onClick={() =>
                       handleCopy("node-cfg", selectedNodeData.configExample)
                     }
-                    className="inline-flex items-center gap-1 font-mono text-[10px] text-[#B8FF45]"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] text-primary"
                   >
                     <Copy className="h-3 w-3" />
                     {copiedKey === "node-cfg" ? "Copied" : "Copy"}
                   </button>
                 </div>
-                <pre className="mt-1.5 overflow-x-auto rounded-xl border border-white/[0.08] bg-[#101010] p-3 font-mono text-[11px] text-[#F5F5F0]">
+                <pre className="mt-1.5 overflow-x-auto rounded-xl border border-[#273449] bg-[#0B1220] p-3 font-mono text-[11px] text-[#F8FAFC]">
                   {selectedNodeData.configExample}
                 </pre>
               </div>
 
               {selectedNodeData.relatedComponents.length > 0 && (
                 <div>
-                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Related Components
                   </h3>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -1096,7 +1162,7 @@ export function ExplorerWorkspace({
                         key={relId}
                         type="button"
                         onClick={() => setSelectedNodeId(relId)}
-                        className="rounded-full border border-white/10 bg-[#181818] px-2.5 py-1 font-mono text-[11px] text-[#F5F5F0] hover:border-[#B8FF45]/60 hover:text-[#B8FF45]"
+                        className="rounded-full border border-border bg-card dark:bg-[#17243A] px-2.5 py-1 font-mono text-[11px] text-foreground hover:border-primary/60 hover:text-primary"
                       >
                         {relId}
                       </button>
@@ -1107,19 +1173,19 @@ export function ExplorerWorkspace({
 
               {selectedNodeData.troubleshooting.length > 0 && (
                 <div>
-                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Troubleshooting
                   </h3>
                   {selectedNodeData.troubleshooting.map((t, i) => (
                     <div
                       key={i}
-                      className="mt-2 rounded-xl border border-white/[0.08] bg-[#181818] p-3 text-xs"
+                      className="mt-2 rounded-xl border border-border bg-secondary/50 dark:bg-[#17243A] p-3 text-xs"
                     >
-                      <div className="font-semibold text-[#FFB84D]">
+                      <div className="font-semibold text-amber-600 dark:text-[#FFB84D]">
                         {t.symptom}
                       </div>
-                      <p className="mt-1 text-[#A3A3A3]">{t.cause}</p>
-                      <p className="mt-1 text-[#B8FF45]">Fix: {t.fix}</p>
+                      <p className="mt-1 text-muted-foreground">{t.cause}</p>
+                      <p className="mt-1 text-primary">Fix: {t.fix}</p>
                     </div>
                   ))}
                 </div>
@@ -1127,18 +1193,18 @@ export function ExplorerWorkspace({
 
               {selectedNodeData.interviewQuestions.length > 0 && (
                 <div>
-                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-[#A3A3A3]">
+                  <h3 className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                     Interview Question
                   </h3>
                   {selectedNodeData.interviewQuestions.map((qa, i) => (
                     <div
                       key={i}
-                      className="mt-2 rounded-xl border border-white/[0.08] bg-[#181818] p-3 text-xs"
+                      className="mt-2 rounded-xl border border-border bg-secondary/50 dark:bg-[#17243A] p-3 text-xs"
                     >
-                      <div className="font-semibold text-[#F5F5F0]">
+                      <div className="font-semibold text-foreground">
                         Q: {qa.question}
                       </div>
-                      <p className="mt-1.5 leading-relaxed text-[#A3A3A3]">
+                      <p className="mt-1.5 leading-relaxed text-muted-foreground">
                         {qa.answer}
                       </p>
                     </div>
@@ -1147,18 +1213,18 @@ export function ExplorerWorkspace({
               )}
 
               {/* Learning Progress Tracker */}
-              <div className="rounded-xl border border-white/[0.08] bg-[#181818] p-3.5">
+              <div className="rounded-xl border border-border bg-secondary/60 dark:bg-[#17243A] p-3.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F5F5F0]">
+                  <span className="font-semibold text-foreground">
                     Learning Progress
                   </span>
-                  <span className="font-mono text-[#B8FF45]">
+                  <span className="font-mono text-primary">
                     {progressPct}%
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full bg-[#B8FF45] transition-all duration-300"
+                    className="h-full bg-primary transition-all duration-300"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -1170,18 +1236,18 @@ export function ExplorerWorkspace({
                         key={sec.id}
                         type="button"
                         onClick={() => toggleSectionDone(sec.id)}
-                        className="flex w-full items-start gap-2 rounded-lg p-1.5 text-left text-xs transition hover:bg-white/5"
+                        className="flex w-full items-start gap-2 rounded-lg p-1.5 text-left text-xs transition hover:bg-accent"
                       >
                         <CheckCircle2
                           className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                            done ? "text-[#B8FF45]" : "text-white/25"
+                            done ? "text-primary" : "text-muted-foreground/40"
                           }`}
                         />
                         <span
                           className={
                             done
-                              ? "text-[#A3A3A3] line-through"
-                              : "text-[#F5F5F0]"
+                              ? "text-muted-foreground line-through"
+                              : "text-foreground"
                           }
                         >
                           {sec.title}
@@ -1197,14 +1263,14 @@ export function ExplorerWorkspace({
       </div>
 
       {/* Bottom Collapsible & Resizable Learning Panel */}
-      <section className="border-t border-white/[0.08] bg-[#141414]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] px-4 py-2.5 sm:px-6">
+      <section className="border-t border-border bg-card dark:bg-[#111D30]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-6">
           <div className="flex flex-wrap items-center gap-1">
             {(
               [
                 ["overview", "Overview"],
                 ["how-it-works", "How it works"],
-                ["yaml", "YAML / Configuration"],
+                ["yaml", isDocker ? "Dockerfile & Compose" : "YAML / Configuration"],
                 ["cli", "CLI commands"],
                 ["troubleshooting", "Troubleshooting"],
                 ["interview", "Interview questions"],
@@ -1219,8 +1285,8 @@ export function ExplorerWorkspace({
                 }}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   bottomTab === key
-                    ? "bg-[#B8FF45] font-semibold text-[#101010]"
-                    : "text-[#A3A3A3] hover:bg-white/5 hover:text-[#F5F5F0]"
+                    ? "bg-primary font-semibold text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 }`}
               >
                 {label}
@@ -1234,7 +1300,7 @@ export function ExplorerWorkspace({
               onClick={() =>
                 setBottomSize((s) => (s === "tall" ? "normal" : "tall"))
               }
-              className="rounded-lg border border-white/10 bg-[#181818] px-2.5 py-1 font-mono text-[11px] text-[#A3A3A3] hover:text-[#F5F5F0]"
+              className="rounded-lg border border-border bg-card dark:bg-[#17243A] px-2.5 py-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
             >
               {bottomSize === "tall" ? "Compact" : "Expand"}
             </button>
@@ -1246,7 +1312,7 @@ export function ExplorerWorkspace({
                   s === "collapsed" ? "normal" : "collapsed"
                 )
               }
-              className="rounded-lg border border-white/10 bg-[#181818] p-1 text-[#A3A3A3] hover:text-[#F5F5F0]"
+              className="rounded-lg border border-border bg-card dark:bg-[#17243A] p-1 text-muted-foreground hover:text-foreground"
             >
               {bottomSize === "collapsed" ? (
                 <ChevronUp className="h-4 w-4" />
@@ -1266,19 +1332,19 @@ export function ExplorerWorkspace({
             <div className="mx-auto max-w-6xl">
               {bottomTab === "overview" && (
                 <div className="grid gap-6 md:grid-cols-2">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#181818] p-5">
-                    <div className="font-mono text-xs text-[#B8FF45]">
+                  <div className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-5">
+                    <div className="font-mono text-xs text-primary">
                       BEGINNER PERSPECTIVE
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-[#F5F5F0]/90">
+                    <p className="mt-2 text-sm leading-relaxed text-foreground/90">
                       {architecture.beginnerOverview}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#181818] p-5">
-                    <div className="font-mono text-xs text-[#B8FF45]">
+                  <div className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-5">
+                    <div className="font-mono text-xs text-primary">
                       PRODUCTION ARCHITECTURE
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-[#A3A3A3]">
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                       {architecture.advancedOverview}
                     </p>
                   </div>
@@ -1287,27 +1353,27 @@ export function ExplorerWorkspace({
 
               {bottomTab === "how-it-works" && (
                 <div className="grid gap-4 md:grid-cols-2">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#181818] p-5">
-                    <h3 className="font-semibold text-[#F5F5F0]">
+                  <div className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-5">
+                    <h3 className="font-semibold text-foreground">
                       Core Architectural Principles
                     </h3>
-                    <ul className="mt-3 space-y-2 text-sm text-[#A3A3A3]">
+                    <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                       {architecture.howItWorksOverview.map((item) => (
                         <li key={item} className="flex gap-2">
-                          <span className="text-[#B8FF45]">→</span>
+                          <span className="text-primary">→</span>
                           <span>{item}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#181818] p-5">
-                    <h3 className="font-semibold text-[#F5F5F0]">
+                  <div className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-5">
+                    <h3 className="font-semibold text-foreground">
                       Common Mistakes to Avoid
                     </h3>
-                    <ul className="mt-3 space-y-2 text-sm text-[#A3A3A3]">
+                    <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                       {architecture.commonMistakes.map((m) => (
                         <li key={m} className="flex gap-2">
-                          <span className="text-[#FFB84D]">!</span>
+                          <span className="text-amber-600 dark:text-[#FFB84D]">!</span>
                           <span>{m}</span>
                         </li>
                       ))}
@@ -1317,25 +1383,35 @@ export function ExplorerWorkspace({
               )}
 
               {bottomTab === "yaml" && (
-                <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
-                  <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#181818] px-4 py-2 font-mono text-xs">
-                    <span className="text-[#A3A3A3]">
-                      deployment-and-service.yaml (editable sandbox)
+                <div className="overflow-hidden rounded-2xl border border-border">
+                  <div className="flex items-center justify-between border-b border-border bg-card dark:bg-[#17243A] px-4 py-2 font-mono text-xs">
+                    <span className="text-muted-foreground">
+                      {isDocker
+                        ? "Dockerfile + docker-compose.yml (editable sandbox)"
+                        : "deployment-and-service.yaml (editable sandbox)"}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopy("yaml", yamlCode)}
-                      className="inline-flex items-center gap-1 text-[#B8FF45]"
+                      className="inline-flex items-center gap-1 text-primary"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                      {copiedKey === "yaml" ? "Copied" : "Copy YAML"}
+                      {copiedKey === "yaml"
+                        ? "Copied"
+                        : isDocker
+                          ? "Copy Config"
+                          : "Copy YAML"}
                     </button>
                   </div>
                   <CodeEditor
                     value={yamlCode}
                     onChange={setYamlCode}
                     onRun={() => setSimOpen(true)}
-                    label="Kubernetes YAML manifest editor"
+                    label={
+                      isDocker
+                        ? "Dockerfile and Compose manifest editor"
+                        : "Kubernetes YAML manifest editor"
+                    }
                     language="javascript"
                     height="h-60"
                   />
@@ -1347,24 +1423,24 @@ export function ExplorerWorkspace({
                   {architecture.cliCommands.map((c) => (
                     <div
                       key={c.command}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#181818] p-4"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card dark:bg-[#17243A] p-4"
                     >
                       <div className="min-w-0">
-                        <code className="block truncate font-mono text-xs font-semibold text-[#B8FF45]">
+                        <code className="block truncate font-mono text-xs font-semibold text-primary">
                           $ {c.command}
                         </code>
-                        <p className="mt-1 text-xs text-[#A3A3A3]">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {c.description}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleCopy(c.command, c.command)}
-                        className="shrink-0 rounded p-1 text-[#A3A3A3] hover:text-[#F5F5F0]"
+                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
                         aria-label={`Copy ${c.command}`}
                       >
                         {copiedKey === c.command ? (
-                          <Check className="h-3.5 w-3.5 text-[#B8FF45]" />
+                          <Check className="h-3.5 w-3.5 text-primary" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
@@ -1379,16 +1455,16 @@ export function ExplorerWorkspace({
                   {architecture.troubleshootingScenarios.map((sc) => (
                     <div
                       key={sc.symptom}
-                      className="rounded-2xl border border-white/[0.08] bg-[#181818] p-4 text-xs"
+                      className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-4 text-xs"
                     >
-                      <div className="font-semibold text-[#FFB84D]">
+                      <div className="font-semibold text-amber-600 dark:text-[#FFB84D]">
                         {sc.symptom}
                       </div>
-                      <p className="mt-2 text-[#A3A3A3]">
-                        <strong className="text-[#F5F5F0]">Cause:</strong>{" "}
+                      <p className="mt-2 text-muted-foreground">
+                        <strong className="text-foreground">Cause:</strong>{" "}
                         {sc.cause}
                       </p>
-                      <p className="mt-2 text-[#B8FF45]">
+                      <p className="mt-2 text-primary">
                         <strong>Fix:</strong> {sc.fix}
                       </p>
                     </div>
@@ -1401,12 +1477,12 @@ export function ExplorerWorkspace({
                   {architecture.interviewQuestions.map((qa) => (
                     <div
                       key={qa.question}
-                      className="rounded-2xl border border-white/[0.08] bg-[#181818] p-4 text-xs"
+                      className="rounded-2xl border border-border bg-card dark:bg-[#17243A] p-4 text-xs"
                     >
-                      <div className="font-semibold text-[#F5F5F0]">
+                      <div className="font-semibold text-foreground">
                         {qa.question}
                       </div>
-                      <p className="mt-2 leading-relaxed text-[#A3A3A3]">
+                      <p className="mt-2 leading-relaxed text-muted-foreground">
                         {qa.answer}
                       </p>
                     </div>

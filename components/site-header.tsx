@@ -65,7 +65,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-card/85 backdrop-blur-md transition-colors dark:bg-[#0B1220]/85">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-5 sm:px-8">
         <Link href="/" className="flex shrink-0 items-center gap-3">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary p-1.5 shadow-sm">
@@ -85,7 +85,7 @@ export function SiteHeader() {
         <nav
           ref={navRef}
           onMouseLeave={syncActivePill}
-          className="relative hidden items-center gap-1 rounded-full border border-border bg-card p-1.5 lg:flex"
+          className="relative hidden items-center gap-1 rounded-full border border-border bg-card p-1.5 shadow-[0_2px_10px_var(--shadow-soft)] lg:flex"
         >
           <span
             aria-hidden="true"
@@ -96,7 +96,7 @@ export function SiteHeader() {
               transition:
                 "transform 0.38s var(--ease-spring, cubic-bezier(0.34, 1.36, 0.64, 1)), width 0.38s var(--ease-spring, cubic-bezier(0.34, 1.36, 0.64, 1)), opacity 0.2s ease",
             }}
-            className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 rounded-full bg-border/90 backdrop-blur-sm"
+            className="pointer-events-none absolute bottom-1.5 left-0 top-1.5 rounded-full border border-primary/15 bg-secondary backdrop-blur-sm"
           />
           {mainNav.map((item) => {
             const isActive =
@@ -111,8 +111,8 @@ export function SiteHeader() {
                 className={cn(
                   "relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors xl:px-3.5 xl:text-sm",
                   isActive
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary font-semibold"
+                    : "text-muted-foreground hover:text-primary",
                 )}
               >
                 {item.title}
@@ -124,14 +124,14 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center gap-2.5">
           <form onSubmit={handleSearch} className="hidden 2xl:block">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <Input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
                 aria-label="Search blog"
-                className="h-9 w-36 rounded-full border-border bg-card pl-9 text-sm 2xl:w-44"
+                className="h-9 w-36 rounded-full border-border bg-card pl-9 text-sm text-foreground placeholder:text-[var(--text-muted)] focus-visible:border-primary 2xl:w-44"
               />
             </div>
           </form>
@@ -139,7 +139,7 @@ export function SiteHeader() {
             href="/newsletter"
             data-magnetic=""
             data-cursor="button"
-            className="hidden rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background transition-opacity hover:opacity-90 sm:inline-flex"
+            className="hidden rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_2px_12px_var(--glow-primary)] transition-colors hover:bg-[var(--primary-hover)] sm:inline-flex"
           >
             Newsletter
           </Link>

@@ -8,11 +8,11 @@ export function LatestAINews({ items }: { items: NewsPost[] }) {
   if (items.length === 0) return null;
 
   return (
-    <section className="border-t border-border/80 bg-background">
+    <section className="border-t border-border bg-white transition-colors dark:bg-[#0B1220]">
       <div className="mx-auto max-w-[1260px] px-6 py-20 sm:px-8 lg:py-24">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
+            <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               <Newspaper className="h-3.5 w-3.5" />
               Latest AI News
             </p>
@@ -24,7 +24,7 @@ export function LatestAINews({ items }: { items: NewsPost[] }) {
           <Link
             href="/news"
             data-cursor="button"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-opacity hover:opacity-80"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-[var(--primary-hover)]"
           >
             All AI briefings
             <ArrowRight className="h-4 w-4" />
@@ -37,13 +37,10 @@ export function LatestAINews({ items }: { items: NewsPost[] }) {
               key={item.slug}
               href={`/news/${item.slug}`}
               data-cursor="Read"
-              className="group flex h-full flex-col rounded-2xl border border-border bg-card/75 p-6 backdrop-blur-md transition-all duration-200 hover:-translate-y-1 hover:border-primary/50"
+              className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-[0_2px_12px_var(--shadow-soft)] transition-all duration-200 hover:-translate-y-1 hover:border-primary/50 hover:bg-accent/50 hover:shadow-[0_12px_28px_var(--glow-primary)] dark:hover:bg-[#17243A]"
             >
               <div className="flex items-center justify-between gap-2">
-                <Badge
-                  variant="secondary"
-                  className="font-mono text-[11px] uppercase text-primary"
-                >
+                <Badge variant="secondary" className="font-mono text-[11px] uppercase">
                   {item.type}
                 </Badge>
                 <span className="font-mono text-xs text-muted-foreground">
@@ -59,9 +56,9 @@ export function LatestAINews({ items }: { items: NewsPost[] }) {
                 {item.excerpt}
               </p>
 
-              <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-3.5 font-mono text-xs text-muted-foreground">
+              <div className="mt-5 flex items-center justify-between border-t border-border pt-3.5 font-mono text-xs text-muted-foreground">
                 <span>{item.readingTime}</span>
-                <span>{item.sources.length} sources</span>
+                <span className="font-semibold text-primary">Read more →</span>
               </div>
             </Link>
           ))}

@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import { useTheme } from "next-themes";
 import * as THREE from "three";
 
 interface NeuralCoreProps {
   reducedMotion: boolean;
   compact?: boolean;
+  isDark?: boolean;
 }
 
-function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
+function NeuralSphere({ reducedMotion, compact, isDark = true }: NeuralCoreProps) {
   const groupRef = useRef<THREE.Group>(null);
   const particlesRef = useRef<THREE.Points>(null);
   const pointerTarget = useRef({ x: 0, y: 0 });
@@ -127,20 +129,21 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
 
   return (
     <>
-      <ambientLight intensity={0.45} />
-      <pointLight position={[3.5, 3.5, 4]} intensity={1.8} color="#B8FF45" />
-      <pointLight position={[-4, -2, -3]} intensity={0.7} color="#6EE7B7" />
+      <ambientLight intensity={isDark ? 0.48 : 0.72} />
+      <pointLight position={[3.5, 3.5, 4]} intensity={1.9} color={isDark ? "#38BDF8" : "#0284C7"} />
+      <pointLight position={[-4, -2, -3]} intensity={0.95} color="#6366F1" />
+      <pointLight position={[0, 4, -4]} intensity={0.65} color="#818CF8" />
 
       <group ref={groupRef}>
         {/* Translucent Neural Core */}
         <mesh>
           <sphereGeometry args={[1.05, 32, 32]} />
           <meshStandardMaterial
-            color="#171717"
-            emissive="#B8FF45"
-            emissiveIntensity={0.12}
+            color={isDark ? "#111D30" : "#E0F2FE"}
+            emissive={isDark ? "#38BDF8" : "#0284C7"}
+            emissiveIntensity={isDark ? 0.14 : 0.22}
             transparent
-            opacity={0.42}
+            opacity={isDark ? 0.46 : 0.55}
             roughness={0.25}
             metalness={0.6}
           />
@@ -150,10 +153,10 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
         <mesh>
           <icosahedronGeometry args={[1.38, 1]} />
           <meshBasicMaterial
-            color="#B8FF45"
+            color="#6366F1"
             wireframe
             transparent
-            opacity={0.14}
+            opacity={isDark ? 0.2 : 0.28}
           />
         </mesh>
 
@@ -165,7 +168,11 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
               args={[linePositions, 3]}
             />
           </bufferGeometry>
-          <lineBasicMaterial color="#B8FF45" transparent opacity={0.34} />
+          <lineBasicMaterial
+            color={isDark ? "#38BDF8" : "#0284C7"}
+            transparent
+            opacity={isDark ? 0.36 : 0.44}
+          />
         </lineSegments>
 
         {/* Spherical Neural Nodes */}
@@ -178,9 +185,9 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
           </bufferGeometry>
           <pointsMaterial
             size={0.052}
-            color="#F5F5F0"
+            color={isDark ? "#F8FAFC" : "#101B2D"}
             transparent
-            opacity={0.9}
+            opacity={isDark ? 0.92 : 0.85}
             sizeAttenuation
           />
         </points>
@@ -200,8 +207,8 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
             >
               <sphereGeometry args={[active ? 0.11 : 0.072, 16, 16]} />
               <meshStandardMaterial
-                color="#B8FF45"
-                emissive="#B8FF45"
+                color={isDark ? "#38BDF8" : "#0284C7"}
+                emissive={isDark ? "#38BDF8" : "#38BDF8"}
                 emissiveIntensity={active ? 2.4 : 1.1}
               />
             </mesh>
@@ -218,9 +225,9 @@ function NeuralSphere({ reducedMotion, compact }: NeuralCoreProps) {
           </bufferGeometry>
           <pointsMaterial
             size={0.036}
-            color="#B8FF45"
+            color={isDark ? "#818CF8" : "#6366F1"}
             transparent
-            opacity={0.58}
+            opacity={isDark ? 0.62 : 0.72}
             sizeAttenuation
           />
         </points>
@@ -237,6 +244,8 @@ export function NeuralCore3D({
   compact?: boolean;
 }) {
   const [webglOk, setWebglOk] = useState(true);
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme !== "light";
 
   useEffect(() => {
     try {
@@ -252,7 +261,7 @@ export function NeuralCore3D({
     return (
       <div className="flex h-full w-full items-center justify-center rounded-3xl border border-border bg-card/70 p-8 text-center">
         <div>
-          <div className="mx-auto mb-4 h-24 w-24 rounded-full border border-primary/50 bg-primary/10 shadow-[0_0_50px_rgba(184,255,69,0.22)]" />
+          <div className="mx-auto mb-4 h-24 w-24 rounded-full border border-primary/50 bg-primary/10 shadow-[0_0_50px_rgba(56,189,248,0.22)]" />
           <p className="font-mono text-xs uppercase tracking-widest text-primary">
             AI Neural Core
           </p>
@@ -272,7 +281,7 @@ export function NeuralCore3D({
       aria-label="Interactive 3D AI Neural Core visualization"
       className="h-full w-full"
     >
-      <NeuralSphere reducedMotion={reducedMotion} compact={compact} />
+      <NeuralSphere reducedMotion={reducedMotion} compact={compact} isDark={isDark} />
     </Canvas>
   );
 }

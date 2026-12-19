@@ -54,15 +54,13 @@ export const ZoneNode = memo(function ZoneNode({
         height: data.height,
         borderColor: data.isActiveSection
           ? data.accentHex
-          : data.isOuterCluster
-            ? "rgba(184, 255, 69, 0.28)"
-            : "rgba(255, 255, 255, 0.12)",
+          : undefined,
       }}
       className={`rounded-2xl border transition-all duration-300 ${
         data.isOuterCluster
-          ? "border-dashed bg-[#131512]/55"
-          : "bg-[#151517]/70"
-      } ${data.isActiveSection ? "shadow-[0_0_32px_rgba(184,255,69,0.12)]" : ""} ${
+          ? "border-dashed border-primary/40 bg-[#EAF2FA]/60 dark:border-[#38BDF8]/35 dark:bg-[#0B1220]/65"
+          : "border-[#CBD5E1] bg-white/75 dark:border-white/15 dark:bg-[#111D30]/70"
+      } ${data.isActiveSection ? "shadow-[0_0_32px_var(--glow-primary)]" : ""} ${
         data.isDimmed ? "opacity-35" : "opacity-100"
       }`}
     >
@@ -72,11 +70,11 @@ export const ZoneNode = memo(function ZoneNode({
             style={{ backgroundColor: data.accentHex }}
             className="h-2 w-2 rounded-full"
           />
-          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#F5F5F0]">
+          <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-foreground">
             {data.title}
           </span>
         </div>
-        <span className="font-mono text-[10px] text-[#A3A3A3]">
+        <span className="font-mono text-[10px] text-muted-foreground">
           {data.subtitle}
         </span>
       </div>
@@ -90,32 +88,32 @@ const GROUP_STYLES: Record<
 > = {
   external: {
     badge: "EXTERNAL",
-    accent: "text-[#F5F5F0] border-white/15 bg-white/5",
+    accent: "text-[#101B2D] border-[#CBD5E1] bg-[#F1F5F9] dark:text-[#F8FAFC] dark:border-white/15 dark:bg-white/5",
     Icon: Globe,
   },
   networking: {
     badge: "NETWORKING",
-    accent: "text-[#7CF2C8] border-[#7CF2C8]/30 bg-[#7CF2C8]/10",
+    accent: "text-[#0F766E] border-[#14B8A6]/35 bg-[#F0FDFA] dark:text-[#7CF2C8] dark:border-[#7CF2C8]/30 dark:bg-[#7CF2C8]/10",
     Icon: Network,
   },
   "control-plane": {
     badge: "CONTROL PLANE",
-    accent: "text-[#B8FF45] border-[#B8FF45]/30 bg-[#B8FF45]/10",
+    accent: "text-[#0369A1] border-[#0284C7]/25 bg-[#E0F2FE] dark:text-[#38BDF8] dark:border-[#38BDF8]/30 dark:bg-[#38BDF8]/10",
     Icon: ShieldCheck,
   },
   storage: {
     badge: "STATE STORE",
-    accent: "text-[#FFB84D] border-[#FFB84D]/30 bg-[#FFB84D]/10",
+    accent: "text-[#B45309] border-[#F59E0B]/35 bg-[#FFFBEB] dark:text-[#FFB84D] dark:border-[#FFB84D]/30 dark:bg-[#FFB84D]/10",
     Icon: Database,
   },
   "worker-node": {
     badge: "WORKER NODE",
-    accent: "text-[#9D8CFF] border-[#9D8CFF]/30 bg-[#9D8CFF]/10",
+    accent: "text-[#4F46E5] border-[#6366F1]/25 bg-[#EEF2FF] dark:text-[#9D8CFF] dark:border-[#9D8CFF]/30 dark:bg-[#9D8CFF]/10",
     Icon: Server,
   },
   workload: {
     badge: "WORKLOAD",
-    accent: "text-[#B8FF45] border-[#B8FF45]/25 bg-[#B8FF45]/10",
+    accent: "text-[#0369A1] border-[#0284C7]/25 bg-[#E0F2FE] dark:text-[#38BDF8] dark:border-[#38BDF8]/25 dark:bg-[#38BDF8]/10",
     Icon: Box,
   },
 };
@@ -135,46 +133,46 @@ export const InfraNode = memo(function InfraNode({
   const Icon = getSpecificIcon(id, data.group);
 
   const borderClass = data.isSelected
-    ? "border-[#B8FF45] ring-2 ring-[#B8FF45]/30 shadow-[0_0_28px_rgba(184,255,69,0.22)]"
+    ? "border-primary ring-2 ring-primary/30 shadow-[0_0_24px_var(--glow-primary)]"
     : data.isHighlighted
-      ? "border-[#B8FF45]/80 shadow-[0_0_22px_rgba(184,255,69,0.16)]"
+      ? "border-primary/80 shadow-[0_0_18px_var(--glow-primary)]"
       : data.simStatus?.tone === "error"
-        ? "border-[#FF6B6B]/70 shadow-[0_0_20px_rgba(255,107,107,0.15)]"
+        ? "border-red-500/80 shadow-[0_0_18px_rgba(239,68,68,0.18)]"
         : data.simStatus?.tone === "warn"
-          ? "border-[#FFB84D]/70"
-          : "border-white/10 hover:border-white/25";
+          ? "border-amber-500/80"
+          : "border-[var(--border-strong)] hover:border-primary/50 dark:border-white/10 dark:hover:border-white/25";
 
   return (
     <div
-      className={`min-w-[205px] max-w-[225px] rounded-xl border bg-[#161616]/95 px-3.5 py-3 text-left transition-all duration-200 ${borderClass} ${
+      className={`min-w-[205px] max-w-[225px] rounded-xl border bg-card px-3.5 py-3 text-left shadow-[0_2px_10px_var(--shadow-soft)] transition-all duration-200 dark:bg-[#17243A]/95 ${borderClass} ${
         data.isDimmed ? "opacity-35" : "opacity-100"
       }`}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2 !w-2 !border-[#101010] !bg-[#B8FF45]/80"
+        className="!h-2 !w-2 !border-card !bg-primary"
       />
       <Handle
         type="target"
         id="top"
         position={Position.Top}
-        className="!h-2 !w-2 !border-[#101010] !bg-[#B8FF45]/80"
+        className="!h-2 !w-2 !border-card !bg-primary"
       />
 
       <div className="flex items-center justify-between gap-2">
         <span
-          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider border ${style.accent}`}
+          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider ${style.accent}`}
         >
           <Icon className="h-2.5 w-2.5" />
           {style.badge}
         </span>
       </div>
 
-      <div className="mt-2 text-sm font-semibold leading-tight text-[#F5F5F0]">
+      <div className="mt-2 text-sm font-semibold leading-tight text-foreground">
         {data.label}
       </div>
-      <div className="mt-0.5 font-mono text-[11px] text-[#A3A3A3]">
+      <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
         {data.subtitle}
       </div>
 
@@ -182,10 +180,10 @@ export const InfraNode = memo(function InfraNode({
         <div
           className={`mt-2 truncate rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
             data.simStatus.tone === "error"
-              ? "bg-[#FF6B6B]/15 text-[#FF8A8A]"
+              ? "bg-red-500/12 text-red-600 dark:bg-[#FF6B6B]/15 dark:text-[#FF8A8A]"
               : data.simStatus.tone === "warn"
-                ? "bg-[#FFB84D]/15 text-[#FFB84D]"
-                : "bg-[#B8FF45]/10 text-[#B8FF45]"
+                ? "bg-amber-500/15 text-amber-700 dark:bg-[#FFB84D]/15 dark:text-[#FFB84D]"
+                : "bg-primary/12 text-primary"
           }`}
         >
           {data.simStatus.statusLabel}
@@ -195,13 +193,13 @@ export const InfraNode = memo(function InfraNode({
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-[#101010] !bg-[#B8FF45]/80"
+        className="!h-2 !w-2 !border-card !bg-primary"
       />
       <Handle
         type="source"
         id="bottom"
         position={Position.Bottom}
-        className="!h-2 !w-2 !border-[#101010] !bg-[#B8FF45]/80"
+        className="!h-2 !w-2 !border-card !bg-primary"
       />
     </div>
   );

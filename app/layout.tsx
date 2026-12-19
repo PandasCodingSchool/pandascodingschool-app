@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -9,7 +9,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { getOrganizationJsonLd, getWebsiteJsonLd } from "@/lib/json-ld";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
 });
@@ -84,7 +84,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Organization Structured Data */}
@@ -102,10 +102,9 @@ export default function RootLayout({
           }}
         />
         <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
+          attribute={["class", "data-theme"]}
+          defaultTheme="system"
           enableSystem
-          disableTransitionOnChange
         >
           <ReelonAnimations />
           <SiteHeader />

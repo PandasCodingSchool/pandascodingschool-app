@@ -27,7 +27,119 @@ export interface SimulationResult {
   events: SimulatedEvent[];
 }
 
-export function runSimulation(input: SimulationStateInput): SimulationResult {
+function runDockerSimulation(input: SimulationStateInput): SimulationResult {
+  const oomRisk = input.memoryLimitMb < 256 || input.podHealth === "oom-killed";
+  const crashRisk = input.podHealth === "crash-loop";
+  const totalInstances = Math.max(1, input.replicas);
+
+  let readyReplicas = totalInstances;
+  let failedReplicas = 0;
+  if (oomRisk || crashRisk) {
+    failedReplicas = Math.max(1, Math.ceil(totalInstances / 2));
+    readyReplicas = Math.max(0, totalInstances - failedReplicas);
+  }
+
+  const nodeOverrides: SimulationResult["nodeOverrides"] = {};
+  const explanations: string[] = [];
+  const events: SimulatedEvent[] = [];
+
+  if (oomRisk) {
+    nodeOverrides["app-container"] = {
+      statusLabel: "SIMULATED: OOMKilled (Exit 137)",
+      tone: "error",
+    };
+    nodeOverrides["cgroups-ns"] = {
+      statusLabel: `SIMULATED: ${input.memoryLimitMb}Mi Cap Hit`,
+      tone: "error",
+    };
+    explanations.push(
+      input.memoryLimitMb < 256
+        ? `Container cgroup limit (--memory=${input.memoryLimitMb}m) is below the 256Mi heap footprint; Linux kernel killed PID 1 with Exit Code 137.`
+        : "Simulated OOMKilled state: containerd-shim caught Exit Code 137 after cgroup memory exhaustion."
+    );
+    events.push({
+      type: "Warning",
+      reason: "OOMKilled",
+      object: "container/api-service",
+      message: `Simulated: docker inspect reports State.OOMKilled=true ExitCode=137 (limit ${input.memoryLimitMb}Mi).`,
+    });
+  } else if (crashRisk) {
+    nodeOverrides["app-container"] = {
+      statusLabel: "SIMULATED: Restarting (Exit 1)",
+      tone: "error",
+    };
+    nodeOverrides["containerd-shim"] = {
+      statusLabel: "SIMULATED: Restart Policy Loop",
+      tone: "warn",
+    };
+    explanations.push(
+      "Container PID 1 exited non-zero on boot. With `--restart unless-stopped`, containerd re-invokes runc in exponential backoff and bridge endpoints drop."
+    );
+    events.push({
+      type: "Warning",
+      reason: "Restarting",
+      object: "container/api-service",
+      message: "Simulated: Restarting container (exit code 1) after failed healthcheck.",
+    });
+  } else {
+    nodeOverrides["app-container"] = {
+      statusLabel: `SIMULATED: Up (${totalInstances}x Healthy)`,
+      tone: "ok",
+    };
+  }
+
+  if (input.cpuUtilization >= 75) {
+    nodeOverrides["cgroups-ns"] = {
+      statusLabel: `SIMULATED: CPU ${input.cpuUtilization}% Throttled`,
+      tone: "warn",
+    };
+    explanations.push(
+      `CPU utilization (${input.cpuUtilization}%) is nearing the cgroup --cpus quota; consider scaling Compose replicas (--scale api=${Math.min(6, totalInstances + 1)}) behind a reverse proxy.`
+    );
+    events.push({
+      type: "Normal",
+      reason: "CPUThrottle",
+      object: "cgroup/api-service",
+      message: `Simulated: CPU throttling above 75% load across ${totalInstances} container instance(s).`,
+    });
+  }
+
+  if (explanations.length === 0) {
+    explanations.push(
+      `All ${readyReplicas}/${totalInstances} Docker container(s) share read-only image layers via OverlayFS lowerdir and stay cleanly under cgroup limits (${input.memoryLimitMb}Mi RAM, ${input.cpuUtilization}% CPU).`
+    );
+    events.push({
+      type: "Normal",
+      reason: "Started",
+      object: "compose/app-net",
+      message: `Simulated: Bridge network DNS (127.0.0.11) and Named Volume pgdata healthy for ${readyReplicas} instance(s).`,
+    });
+  }
+
+  const summary = `SIMULATED DOCKER HOST: ${readyReplicas}/${totalInstances} Up • ${failedReplicas} Exited • ${input.memoryLimitMb}Mi cgroup Cap`;
+
+  return {
+    desiredReplicas: totalInstances,
+    readyReplicas,
+    pendingReplicas: 0,
+    failedReplicas,
+    activeWorkerNodes: 1,
+    hpaRecommendedReplicas: totalInstances,
+    nodeOverrides,
+    summary,
+    explanations,
+    events,
+  };
+}
+
+export function runSimulation(
+  input: SimulationStateInput,
+  architectureSlug = "kubernetes-cluster"
+): SimulationResult {
+  if (architectureSlug === "docker-engine") {
+    return runDockerSimulation(input);
+  }
+
   const activeWorkerNodes =
     input.nodeHealth === "node-2-down"
       ? Math.max(1, input.workerNodes - 1)

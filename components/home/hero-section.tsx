@@ -103,11 +103,15 @@ export function HeroSection({
   }, []);
 
   return (
-    <section className="relative overflow-hidden border-b border-border/80 bg-background">
+    <section className="relative overflow-hidden border-b border-border bg-[#F5F8FC] transition-colors dark:bg-[#0B1220]">
       {/* Subtle radial glow behind 3D Neural Core */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-[-8%] top-[8%] h-[480px] w-[480px] rounded-full bg-primary/10 blur-[120px]"
+        className="pointer-events-none absolute right-[-8%] top-[8%] h-[480px] w-[480px] rounded-full bg-[#38BDF8]/18 blur-[120px] dark:bg-[#38BDF8]/12"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[-10%] left-[25%] h-[360px] w-[360px] rounded-full bg-[#6366F1]/12 blur-[120px] dark:bg-[#6366F1]/10"
       />
 
       <div className="mx-auto grid max-w-[1260px] items-center gap-10 px-6 py-12 sm:px-8 lg:min-h-[calc(100vh-84px)] lg:grid-cols-12 lg:gap-8 lg:py-14">
@@ -117,9 +121,9 @@ export function HeroSection({
             initial={reducedMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex w-fit items-center gap-2.5 rounded-full border border-border bg-card/80 px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground backdrop-blur-sm"
+            className="inline-flex w-fit items-center gap-2.5 rounded-full border border-border bg-card/90 px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground shadow-2xs backdrop-blur-sm"
           >
-            <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_#B8FF45]" />
+            <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_var(--glow-primary)]" />
             ENGINEERING THE NEXT GENERATION OF AI
           </motion.div>
 
@@ -127,7 +131,7 @@ export function HeroSection({
             initial={reducedMotion ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 text-[clamp(40px,5.6vw,76px)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground"
+            className="mt-6 text-[clamp(42px,5.6vw,84px)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground"
           >
             Build AI systems
             <br />
@@ -162,7 +166,7 @@ export function HeroSection({
               href="/blog"
               data-magnetic=""
               data-cursor="button"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[0_0_24px_rgba(184,255,69,0.22)] transition-all hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[0_6px_24px_var(--glow-primary)] transition-all hover:bg-[var(--primary-hover)]"
             >
               Explore Engineering
               <ArrowRight className="h-4 w-4" />
@@ -171,7 +175,7 @@ export function HeroSection({
               href="/tools"
               data-magnetic=""
               data-cursor="button"
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-7 py-3.5 text-sm font-medium text-foreground backdrop-blur-sm transition-colors hover:border-primary/50 hover:text-primary"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-card px-7 py-3.5 text-sm font-medium text-foreground shadow-2xs backdrop-blur-sm transition-colors hover:border-primary/50 hover:bg-accent hover:text-primary"
             >
               Explore AI Tools
             </Link>
@@ -240,7 +244,7 @@ export function HeroSection({
                     ease: "easeInOut",
                   },
                 }}
-                className={`pointer-events-none absolute ${card.pos} hidden items-center gap-2.5 rounded-xl border border-white/10 bg-card/75 px-3.5 py-2.5 shadow-xl backdrop-blur-md sm:flex`}
+                className={`pointer-events-none absolute ${card.pos} hidden items-center gap-2.5 rounded-xl border border-border bg-card/90 px-3.5 py-2.5 shadow-[0_12px_32px_var(--shadow-soft)] backdrop-blur-md dark:border-white/10 dark:bg-[#17243A]/85 sm:flex`}
               >
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
                   <Icon className="h-3.5 w-3.5" />

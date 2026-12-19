@@ -1,0 +1,1019 @@
+{
+  "slug": "docker-engine",
+  "title": "Docker Engine & Container Architecture",
+  "subtitle": "Docker CLI, dockerd, BuildKit, containerd, runc, OverlayFS Layers & Bridge Networking",
+  "description": "Explore how Docker builds layered OCI images, spawns isolated Linux containers through containerd and runc, manages copy-on-write filesystems, and routes container-to-container traffic.",
+  "category": "Containers",
+  "difficulty": "Beginner",
+  "estimatedMinutes": 20,
+  "featured": true,
+  "recentlyAdded": true,
+  "learningPath": "Production Containers & CI/CD",
+  "tags": [
+    "Docker",
+    "containerd",
+    "runc",
+    "BuildKit",
+    "OverlayFS",
+    "Docker Compose"
+  ],
+  "prerequisites": [
+    "Basic Linux terminal commands and processes",
+    "Understanding of ports, TCP/HTTP, and environment variables",
+    "Familiarity with application dependencies and build steps"
+  ],
+  "objectives": [
+    "Distinguish what the Docker CLI, dockerd daemon, containerd, and runc actually do",
+    "Explain how read-only image layers combine with a thin writable container layer via OverlayFS",
+    "Trace `docker build` and `docker run` from Dockerfile to an isolated PID 1 process",
+    "Diagnose container networking issues, Exit Code 137 (OOM), and lost container data"
+  ],
+  "beginnerOverview": "Think of Docker as shipping freight in standardized steel containers. Your Dockerfile is the packing recipe, the Image is a sealed, read-only shipping crate with everything pre-installed, and a Container is an active, running instance of that crate. Instead of installing Node, Python, or Postgres directly on your laptop, Docker runs each service inside an isolated Linux box that behaves identically on macOS, Linux, CI, and cloud servers.",
+  "advancedOverview": "Docker implements a decoupled client-server architecture built around OCI standards. The Docker CLI communicates over a Unix socket or TLS REST API with `dockerd`, which orchestrates BuildKit builds, bridge networking (`docker0` + `veth` + `iptables`), and volume mounts while delegating image pull/storage and container lifecycle to `containerd`. `containerd` forks `containerd-shim` per running container and invokes `runc` to configure Linux namespaces (`pid`, `net`, `mnt`, `ipc`, `uts`), `cgroups v2` resource ceilings, `seccomp` filters, and an OverlayFS rootfs mount.",
+  "howItWorksOverview": [
+    "Containers are regular Linux processes isolated by kernel namespaces and throttled by cgroups—not lightweight virtual machines with separate guest kernels.",
+    "Docker images consist of immutable, content-addressable SHA256 filesystem layers cached and shared across containers.",
+    "OverlayFS merges read-only `lowerdir` image layers with a single container-specific writable `upperdir` so 10 containers share 99% of disk blocks.",
+    "User-defined bridge networks include Docker's embedded DNS (`127.0.0.11`), allowing services to reach each other by container name."
+  ],
+  "yamlManifest": "# Multi-stage Dockerfile (builder + minimal distroless runtime)\nFROM node:22-alpine AS builder\nWORKDIR /app\nCOPY package.json pnpm-lock.yaml ./\nRUN corepack enable && pnpm install --frozen-lockfile\nCOPY . .\nRUN pnpm build\n\nFROM gcr.io/distroless/nodejs22-debian12 AS runner\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=builder /app/dist ./dist\nCOPY --from=builder /app/node_modules ./node_modules\nUSER 1001\nEXPOSE 3000\nCMD [\"dist/server.js\"]\n\n# --- docker-compose.yml ---\n# services:\n#   api:\n#     build: .\n#     ports: [\"8080:3000\"]\n#     environment:\n#       DATABASE_URL: postgres://app:secret@postgres:5432/appdb\n#     deploy:\n#       resources:\n#         limits: { cpus: \"0.50\", memory: \"256M\" }\n#     depends_on: [postgres]\n#   postgres:\n#     image: postgres:16-alpine\n#     volumes: [pgdata:/var/lib/postgresql/data]\n# volumes:\n#   pgdata:",
+  "cliCommands": [
+    {
+      "command": "docker build --target runner -t panda/api:1.0 .",
+      "description": "Build a multi-stage OCI image using BuildKit layer caching and explicit target stage"
+    },
+    {
+      "command": "docker run -d --name api -p 8080:3000 --memory=256m --cpus=0.5 panda/api:1.0",
+      "description": "Start a detached container with host port publishing and strict cgroup CPU/RAM limits"
+    },
+    {
+      "command": "docker ps -a --format 'table {{.Names}}\\t{{.Status}}\\t{{.Ports}}'",
+      "description": "Inspect running and exited containers, exit codes, health status, and published ports"
+    },
+    {
+      "command": "docker inspect -f '{{.State.OOMKilled}} Exit={{.State.ExitCode}}' api",
+      "description": "Verify whether a stopped container crashed due to cgroup out-of-memory termination"
+    },
+    {
+      "command": "docker history panda/api:1.0",
+      "description": "Examine each immutable filesystem layer, instruction size, and cache contribution"
+    },
+    {
+      "command": "docker network inspect bridge && docker stats --no-stream",
+      "description": "Inspect attached container veth IPs alongside live cgroup CPU/Memory usage"
+    }
+  ],
+  "commonMistakes": [
+    "Storing database state inside the thin R/W container layer—removing or recreating the container wipes that data forever unless a Volume is mounted.",
+    "Copying the entire source tree (`COPY . .`) before installing packages, which busts the dependency cache layer on every code edit.",
+    "Running processes as UID 0 (`root`) inside containers or forgetting `--memory` limits on Node/JVM processes.",
+    "Using the default `bridge` network instead of a user-defined bridge (`docker network create` or Compose), losing automatic container DNS resolution."
+  ],
+  "troubleshootingScenarios": [
+    {
+      "symptom": "Container exited immediately with Exit Code 137",
+      "cause": "Linux kernel OOM killer terminated PID 1 after the container exceeded its `--memory` cgroup limit (or `docker stop` sent SIGKILL after grace period).",
+      "fix": "Run `docker inspect -f '{{.State.OOMKilled}}' <name>`, profile heap consumption, or increase memory limits cleanly."
+    },
+    {
+      "symptom": "Cannot reach `http://localhost:8080` even though container is Up",
+      "cause": "Process inside the container bound to `127.0.0.1` instead of `0.0.0.0`, or `-p 8080:3000` host port publishing was omitted.",
+      "fix": "Bind the app server to `0.0.0.0:3000` and verify port forwarding with `docker port <container>`."
+    },
+    {
+      "symptom": "Slow `docker build` re-downloading dependencies on every commit",
+      "cause": "Dockerfile instruction ordering invalidates layer cache before `npm/pnpm/pip install`, or `node_modules` / `.git` aren't in `.dockerignore`.",
+      "fix": "Add a `.dockerignore`, copy lockfiles before source code, and mount BuildKit cache (`RUN --mount=type=cache`)."
+    }
+  ],
+  "interviewQuestions": [
+    {
+      "question": "How is a Docker container different from a Virtual Machine?",
+      "answer": "A VM virtualizes hardware via a hypervisor and boots its own full guest OS kernel, taking gigabytes of RAM and tens of seconds. A Docker container shares the host Linux kernel and isolates a single process tree using namespaces (visibility) and cgroups (resource quotas), booting in milliseconds with minimal overhead."
+    },
+    {
+      "question": "What happens step-by-step when you run `docker run nginx`?",
+      "answer": "The Docker CLI calls `dockerd` over `/var/run/docker.sock`. `dockerd` delegates to `containerd`, which checks local image layers and pulls missing OCI layers from the registry if absent. `containerd` mounts the layers with OverlayFS plus a writable upper layer, spawns `containerd-shim`, and invokes `runc` to create Linux namespaces, cgroups, and execute nginx as PID 1—then `runc` exits while `containerd-shim` stays alive to supervise the container."
+    },
+    {
+      "question": "Why does `COPY . .` at the top of a Dockerfile hurt CI build times?",
+      "answer": "Every Dockerfile instruction builds an immutable filesystem layer keyed by instruction text and input file checksums. Changing any source file invalidates `COPY . .` and every subsequent layer (`RUN npm install`), forcing a full dependency re-install instead of reusing cached layers."
+    }
+  ],
+  "sections": [
+    {
+      "id": "all",
+      "label": "Full Host",
+      "nodeIds": []
+    },
+    {
+      "id": "client-registry",
+      "label": "Client & Registry",
+      "nodeIds": ["docker-cli", "dockerfile", "registry", "dockerd"]
+    },
+    {
+      "id": "daemon-runtime",
+      "label": "Engine & Runtime",
+      "nodeIds": ["dockerd", "buildkit", "containerd", "runc"]
+    },
+    {
+      "id": "storage-network",
+      "label": "Storage & Network",
+      "nodeIds": ["image-layers", "overlayfs", "docker-volume", "bridge-network"]
+    },
+    {
+      "id": "container-app",
+      "label": "App Container",
+      "nodeIds": ["app-container", "containerd-shim", "app-rw-layer", "cgroups-ns"]
+    },
+    {
+      "id": "container-db",
+      "label": "Compose & DNS",
+      "nodeIds": ["external-client", "embedded-dns", "db-container", "compose-stack"]
+    }
+  ],
+  "zones": [
+    {
+      "id": "zone-docker-host",
+      "sectionId": "all",
+      "title": "Docker Host",
+      "subtitle": "Single Linux Host / VM Kernel Boundary",
+      "position": { "x": 285, "y": 12 },
+      "width": 1085,
+      "height": 900,
+      "accentHex": "#38BDF8",
+      "isOuterCluster": true
+    },
+    {
+      "id": "zone-client-registry",
+      "sectionId": "client-registry",
+      "title": "Client & Registry",
+      "subtitle": "CLI + Dockerfile + OCI Hub",
+      "position": { "x": 10, "y": 12 },
+      "width": 245,
+      "height": 470,
+      "accentHex": "#F8FAFC"
+    },
+    {
+      "id": "zone-daemon-runtime",
+      "sectionId": "daemon-runtime",
+      "title": "Engine Control & Runtime",
+      "subtitle": "Click to focus Daemon & Runtime",
+      "position": { "x": 305, "y": 46 },
+      "width": 1045,
+      "height": 225,
+      "accentHex": "#38BDF8"
+    },
+    {
+      "id": "zone-storage-network",
+      "sectionId": "storage-network",
+      "title": "Storage Layers & Virtual Network",
+      "subtitle": "Click to focus Layers & Bridge",
+      "position": { "x": 305, "y": 295 },
+      "width": 1045,
+      "height": 205,
+      "accentHex": "#7CF2C8"
+    },
+    {
+      "id": "zone-container-app",
+      "sectionId": "container-app",
+      "title": "Running App Container",
+      "subtitle": "Click to highlight App Runtime",
+      "position": { "x": 305, "y": 525 },
+      "width": 510,
+      "height": 365,
+      "accentHex": "#818CF8"
+    },
+    {
+      "id": "zone-container-db",
+      "sectionId": "container-db",
+      "title": "Compose Services & DNS",
+      "subtitle": "Click to highlight Multi-Container",
+      "position": { "x": 840, "y": 525 },
+      "width": 510,
+      "height": 365,
+      "accentHex": "#818CF8"
+    }
+  ],
+  "learningSections": [
+    {
+      "id": "sec-engine-runtime",
+      "title": "Inspect Engine Stack (dockerd, BuildKit, containerd, runc)",
+      "description": "Click through the 4 daemon and OCI runtime components to see how Docker delegates builds and process isolation."
+    },
+    {
+      "id": "sec-layers-overlay",
+      "title": "Understand Image Layers & OverlayFS Copy-on-Write",
+      "description": "Compare read-only SHA256 image layers against ephemeral R/W container layers and named Volumes."
+    },
+    {
+      "id": "sec-build-flow",
+      "title": "Run the Build & Container Startup Flow",
+      "description": "Step through Dockerfile -> BuildKit -> Image Layers -> containerd -> runc -> Running App Container."
+    },
+    {
+      "id": "sec-network-flow",
+      "title": "Run the Container Traffic & DNS Flow",
+      "description": "Trace Client -> Port Publishing NAT -> Bridge Network -> App Container -> Embedded DNS -> Postgres + Volume."
+    },
+    {
+      "id": "sec-simulator",
+      "title": "Test Memory Limits & Failures in Simulator",
+      "description": "Adjust cgroup RAM limits, instance count, and crash states to observe OOMKills (Exit 137) and layer isolation."
+    }
+  ],
+  "nodes": [
+    {
+      "id": "docker-cli",
+      "label": "docker CLI",
+      "subtitle": "build • run • push • ps",
+      "componentType": "Client Interface",
+      "group": "external",
+      "position": { "x": 30, "y": 80 },
+      "overview": "Lightweight command-line client that translates human commands (`docker build`, `docker run`) into REST API calls to the Docker Daemon.",
+      "responsibilities": [
+        "Parses flags, Compose files, and environment overrides",
+        "Streams the build context tarball (`.`) filtered by `.dockerignore` to `dockerd`",
+        "Attaches interactive TTY streams (`-it`) or detaches container I/O (`-d`)"
+      ],
+      "howItWorks": "When you run `docker run`, the CLI itself does not create containers—it opens a connection to `/var/run/docker.sock` (or a remote `DOCKER_HOST` SSH/TLS endpoint) and posts JSON payloads to `dockerd`.",
+      "configExample": "export DOCKER_BUILDKIT=1\ndocker build -t api:v1 .\ndocker run -d -p 8080:3000 --name api api:v1",
+      "commands": [
+        "docker version",
+        "docker context ls",
+        "docker logs -f --tail 100 api"
+      ],
+      "relatedComponents": ["dockerd", "dockerfile", "buildkit"],
+      "troubleshooting": [
+        {
+          "symptom": "Cannot connect to the Docker daemon at unix:///var/run/docker.sock",
+          "cause": "`dockerd` service is stopped or user lacks `docker` group permissions on the socket.",
+          "fix": "Start Docker daemon (`sudo systemctl start docker`) or run rootless / verify socket permissions."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Can the `docker` CLI control containers on another machine?",
+          "answer": "Yes—because Docker uses a client-server REST API, pointing `DOCKER_HOST` or `docker context` to a remote SSH/TLS daemon manages remote containers identically."
+        }
+      ]
+    },
+    {
+      "id": "dockerfile",
+      "label": "Dockerfile + Context",
+      "subtitle": "Multi-Stage Build Recipe",
+      "componentType": "Build Manifest",
+      "group": "external",
+      "position": { "x": 30, "y": 215 },
+      "overview": "Declarative text file describing base images, dependencies, compiled artifacts, non-root runtime user, and startup entrypoint.",
+      "responsibilities": [
+        "Defines ordered layers (`FROM`, `COPY`, `RUN`) optimized for build cache reuse",
+        "Separates heavy compiler toolchains from lean final runtime images via multi-stage builds",
+        "Excludes secrets and huge folders (`node_modules`, `.git`) via `.dockerignore`"
+      ],
+      "howItWorks": "Each instruction in a Dockerfile produces a content-hashed layer. Multi-stage `COPY --from=builder` copies only built binaries into a minimal runtime stage (`alpine` or `distroless`), cutting image size and CVE surface by 80–95%.",
+      "configExample": "FROM python:3.12-slim AS builder\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip wheel --wheel-dir=/wheels -r requirements.txt\n\nFROM python:3.12-slim\nCOPY --from=builder /wheels /wheels\nRUN pip install --no-cache /wheels/*",
+      "commands": [
+        "docker build --no-cache -t myapp:clean .",
+        "docker build --progress=plain ."
+      ],
+      "relatedComponents": ["docker-cli", "buildkit", "image-layers"],
+      "troubleshooting": [
+        {
+          "symptom": "Image size exceeds 1.5 GB for a tiny API service",
+          "cause": "Compiler tools, `.git` history, or package caches remain in the final stage.",
+          "fix": "Adopt multi-stage builds with `--no-cache-dir` and a `.dockerignore` file."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is the difference between `CMD` and `ENTRYPOINT`?",
+          "answer": "`ENTRYPOINT` sets the fixed executable for the container, while `CMD` supplies default arguments that are easily overridden by passing extra tokens after `docker run <image>`."
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "label": "OCI Registry",
+      "subtitle": "Docker Hub / GHCR / ECR",
+      "componentType": "Image Distribution",
+      "group": "external",
+      "position": { "x": 30, "y": 350 },
+      "overview": "Content-addressable HTTP artifact store hosting tagged OCI image manifests, multi-arch lists (`amd64`/`arm64`), and compressed layer blobs.",
+      "responsibilities": [
+        "Stores deduplicated image layers indexed by SHA256 digest",
+        "Serves manifests mapping mutable tags (`:latest`, `:1.4.2`) to immutable digests",
+        "Pushes and pulls only layers missing from the host's local store"
+      ],
+      "howItWorks": "When `docker pull` runs, `containerd` fetches the JSON manifest first, compares layer SHA256 digests against local `/var/lib/containerd`, and downloads only the missing compressed tarballs.",
+      "configExample": "docker tag api:1.4.2 ghcr.io/pandacodingschool/api:1.4.2\ndocker push ghcr.io/pandacodingschool/api:1.4.2",
+      "commands": [
+        "docker login ghcr.io",
+        "docker pull --platform linux/amd64 nginx:alpine",
+        "docker manifest inspect nginx:alpine"
+      ],
+      "relatedComponents": ["docker-cli", "containerd", "image-layers"],
+      "troubleshooting": [
+        {
+          "symptom": "`exec format error` when running container in cloud after building on Apple Silicon",
+          "cause": "Built `linux/arm64` image locally and deployed to an `amd64` x86 server.",
+          "fix": "Build multi-arch images using `docker buildx build --platform linux/amd64,linux/arm64 --push`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why should production deployments pin digests or immutable tags instead of `:latest`?",
+          "answer": "`:latest` is mutable and silently changes over time, causing hosts or rollbacks to pull mismatched builds instead of an auditable SHA256 digest."
+        }
+      ]
+    },
+    {
+      "id": "dockerd",
+      "label": "dockerd (Daemon)",
+      "subtitle": "REST API & Orchestrator",
+      "componentType": "Engine Control",
+      "group": "control-plane",
+      "position": { "x": 335, "y": 115 },
+      "overview": "Long-running host daemon listening on `/var/run/docker.sock` that exposes the Docker Engine API and coordinates builds, networks, volumes, and `containerd`.",
+      "responsibilities": [
+        "Terminates CLI REST requests and enforces daemon configuration (`/etc/docker/daemon.json`)",
+        "Manages bridge/overlay virtual networks and local named volumes",
+        "Delegates OCI image operations and container lifecycle calls to `containerd`"
+      ],
+      "howItWorks": "`dockerd` acts as the friendly control layer above lower-level Linux primitives. Since Docker 1.11, `dockerd` does not launch containers directly—it calls `containerd` over gRPC.",
+      "configExample": "{\n  \"log-driver\": \"json-file\",\n  \"log-opts\": { \"max-size\": \"50m\", \"max-file\": \"3\" },\n  \"storage-driver\": \"overlay2\"\n}",
+      "commands": [
+        "docker info",
+        "docker system df",
+        "docker system prune -af"
+      ],
+      "relatedComponents": ["docker-cli", "buildkit", "containerd", "bridge-network", "docker-volume"],
+      "troubleshooting": [
+        {
+          "symptom": "Host `/var/lib/docker` disk reaches 100% full",
+          "cause": "Unbounded container JSON logs or dangling build cache and untagged images.",
+          "fix": "Set `max-size` log rotation in `daemon.json` and run `docker builder prune` / `docker system df`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "If `dockerd` restarts or crashes, must every running container die too?",
+          "answer": "Not if `live-restore: true` is enabled in `daemon.json`, because `containerd-shim` parents each container independently of `dockerd`."
+        }
+      ]
+    },
+    {
+      "id": "buildkit",
+      "label": "BuildKit Builder",
+      "subtitle": "Parallel DAG & Mount Cache",
+      "componentType": "Image Builder",
+      "group": "control-plane",
+      "position": { "x": 585, "y": 115 },
+      "overview": "Modern parallel build engine inside Docker Engine that compiles Dockerfiles as a dependency graph (`LLB`), skipping unused stages and mounting fast package caches.",
+      "responsibilities": [
+        "Analyzes multi-stage dependencies and runs independent stages concurrently",
+        "Supports `--mount=type=cache` for apt/pip/npm and `--mount=type=secret` without baking secrets into layers",
+        "Exports deduplicated OCI image layers and remote cache manifests"
+      ],
+      "howItWorks": "Instead of stepping blindly line-by-line, BuildKit converts Dockerfile steps into an LLB DAG. Only stages reachable from `--target` execute, and cache mounts stay outside final immutable layers.",
+      "configExample": "RUN --mount=type=cache,target=/root/.cache/pip \\\n    pip install -r requirements.txt",
+      "commands": [
+        "docker buildx build --platform linux/amd64 .",
+        "docker builder du",
+        "docker builder prune --keep-storage=5GB"
+      ],
+      "relatedComponents": ["dockerfile", "dockerd", "image-layers"],
+      "troubleshooting": [
+        {
+          "symptom": "SSH keys or API tokens leaked inside `docker history`",
+          "cause": "Passed secrets via `ARG` or `COPY` before `rm`, which persists in prior immutable layers.",
+          "fix": "Use `RUN --mount=type=secret,id=npmrc` in BuildKit so secrets never touch image layers."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Does running `rm -rf /tmp/bigfile` in a later `RUN` instruction shrink an image?",
+          "answer": "No! Each `RUN` creates a new immutable layer; deleting a file only writes an OverlayFS whiteout marker in the new layer while the earlier layer still stores the original bytes."
+        }
+      ]
+    },
+    {
+      "id": "containerd",
+      "label": "containerd",
+      "subtitle": "gRPC Container Supervisor",
+      "componentType": "Daemon Runtime",
+      "group": "control-plane",
+      "position": { "x": 835, "y": 115 },
+      "overview": "CNCF-graduated industry-standard container runtime daemon shared by both Docker and Kubernetes (`CRI`) to manage image pulls, snapshots, and container lifecycles.",
+      "responsibilities": [
+        "Pulls, verifies, and unpacks OCI image layers as OverlayFS snapshots",
+        "Launches a lightweight `containerd-shim` per container for detached supervision",
+        "Calls `runc` to instantiate isolated namespaces and cgroups"
+      ],
+      "howItWorks": "`containerd` cleanly separates high-level Docker developer UX (`dockerd`) from low-level OS syscalls (`runc`), allowing Kubernetes and Docker to share the exact same core container supervisor.",
+      "configExample": "# Managed via dockerd over /run/containerd/containerd.sock\n# Inspect directly with ctr:\nctr -n moby containers ls",
+      "commands": [
+        "docker ps",
+        "sudo systemctl status containerd"
+      ],
+      "relatedComponents": ["dockerd", "registry", "runc", "overlayfs", "containerd-shim"],
+      "troubleshooting": [
+        {
+          "symptom": "Image pull hangs or fails x509 certificate verification",
+          "cause": "Corporate MITM proxy CA missing from Linux host trust store used by `containerd`.",
+          "fix": "Install root CA in `/etc/ssl/certs` and restart `containerd` / `dockerd`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why did Docker extract `containerd` out of `dockerd`?",
+          "answer": "Modularizing container execution into a clean gRPC daemon let `containerd` focus purely on OCI lifecycle and allowed Kubernetes CRI to reuse it without needing `dockerd`."
+        }
+      ]
+    },
+    {
+      "id": "runc",
+      "label": "runc (OCI Runtime)",
+      "subtitle": "Linux Namespaces + cgroups",
+      "componentType": "OCI Low-Level Runtime",
+      "group": "control-plane",
+      "position": { "x": 1085, "y": 115 },
+      "overview": "Minimal single-shot CLI binary compliant with the Open Container Initiative (OCI) specification that asks the Linux kernel to spawn the isolated container process.",
+      "responsibilities": [
+        "Reads `config.json` OCI runtime spec generated by `containerd`",
+        "Issues `clone()` / `unshare()` syscalls for Linux namespaces (`pid`, `net`, `mnt`, `ipc`, `uts`)",
+        "Applies `cgroups` CPU/memory limits, `pivot_root` to OverlayFS mount, and `execve` on PID 1—then exits"
+      ],
+      "howItWorks": "`runc` does not stay running in the background! Once it sets up kernel isolation and hands PID 1 over to `containerd-shim`, `runc` exits immediately.",
+      "configExample": "// OCI config.json snippet (generated internally)\n{\n  \"process\": { \"args\": [\"node\", \"dist/server.js\"] },\n  \"linux\": {\n    \"resources\": { \"memory\": { \"limit\": 268435456 } }\n  }\n}",
+      "commands": [
+        "docker run --memory=256m --cpus=0.5 alpine ps aux",
+        "runc --version"
+      ],
+      "relatedComponents": ["containerd", "containerd-shim", "cgroups-ns"],
+      "troubleshooting": [
+        {
+          "symptom": "`runc create failed: unable to start container process: exec: \"server\": not found`",
+          "cause": "Wrong entrypoint binary path, missing dynamic libc (e.g. Go binary compiled with CGO on `scratch`), or CRLF line endings on shell script.",
+          "fix": "Ensure binary exists and is executable (`chmod +x`), convert `CRLF` to `LF`, or match `musl`/`glibc` base."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Does `runc` keep running while your container is alive?",
+          "answer": "No. `runc` sets up namespaces/cgroups, starts the container entrypoint, hands stdio/reaping over to `containerd-shim`, and immediately exits."
+        }
+      ]
+    },
+    {
+      "id": "image-layers",
+      "label": "Immutable Image Layers",
+      "subtitle": "SHA256 Content-Addressable",
+      "componentType": "Storage Stack",
+      "group": "storage",
+      "position": { "x": 335, "y": 360 },
+      "overview": "Stack of read-only tarball filesystem diffs stored once on disk and shared cleanly across multiple containers built from the same base image.",
+      "responsibilities": [
+        "Deduplicates shared base layers (`alpine`, `node:22`) across dozens of containers",
+        "Enables instant `docker build` cache hits when lower Dockerfile lines remain unchanged",
+        "Guarantees deterministic binary diffs verified by SHA256 digest"
+      ],
+      "howItWorks": "Each layer only stores files added, changed, or whited-out compared to the layer beneath it. Running 20 containers from `nginx:alpine` shares one copy of the read-only image layers in page cache and disk.",
+      "configExample": "# Layer ordering best practice:\nCOPY package.json pnpm-lock.yaml ./   # Cached unless deps change\nRUN pnpm install --frozen-lockfile\nCOPY src ./src                        # Changes frequently -> keep near bottom",
+      "commands": [
+        "docker history --no-trunc panda/api:1.0",
+        "docker images --digests"
+      ],
+      "relatedComponents": ["buildkit", "overlayfs", "registry"],
+      "troubleshooting": [
+        {
+          "symptom": "Different microservices pull gigabytes redundantly",
+          "cause": "Each service uses an unrelated large base image (`ubuntu` vs `debian-slim` vs `alpine`).",
+          "fix": "Standardize organization-wide minimal base images so base layers cache on every host."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How can 10 identical 200 MB containers consume almost zero extra disk space for image files?",
+          "answer": "All 10 containers mount the exact same read-only image layers via OverlayFS `lowerdir`; each container only allocates a tiny separate writable `upperdir` for runtime diffs."
+        }
+      ]
+    },
+    {
+      "id": "overlayfs",
+      "label": "OverlayFS Union Mount",
+      "subtitle": "lowerdir + upperdir = merged",
+      "componentType": "Storage Driver",
+      "group": "storage",
+      "position": { "x": 585, "y": 360 },
+      "overview": "Linux kernel union filesystem (`overlay2`) that presents stacked read-only image layers (`lowerdir`) and one writable container layer (`upperdir`) as a single `/` directory tree.",
+      "responsibilities": [
+        "Merges read-only base layers and writable diff layer transparently into `merged/`",
+        "Executes copy-up on write: modifying a read-only file copies it into `upperdir` first",
+        "Creates whiteout character device files (`0/0`) to hide deleted lower files without mutating base layers"
+      ],
+      "howItWorks": "Reads look up files from top (`upperdir`) downward (`lowerdir`). Writes to new files go straight to `upperdir`, while writes to existing image files trigger copy-up into `upperdir` so other containers remain unaffected.",
+      "configExample": "# Inspect OverlayFS LowerDir / UpperDir / MergedDir:\ndocker inspect --format '{{json .GraphDriver.Data}}' <container>",
+      "commands": [
+        "docker inspect <container> | grep -A 6 GraphDriver",
+        "docker diff <container>"
+      ],
+      "relatedComponents": ["image-layers", "app-rw-layer", "docker-volume"],
+      "troubleshooting": [
+        {
+          "symptom": "High write latency or bloated container size during heavy DB/log writes",
+          "cause": "Heavy random writes hitting Copy-on-Write OverlayFS inside the container's `upperdir`.",
+          "fix": "Mount a Docker Named Volume (`-v pgdata:/var/lib/...`) to bypass OverlayFS directly onto the host filesystem."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why shouldn't database files live in the OverlayFS writable layer?",
+          "answer": "Copy-on-Write imposes copy-up overhead on mutations, and container removal permanently deletes `upperdir`. Databases belong on Docker Volumes."
+        }
+      ]
+    },
+    {
+      "id": "docker-volume",
+      "label": "Volumes & Bind Mounts",
+      "subtitle": "Persistent Host Storage",
+      "componentType": "Persistent Storage",
+      "group": "storage",
+      "position": { "x": 835, "y": 360 },
+      "overview": "Host-managed directories mounted directly into a container path, bypassing OverlayFS copy-on-write and surviving `docker rm` / image upgrades.",
+      "responsibilities": [
+        "Persists database files, uploads, and state across container restarts and upgrades",
+        "Provides native host filesystem I/O performance without union-mount overhead",
+        "Supports Named Volumes (`/var/lib/docker/volumes/...`) and Bind Mounts (`-v ./src:/app/src`) for dev hot-reload"
+      ],
+      "howItWorks": "Using the Linux `mount --bind` syscall during container setup, `runc` grafts the host volume directory straight over the target path inside the container's mount namespace.",
+      "configExample": "# Named volume for Postgres persistence:\ndocker volume create pgdata\ndocker run -d -v pgdata:/var/lib/postgresql/data postgres:16-alpine",
+      "commands": [
+        "docker volume ls",
+        "docker volume inspect pgdata",
+        "docker run -v $(pwd):/app -w /app node:22-alpine npm test"
+      ],
+      "relatedComponents": ["overlayfs", "db-container", "dockerd"],
+      "troubleshooting": [
+        {
+          "symptom": "`Permission denied` writing inside a bind mount on Linux",
+          "cause": "Container runs as non-root UID (e.g. `1001`), while host bind folder is owned by UID `1000` or `root`.",
+          "fix": "Match `--user $(id -u):$(id -g)` in dev or `chown` the target directory inside an init step."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "When do you prefer a Named Volume over a Bind Mount?",
+          "answer": "Named Volumes are Docker-managed, work cleanly across Docker Desktop/macOS without manual path coupling, and keep production DB files safe; Bind Mounts shine for local source-code hot reloading."
+        }
+      ]
+    },
+    {
+      "id": "bridge-network",
+      "label": "docker0 Bridge & NAT",
+      "subtitle": "veth Pairs + iptables + Port Map",
+      "componentType": "Virtual Networking",
+      "group": "networking",
+      "position": { "x": 1085, "y": 360 },
+      "overview": "Linux virtual Ethernet switch connecting container `veth` interfaces inside an isolated subnet (`172.18.0.0/16`) with host `iptables` NAT for external traffic.",
+      "responsibilities": [
+        "Creates a virtual Ethernet pair (`veth` host end + `eth0` container end) per container",
+        "Programs host `iptables` / `nftables` DNAT (`-p 8080:3000`) and masquerade outbound SNAT",
+        "Isolates container networks from each other unless attached to the same user-defined bridge"
+      ],
+      "howItWorks": "Each container gets its own network namespace (`eth0` at e.g. `172.18.0.2`). One end of its `veth` pipe plugs into the host bridge (`br-xxxx`), allowing packets to jump cleanly between containers and out through host NAT.",
+      "configExample": "docker network create app-net\ndocker run -d --network app-net --name api -p 8080:3000 panda/api:1.0\ndocker run -d --network app-net --name postgres postgres:16-alpine",
+      "commands": [
+        "docker network ls",
+        "docker network inspect app-net",
+        "docker port api"
+      ],
+      "relatedComponents": ["external-client", "app-container", "embedded-dns", "db-container"],
+      "troubleshooting": [
+        {
+          "symptom": "`Connection refused` from container B to container A over localhost",
+          "cause": "`localhost` inside container B refers only to container B's isolated loopback `net` namespace.",
+          "fix": "Attach both to the same user-defined bridge and call container A by service/container name (`http://api:3000`)."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "How does `-p 8080:3000` expose a container port to the host?",
+          "answer": "Docker adds a PREROUTING/DOCKER `iptables` DNAT rule (plus `docker-proxy` userland fallback) forwarding host TCP/8080 traffic through the bridge `veth` pair into container IP port 3000."
+        }
+      ]
+    },
+    {
+      "id": "app-container",
+      "label": "api-service Container",
+      "subtitle": "PID 1 • 172.18.0.2:3000",
+      "componentType": "Running Container",
+      "group": "workload",
+      "position": { "x": 330, "y": 590 },
+      "overview": "Isolated Linux runtime process executing the `api-service` Node/Python server as PID 1 inside its own Mount, PID, IPC, UTS, and Network namespaces.",
+      "responsibilities": [
+        "Executes application entrypoint (`node dist/server.js`) on `0.0.0.0:3000`",
+        "Reads configuration from environment variables (`-e` / `.env`) and connects to `postgres:5432`",
+        "Streams structured JSON logs via `stdout`/`stderr` to Docker log driver"
+      ],
+      "howItWorks": "Inside the container, `ps aux` shows your server as PID 1—completely unaware of host processes or neighboring containers—while on the host kernel it appears as a normal scheduled process controlled by cgroups.",
+      "configExample": "docker run -d --name api \\\n  --network app-net -p 8080:3000 \\\n  -e DATABASE_URL=postgres://app:secret@postgres:5432/appdb \\\n  panda/api:1.0",
+      "commands": [
+        "docker exec -it api sh",
+        "docker logs -f api",
+        "docker top api"
+      ],
+      "relatedComponents": ["containerd-shim", "app-rw-layer", "cgroups-ns", "bridge-network"],
+      "troubleshooting": [
+        {
+          "symptom": "`docker stop api` takes a full 10 seconds before killing the container",
+          "cause": "Shell wrapper (`sh -c`) swallowed `SIGTERM` so PID 1 never gracefully drained connections before `SIGKILL`.",
+          "fix": "Use JSON exec form `CMD [\"node\", \"dist/server.js\"]` so your process is PID 1 and handles `SIGTERM`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why does `CMD [\"node\", \"server.js\"]` (exec form) behave better than `CMD node server.js` (shell form)?",
+          "answer": "Shell form spawns `/bin/sh -c` as PID 1, which often fails to forward `SIGTERM` signals cleanly during shutdown or Kubernetes Pod termination."
+        }
+      ]
+    },
+    {
+      "id": "containerd-shim",
+      "label": "containerd-shim",
+      "subtitle": "Detached Process Reaping",
+      "componentType": "Shim Supervisor",
+      "group": "worker-node",
+      "position": { "x": 575, "y": 590 },
+      "overview": "Tiny per-container parent daemon (`containerd-shim-runc-v2`) sitting between `containerd` and the container's PID 1 to hold open stdio pipes and report exit status.",
+      "responsibilities": [
+        "Allows `runc` to exit immediately after container creation",
+        "Keeps `stdin`/`stdout`/`stderr` pipes open even if `dockerd` or `containerd` restarts",
+        "Reaps zombie child processes and reports container exit codes back to `containerd`"
+      ],
+      "howItWorks": "Because the shim stays directly attached to each container's root process, Docker can upgrade or restart `dockerd` seamlessly (`live-restore`) without terminating live workloads.",
+      "configExample": "# Host process tree:\n# systemd -> containerd -> containerd-shim-runc-v2 -> node dist/server.js",
+      "commands": [
+        "ps aux | grep containerd-shim"
+      ],
+      "relatedComponents": ["runc", "containerd", "app-container"],
+      "troubleshooting": [
+        {
+          "symptom": "Orphan shim processes consuming small RAM after unclean host crash",
+          "cause": "Container exited unexpectedly while socket connection dropped before cleanup.",
+          "fix": "Inspect `docker ps -a` and remove stale exited containers with `docker rm`."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What role does `containerd-shim` play between `containerd` and `runc`?",
+          "answer": "It decouples running containers from `containerd`/`dockerd` restarts by holding open stdio pipes, acting as subreaper, and reporting container exit codes after `runc` exits."
+        }
+      ]
+    },
+    {
+      "id": "app-rw-layer",
+      "label": "Thin R/W Container Layer",
+      "subtitle": "Copy-on-Write Scratch Space",
+      "componentType": "Ephemeral Layer",
+      "group": "storage",
+      "position": { "x": 330, "y": 740 },
+      "overview": "Mutable top OverlayFS `upperdir` allocated uniquely for each running container to absorb runtime temp files, `/tmp`, and local file edits.",
+      "responsibilities": [
+        "Stores files created or edited at runtime without touching underlying image layers",
+        "Tracks modified files visible via `docker diff`",
+        "Gets deleted automatically along with its contents on `docker rm`"
+      ],
+      "howItWorks": "At container creation, Docker allocates an empty `upperdir`. Only modified bytes consume extra disk blocks; unchanged binaries and libraries stay read directly from shared `lowerdir` image layers.",
+      "configExample": "# Hardening production containers with read-only rootfs + tmpfs /tmp:\ndocker run --read-only --tmpfs /tmp:rw,noexec,nosuid panda/api:1.0",
+      "commands": [
+        "docker diff api",
+        "docker ps -s"
+      ],
+      "relatedComponents": ["overlayfs", "app-container", "docker-volume"],
+      "troubleshooting": [
+        {
+          "symptom": "Container rootfs size keeps growing (`docker ps -s` shows large virtual diff)",
+          "cause": "App writes logs or temp uploads to container disk instead of `stdout` or a Volume.",
+          "fix": "Stream logs to `stdout`, use `--tmpfs /tmp`, or `--read-only` to catch accidental local disk writes."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What is `--read-only` useful for in Docker security?",
+          "answer": "It forces the container's thin R/W layer read-only so compromised processes cannot drop malware binaries or tamper with installed code, allowing writes only to explicit `--tmpfs` or Volumes."
+        }
+      ]
+    },
+    {
+      "id": "cgroups-ns",
+      "label": "Namespaces & cgroups v2",
+      "subtitle": "Isolation & CPU/RAM Quotas",
+      "componentType": "Linux Kernel Primitives",
+      "group": "worker-node",
+      "position": { "x": 575, "y": 740 },
+      "overview": "Twin Linux kernel features powering containerization: Namespaces isolate *what a process can see*, while cgroups limit *how much CPU, RAM, PIDs, and I/O it can use*.",
+      "responsibilities": [
+        "Namespaces (`pid`, `net`, `mnt`, `ipc`, `uts`, `user`) provide private process trees, IPs, and rootfs",
+        "cgroups v2 enforce `--memory`, `--cpus`, and `--pids-limit` ceilings",
+        "Triggers Linux OOM killer (Exit Code 137) if memory crosses the hard cgroup limit"
+      ],
+      "howItWorks": "There is no `container` syscall in Linux—`runc` simply combines kernel namespaces, cgroups, Linux capabilities drop, and seccomp syscall filtering around a regular Linux process.",
+      "configExample": "docker run -d \\\n  --memory=256m --memory-swap=256m \\\n  --cpus=0.5 --pids-limit=100 \\\n  --cap-drop=ALL panda/api:1.0",
+      "commands": [
+        "docker stats --no-stream",
+        "lsns -p $(docker inspect -f '{{.State.Pid}}' api)"
+      ],
+      "relatedComponents": ["runc", "app-container"],
+      "troubleshooting": [
+        {
+          "symptom": "One noisy container starves the entire host of RAM or forks 10,000 processes",
+          "cause": "No `--memory` or `--pids-limit` set on `docker run`, letting the container consume 100% of host resources.",
+          "fix": "Set explicit `mem_limit`, CPU quotas, and `pids_limit` on all services."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Explain the difference between Linux namespaces and cgroups.",
+          "answer": "Namespaces control visibility isolation (giving each container its own PID 1, network stack, and mount tree), whereas cgroups control resource metering and hard limits (CPU, RAM, block I/O, PID count)."
+        }
+      ]
+    },
+    {
+      "id": "external-client",
+      "label": "External HTTP Client",
+      "subtitle": "Host Port :8080 -> :3000",
+      "componentType": "External Consumer",
+      "group": "external",
+      "position": { "x": 865, "y": 590 },
+      "overview": "Browser, curl, or upstream reverse proxy (Nginx/Caddy) hitting the host's published port `localhost:8080`.",
+      "responsibilities": [
+        "Sends HTTP/gRPC traffic to the Docker host's mapped port (`-p 8080:3000`)",
+        "Relies on bridge NAT rules to reach the private `172.18.0.2:3000` container socket"
+      ],
+      "howItWorks": "Containers default to private non-routable bridge IPs. Only ports explicitly published with `-p <hostPort>:<containerPort>` are reachable from outside the bridge.",
+      "configExample": "curl -i http://localhost:8080/healthz",
+      "commands": [
+        "curl -sSf http://localhost:8080/healthz"
+      ],
+      "relatedComponents": ["bridge-network", "app-container"],
+      "troubleshooting": [
+        {
+          "symptom": "Port `8080` works locally, even though database `5432` isn't exposed externally",
+          "cause": "Intentional isolation: `EXPOSE 5432` is metadata/bridge-only unless `-p` publishes it to the host.",
+          "fix": "Keep internal databases un-published (`no -p`) so only bridge peers can connect."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Does `EXPOSE 3000` in a Dockerfile publish port 3000 on the host automatically?",
+          "answer": "No! `EXPOSE` is documentation metadata (and used by `-P` random mapping). You still must pass `-p 8080:3000` or Compose `ports:` to bind a host port."
+        }
+      ]
+    },
+    {
+      "id": "embedded-dns",
+      "label": "Embedded Docker DNS",
+      "subtitle": "127.0.0.11 Service Lookup",
+      "componentType": "Service Discovery",
+      "group": "networking",
+      "position": { "x": 1110, "y": 590 },
+      "overview": "Built-in DNS resolver running inside `dockerd` at `127.0.0.11` for user-defined bridge networks, resolving container and Compose service names automatically.",
+      "responsibilities": [
+        "Resolves `postgres` -> `172.18.0.3` dynamically even when containers recreate with new IPs",
+        "Forwards external domain lookups (`api.openai.com`) to host upstream DNS servers"
+      ],
+      "howItWorks": "Docker injects `nameserver 127.0.0.11` into `/etc/resolv.conf` inside containers on user-defined bridges so services never hardcode volatile container IPs.",
+      "configExample": "# Inside app-container:\n# DATABASE_URL=postgres://app:secret@postgres:5432/appdb\ngetent hosts postgres   # -> 172.18.0.3",
+      "commands": [
+        "docker exec api cat /etc/resolv.conf",
+        "docker exec api getent hosts postgres"
+      ],
+      "relatedComponents": ["bridge-network", "app-container", "db-container"],
+      "troubleshooting": [
+        {
+          "symptom": "`ENOTFOUND postgres` even though both containers are running",
+          "cause": "Both containers sit on the legacy default `bridge` network, which disables automatic embedded DNS.",
+          "fix": "Put both containers on a named bridge (`docker network create app-net`) or launch via Docker Compose."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "Why does Docker Compose automatically solve container-to-container discovery?",
+          "answer": "Docker Compose creates a dedicated user-defined bridge network for the stack and attaches every service to it with embedded DNS (`127.0.0.11`) enabled."
+        }
+      ]
+    },
+    {
+      "id": "db-container",
+      "label": "postgres Container",
+      "subtitle": "172.18.0.3:5432 + Volume",
+      "componentType": "Stateful Service",
+      "group": "workload",
+      "position": { "x": 865, "y": 740 },
+      "overview": "Backing PostgreSQL container attached privately to the same `app-net` bridge without exposing port 5432 publicly, persisting data in a Named Volume.",
+      "responsibilities": [
+        "Listens on internal bridge IP `172.18.0.3:5432` reachable only by peer stack containers",
+        "Reads and writes WAL & database pages straight to Named Volume `pgdata`"
+      ],
+      "howItWorks": "Notice the architecture: `api-service` resolves `postgres` via `127.0.0.11`, sends SQL traffic over the `bridge-network` `veth` pairs, and Postgres persists writes straight onto `docker-volume` (`pgdata`) outside OverlayFS.",
+      "configExample": "services:\n  postgres:\n    image: postgres:16-alpine\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app\"]",
+      "commands": [
+        "docker exec -it postgres psql -U app -d appdb",
+        "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' postgres"
+      ],
+      "relatedComponents": ["embedded-dns", "docker-volume", "compose-stack"],
+      "troubleshooting": [
+        {
+          "symptom": "`api` crashes on boot with `ECONNREFUSED postgres:5432` before Postgres finishes init",
+          "cause": "`depends_on` waits only for container start, not DB readiness.",
+          "fix": "Add a `healthcheck` on `postgres` and use `condition: service_healthy` in Compose."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "What happens to your Postgres data if you run `docker compose down` vs `docker compose down -v`?",
+          "answer": "`docker compose down` removes containers and bridge networks while keeping Named Volumes intact; adding `-v` explicitly deletes the Named Volumes too."
+        }
+      ]
+    },
+    {
+      "id": "compose-stack",
+      "label": "Docker Compose Stack",
+      "subtitle": "Multi-Container Declarative Spec",
+      "componentType": "Local & Single-Host Orchestrator",
+      "group": "control-plane",
+      "position": { "x": 1110, "y": 740 },
+      "overview": "Declarative YAML orchestrator (`docker compose up`) that provisions networks, named volumes, build steps, healthchecks, and multiple interconnected containers as one unit.",
+      "responsibilities": [
+        "Creates an isolated user-defined bridge network and persistent Named Volumes automatically",
+        "Enforces dependency startup order (`depends_on` + `service_healthy`)",
+        "Applies consistent CPU/memory limits, environment files, and restart policies"
+      ],
+      "howItWorks": "When you run `docker compose up -d`, Compose diffs your `docker-compose.yml` against existing labeled containers on `dockerd`, creates the bridge + volume first, and boots dependent services in topological order.",
+      "configExample": "services:\n  api:\n    build: .\n    ports: [\"8080:3000\"]\n    depends_on:\n      postgres:\n        condition: service_healthy",
+      "commands": [
+        "docker compose up -d --build",
+        "docker compose logs -f --tail 50",
+        "docker compose ps"
+      ],
+      "relatedComponents": ["dockerd", "bridge-network", "docker-volume", "db-container"],
+      "troubleshooting": [
+        {
+          "symptom": "Code edits don't show up after `docker compose up -d`",
+          "cause": "Compose reused the previously built image instead of rebuilding.",
+          "fix": "Run `docker compose up -d --build` or mount source cleanly with Compose Watch."
+        }
+      ],
+      "interviewQuestions": [
+        {
+          "question": "When does a team outgrow Docker Compose and move to Kubernetes?",
+          "answer": "Docker Compose manages containers on a single host; when you need multi-node high availability, rolling zero-downtime upgrades across servers, autoscaling, and automated node failure rescheduling, Kubernetes takes over."
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e-dockerfile-cli", "source": "dockerfile", "target": "docker-cli", "label": "recipe" },
+    { "id": "e-cli-dockerd", "source": "docker-cli", "target": "dockerd", "label": "docker.sock REST" },
+    { "id": "e-dockerd-buildkit", "source": "dockerd", "target": "buildkit", "label": "build DAG" },
+    { "id": "e-buildkit-layers", "source": "buildkit", "target": "image-layers", "label": "cached SHA256" },
+    { "id": "e-registry-containerd", "source": "registry", "target": "containerd", "label": "pull/push OCI" },
+    { "id": "e-dockerd-containerd", "source": "dockerd", "target": "containerd", "label": "gRPC lifecycle" },
+    { "id": "e-containerd-runc", "source": "containerd", "target": "runc", "label": "OCI spec" },
+    { "id": "e-layers-overlay", "source": "image-layers", "target": "overlayfs", "label": "lowerdir (RO)" },
+    { "id": "e-overlay-rw", "source": "overlayfs", "target": "app-rw-layer", "label": "upperdir (RW)" },
+    { "id": "e-runc-shim", "source": "runc", "target": "containerd-shim", "label": "hands PID 1" },
+    { "id": "e-runc-cgroups", "source": "runc", "target": "cgroups-ns", "label": "clone + limits" },
+    { "id": "e-shim-app", "source": "containerd-shim", "target": "app-container", "label": "stdio + wait" },
+    { "id": "e-rw-app", "source": "app-rw-layer", "target": "app-container", "label": "merged / rootfs" },
+    { "id": "e-cgroups-app", "source": "cgroups-ns", "target": "app-container", "label": "CPU/RAM caps" },
+    { "id": "e-client-bridge", "source": "external-client", "target": "bridge-network", "label": ":8080 -> NAT" },
+    { "id": "e-bridge-app", "source": "bridge-network", "target": "app-container", "label": "veth0 -> :3000" },
+    { "id": "e-app-dns", "source": "app-container", "target": "embedded-dns", "label": "lookup postgres" },
+    { "id": "e-bridge-db", "source": "bridge-network", "target": "db-container", "label": "veth1 -> :5432" },
+    { "id": "e-app-db", "source": "app-container", "target": "db-container", "label": "SQL TCP" },
+    { "id": "e-volume-db", "source": "docker-volume", "target": "db-container", "label": "pgdata mount" },
+    { "id": "e-compose-dockerd", "source": "compose-stack", "target": "dockerd", "label": "orchestrates" }
+  ],
+  "flows": [
+    {
+      "id": "docker-build-run",
+      "name": "Show Build & Run Flow",
+      "description": "Trace how `docker build` + `docker run` go from Dockerfile to a running isolated container.",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "1. CLI Sends Context to dockerd",
+          "activeNodeIds": ["dockerfile", "docker-cli", "dockerd"],
+          "activeEdgeIds": ["e-dockerfile-cli", "e-cli-dockerd"],
+          "summary": "`docker build` packs the context folder (minus `.dockerignore`) and posts it to `dockerd` over `/var/run/docker.sock`.",
+          "internalDetail": "The Docker CLI is purely a REST client. Keeping `.git` and `node_modules` inside `.dockerignore` shrinks the tarball sent over the socket from hundreds of MBs to kilobytes."
+        },
+        {
+          "stepNumber": 2,
+          "title": "2. BuildKit Executes DAG & Caches Layers",
+          "activeNodeIds": ["dockerd", "buildkit", "image-layers"],
+          "activeEdgeIds": ["e-dockerd-buildkit", "e-buildkit-layers"],
+          "summary": "BuildKit builds independent multi-stage paths concurrently and skips re-running unchanged `RUN`/`COPY` layers.",
+          "internalDetail": "Each layer gets a content-addressable SHA256 digest. Only layers added or modified in later instructions are rebuilt and stored read-only on disk."
+        },
+        {
+          "stepNumber": 3,
+          "title": "3. containerd Pulls/Resolves Base Image",
+          "activeNodeIds": ["registry", "dockerd", "containerd"],
+          "activeEdgeIds": ["e-registry-containerd", "e-dockerd-containerd"],
+          "summary": "When `docker run` fires, `dockerd` calls `containerd` over gRPC, which checks local layers and pulls missing digests from the OCI registry.",
+          "internalDetail": "Because image layers are shared globally on the host, starting additional containers from the same base image skips registry downloads completely."
+        },
+        {
+          "stepNumber": 4,
+          "title": "4. OverlayFS Assembles Root Filesystem",
+          "activeNodeIds": ["image-layers", "overlayfs", "app-rw-layer"],
+          "activeEdgeIds": ["e-layers-overlay", "e-overlay-rw"],
+          "summary": "OverlayFS mounts the read-only image layers as `lowerdir` beneath a clean writable `upperdir` for this container.",
+          "internalDetail": "To the container, `merged/` looks like a full private Linux `/` filesystem, while all unmodified OS/runtime bytes stay read-only and shared."
+        },
+        {
+          "stepNumber": 5,
+          "title": "5. runc Applies Namespaces & cgroups",
+          "activeNodeIds": ["containerd", "runc", "cgroups-ns", "containerd-shim"],
+          "activeEdgeIds": ["e-containerd-runc", "e-runc-cgroups", "e-runc-shim"],
+          "summary": "`runc` calls Linux kernel `clone()` for PID/Net/Mount namespaces and sets cgroup v2 CPU/RAM caps, then hands PID 1 to `containerd-shim` and exits.",
+          "internalDetail": "Notice `runc` is only a spawner—once PID 1 starts inside its namespace sandbox, `containerd-shim` supervises stdout/exit codes so `dockerd` restarts don't kill running containers."
+        },
+        {
+          "stepNumber": 6,
+          "title": "6. Application Container Serves PID 1",
+          "activeNodeIds": ["containerd-shim", "app-rw-layer", "cgroups-ns", "app-container"],
+          "activeEdgeIds": ["e-shim-app", "e-rw-app", "e-cgroups-app"],
+          "summary": "Your application runs cleanly as PID 1 inside its sandboxed rootfs, isolated IP (`172.18.0.2`), and strict cgroup resource caps.",
+          "internalDetail": "From the host kernel's point of view, `api-service` is just another Linux process—giving bare-metal speed without booting a guest VM."
+        }
+      ]
+    },
+    {
+      "id": "docker-network-flow",
+      "name": "Show Network & Volume Flow",
+      "description": "Trace inbound traffic from host port 8080 through Bridge NAT, Embedded DNS, Postgres, and Named Volume persistence.",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "1. Compose Provisions Bridge & Volumes",
+          "activeNodeIds": ["compose-stack", "dockerd", "bridge-network", "docker-volume"],
+          "activeEdgeIds": ["e-compose-dockerd"],
+          "summary": "Before starting services, Docker creates the dedicated `app-net` bridge and mounts persistent Named Volume `pgdata`.",
+          "internalDetail": "Using a user-defined bridge enables Docker's embedded DNS server, which the legacy default `bridge` network lacks."
+        },
+        {
+          "stepNumber": 2,
+          "title": "2. Client Hits Published Host Port :8080",
+          "activeNodeIds": ["external-client", "bridge-network"],
+          "activeEdgeIds": ["e-client-bridge"],
+          "summary": "An incoming HTTP request hits `localhost:8080`, where host `iptables` DNAT rewrites the destination to `172.18.0.2:3000`.",
+          "internalDetail": "Only ports explicitly mapped via `-p 8080:3000` cross into the bridge; unmapped ports like Postgres `:5432` stay shielded inside the virtual subnet."
+        },
+        {
+          "stepNumber": 3,
+          "title": "3. Bridge Forwards Over veth to App Container",
+          "activeNodeIds": ["bridge-network", "app-container"],
+          "activeEdgeIds": ["e-bridge-app"],
+          "summary": "Packets traverse the host bridge into `veth0` and enter `api-service`'s private `eth0` network namespace on port 3000.",
+          "internalDetail": "The app process must listen on `0.0.0.0:3000` (all interfaces inside its namespace), not `127.0.0.1`, to accept bridged veth frames."
+        },
+        {
+          "stepNumber": 4,
+          "title": "4. App Looks Up `postgres` via Embedded DNS",
+          "activeNodeIds": ["app-container", "embedded-dns"],
+          "activeEdgeIds": ["e-app-dns"],
+          "summary": "The API queries `/etc/resolv.conf` (`127.0.0.11`) for `postgres` and receives `172.18.0.3` automatically.",
+          "internalDetail": "Service names work even if containers restart and receive fresh dynamic bridge IPs."
+        },
+        {
+          "stepNumber": 5,
+          "title": "5. Container-to-Container SQL Over Bridge",
+          "activeNodeIds": ["app-container", "bridge-network", "db-container"],
+          "activeEdgeIds": ["e-app-db", "e-bridge-db"],
+          "summary": "SQL queries hop container-to-container across the bridge subnet straight to `postgres:5432` without leaving the Docker host.",
+          "internalDetail": "Internal traffic never traverses external public network interfaces or published ports."
+        },
+        {
+          "stepNumber": 6,
+          "title": "6. Postgres Writes Directly to Named Volume",
+          "activeNodeIds": ["db-container", "docker-volume"],
+          "activeEdgeIds": ["e-volume-db"],
+          "summary": "Database commits write directly to the host-backed `pgdata` volume mount, bypassing Copy-on-Write OverlayFS.",
+          "internalDetail": "Even if you delete and upgrade the `postgres:16-alpine` container later, re-attaching `pgdata` keeps every row intact."
+        }
+      ]
+    }
+  ],
+  "simulation": {
+    "defaultReplicas": 2,
+    "defaultCpuUtilization": 45,
+    "defaultMemoryLimitMb": 512,
+    "defaultWorkerNodes": 1,
+    "defaultPodHealth": "healthy",
+    "defaultNodeHealth": "all-ready"
+  }
+}
