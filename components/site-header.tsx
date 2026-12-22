@@ -109,7 +109,7 @@ export function SiteHeader() {
                 data-active={isActive ? "true" : "false"}
                 onMouseEnter={(e) => movePillTo(e.currentTarget)}
                 className={cn(
-                  "relative z-10 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors xl:px-3.5 xl:text-sm",
+                  "relative z-10 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-colors xl:px-3 xl:text-sm",
                   isActive
                     ? "text-primary font-semibold"
                     : "text-muted-foreground hover:text-primary",

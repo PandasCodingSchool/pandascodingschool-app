@@ -111,6 +111,25 @@ export interface NewsPost {
   content: string;
 }
 
+export interface SystemDesignPost {
+  slug: string;
+  title: string;
+  description?: string;
+  date: string;
+  updated?: string;
+  excerpt: string;
+  author: string;
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+  category: string;
+  tags: string[];
+  image?: string;
+  imageAlt?: string;
+  draft?: boolean;
+  readingTime: string;
+  faqs?: FAQItem[];
+  content: string;
+}
+
 export interface NavItem {
   title: string;
   href: string;

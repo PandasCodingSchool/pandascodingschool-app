@@ -4,12 +4,14 @@ import {
   getAllBlogPosts,
   getAllChallenges,
   getAllNewsPosts,
+  getAllSystemDesignPosts,
   getAllTools,
 } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllBlogPosts();
   const newsPosts = getAllNewsPosts();
+  const systemDesignPosts = getAllSystemDesignPosts();
   const tools = getAllTools();
 
   const toDate = (p: { date: string; updated?: string }) =>
@@ -18,7 +20,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     items.length
       ? new Date(Math.max(...items.map((i) => toDate(i).getTime())))
       : undefined;
-  const latest = latestOf([...posts, ...newsPosts]);
+  const latest = latestOf([...posts, ...newsPosts, ...systemDesignPosts]);
+
+  const systemDesignEntries: MetadataRoute.Sitemap = systemDesignPosts.map(
+    (post) => ({
+      url: `${siteConfig.url}/system-design/${post.slug}`,
+      lastModified: new Date(post.updated || post.date),
+    })
+  );
 
   const newsEntries: MetadataRoute.Sitemap = newsPosts.map((post) => ({
     url: `${siteConfig.url}/news/${post.slug}`,
@@ -56,6 +65,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: latest,
     },
     {
+      url: `${siteConfig.url}/system-design`,
+      lastModified: latestOf(systemDesignPosts),
+    },
+    {
       url: `${siteConfig.url}/news`,
       lastModified: latest,
     },
@@ -77,6 +90,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...staticPages,
     ...challengeEntries,
     ...blogEntries,
+    ...systemDesignEntries,
     ...newsEntries,
     ...toolEntries,
   ];

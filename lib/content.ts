@@ -7,11 +7,13 @@ import {
   type BlogPost,
   type Challenge,
   type NewsPost,
+  type SystemDesignPost,
   type Tool,
 } from "@/types";
 
 const BLOG_DIR = path.join(process.cwd(), "content/blog");
 const NEWS_DIR = path.join(process.cwd(), "content/news");
+const SYSTEM_DESIGN_DIR = path.join(process.cwd(), "content/system-design");
 const TOOLS_DIR = path.join(process.cwd(), "content/tools");
 const CHALLENGES_DIR = path.join(process.cwd(), "content/challenges");
 
@@ -346,4 +348,107 @@ export function getNewsPost(slug: string): NewsPost | null {
     readingTime: stats.text,
     content,
   };
+}
+
+export function getAllSystemDesignPosts(): SystemDesignPost[] {
+  ensureDir(SYSTEM_DESIGN_DIR);
+  const files = fs
+    .readdirSync(SYSTEM_DESIGN_DIR)
+    .filter((f) => f.endsWith(".mdx") || f.endsWith(".md"));
+
+  const posts = files
+    .map((filename) => {
+      const filePath = path.join(SYSTEM_DESIGN_DIR, filename);
+      const fileContent = fs.readFileSync(filePath, "utf-8");
+      const { data, content } = matter(fileContent);
+
+      if (data.draft) return null;
+
+      const slug = filename.replace(/\.(mdx|md)$/, "");
+      const stats = readingTime(content);
+
+      return {
+        slug,
+        title: data.title || "Untitled",
+        description: data.description,
+        date: data.date || new Date().toISOString(),
+        updated: data.updated,
+        excerpt: data.excerpt || data.description || "",
+        author: data.author || "Panda Coding School",
+        difficulty: data.difficulty || "Beginner",
+        category: data.category || "System Design",
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        image: data.image,
+        imageAlt: data.imageAlt,
+        draft: data.draft || false,
+        readingTime: stats.text,
+        faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
+        content,
+      } as SystemDesignPost;
+    })
+    .filter(Boolean) as SystemDesignPost[];
+
+  return posts.sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+}
+
+export function getSystemDesignPost(slug: string): SystemDesignPost | null {
+  ensureDir(SYSTEM_DESIGN_DIR);
+  const mdxPath = path.join(SYSTEM_DESIGN_DIR, `${slug}.mdx`);
+  const mdPath = path.join(SYSTEM_DESIGN_DIR, `${slug}.md`);
+  const filePath = fs.existsSync(mdxPath)
+    ? mdxPath
+    : fs.existsSync(mdPath)
+      ? mdPath
+      : null;
+
+  if (!filePath) return null;
+
+  const fileContent = fs.readFileSync(filePath, "utf-8");
+  const { data, content } = matter(fileContent);
+  const stats = readingTime(content);
+
+  return {
+    slug,
+    title: data.title || "Untitled",
+    description: data.description,
+    date: data.date || new Date().toISOString(),
+    updated: data.updated,
+    excerpt: data.excerpt || data.description || "",
+    author: data.author || "Panda Coding School",
+    difficulty: data.difficulty || "Beginner",
+    category: data.category || "System Design",
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    image: data.image,
+    imageAlt: data.imageAlt,
+    draft: data.draft || false,
+    readingTime: stats.text,
+    faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
+    content,
+  };
+}
+
+export function getRelatedSystemDesignPosts(
+  currentSlug: string,
+  limit = 3
+): SystemDesignPost[] {
+  const currentPost = getSystemDesignPost(currentSlug);
+  if (!currentPost) return [];
+
+  const allPosts = getAllSystemDesignPosts().filter(
+    (p) => p.slug !== currentSlug
+  );
+
+  const scored = allPosts.map((post) => {
+    const sharedTags = post.tags.filter((t) =>
+      currentPost.tags.includes(t)
+    ).length;
+    return { post, score: sharedTags * 2 };
+  });
+
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((s) => s.post);
 }

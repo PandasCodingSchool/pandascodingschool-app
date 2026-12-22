@@ -1,5 +1,5 @@
 import { siteConfig } from "@/lib/config";
-import type { BlogPost, Tool } from "@/types";
+import type { BlogPost, SystemDesignPost, Tool } from "@/types";
 
 // Organization schema for the entire site
 export function getOrganizationJsonLd() {
@@ -21,7 +21,10 @@ export function getOrganizationJsonLd() {
 }
 
 // Enhanced Article schema with image support
-export function getArticleJsonLd(post: BlogPost) {
+export function getArticleJsonLd(
+  post: BlogPost | SystemDesignPost,
+  basePath = "/blog"
+) {
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -45,7 +48,7 @@ export function getArticleJsonLd(post: BlogPost) {
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `${siteConfig.url}/blog/${post.slug}`,
+      "@id": `${siteConfig.url}${basePath}/${post.slug}`,
     },
     keywords: post.tags.join(", "),
     articleSection: post.category,

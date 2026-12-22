@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 const footerLinks = {
   Content: [
     { title: "Blog", href: "/blog" },
+    { title: "System Design", href: "/system-design" },
     { title: "Coding Challenges", href: "/challenges" },
     { title: "Playground", href: "/playground" },
     { title: "AI Tools", href: "/tools" },

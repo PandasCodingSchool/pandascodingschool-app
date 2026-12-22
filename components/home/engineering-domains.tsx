@@ -35,12 +35,12 @@ const DOMAINS = [
   },
   {
     eyebrow: "SYSTEMS / 03",
-    title: "System Architecture",
+    title: "System Design",
     description:
-      "Understand distributed systems, microservices, databases and scalable system design.",
-    tags: ["Distributed Systems", "Microservices", "Databases", "Scalability"],
-    cta: "Explore Architecture",
-    href: "/blog/category/architecture",
+      "Understand distributed systems, CDNs, caching, microservices, databases and scalable system design.",
+    tags: ["CDNs", "Distributed Systems", "Caching", "Scalability"],
+    cta: "Explore System Design",
+    href: "/system-design",
     large: false,
     Visual: SystemsDomainVisual,
   },

@@ -1,0 +1,79 @@
+<svg viewBox="0 0 920 460" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <defs>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#F59E0B" />
+    </marker>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#34D399" />
+    </marker>
+    <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#38BDF8" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="460" rx="16" fill="#0B1220" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- Header -->
+  <text x="36" y="40" font-size="19" font-weight="700" fill="#F8FAFC">Without a CDN vs. With a CDN (London User to Mumbai Origin)</text>
+  <text x="36" y="62" font-size="12.5" fill="#94A3B8">Why a single distant origin creates cross-continent round trips, and how Edge PoPs serve cached hits locally</text>
+
+  <!-- TOP PANEL: WITHOUT CDN -->
+  <rect x="32" y="84" width="856" height="148" rx="12" fill="#111C2E" stroke="#334155" stroke-width="1" />
+  <rect x="48" y="98" width="128" height="24" rx="12" fill="#451A03" stroke="#D97706" stroke-width="1" />
+  <text x="112" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FBBF24">WITHOUT A CDN</text>
+  <text x="192" y="114" font-size="12" fill="#CBD5E1">Every asset request crosses continents + completes TCP/TLS handshakes at origin</text>
+
+  <!-- User Node Top -->
+  <rect x="52" y="138" width="170" height="72" rx="10" fill="#17243A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="137" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#F8FAFC">User (London)</text>
+  <text x="137" y="186" text-anchor="middle" font-size="11.5" fill="#94A3B8">Browser requests video / JS</text>
+
+  <!-- Long Path Top -->
+  <line x1="226" y1="174" x2="684" y2="174" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrowAmber)" />
+  <rect x="334" y="148" width="244" height="22" rx="6" fill="#1E293B" />
+  <text x="456" y="163" text-anchor="middle" font-size="11.5" font-weight="600" fill="#FBBF24">Long-haul path (~7,200+ km, high RTT)</text>
+  <text x="456" y="196" text-anchor="middle" font-size="11" fill="#94A3B8">Origin handles 100% of traffic, TLS, and egress bandwidth</text>
+
+  <!-- Origin Node Top -->
+  <rect x="692" y="138" width="176" height="72" rx="10" fill="#17243A" stroke="#F59E0B" stroke-width="1.5" />
+  <text x="780" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#F8FAFC">Origin (Mumbai)</text>
+  <text x="780" y="186" text-anchor="middle" font-size="11.5" fill="#FBBF24">Single server cluster</text>
+
+  <!-- BOTTOM PANEL: WITH CDN -->
+  <rect x="32" y="250" width="856" height="184" rx="12" fill="#111C2E" stroke="#334155" stroke-width="1" />
+  <rect x="48" y="264" width="108" height="24" rx="12" fill="#064E3B" stroke="#10B981" stroke-width="1" />
+  <text x="102" y="280" text-anchor="middle" font-size="11.5" font-weight="700" fill="#34D399">WITH A CDN</text>
+  <text x="172" y="280" font-size="12" fill="#CBD5E1">DNS / Anycast routes the user to the nearest Edge PoP first</text>
+
+  <!-- User Node Bottom -->
+  <rect x="52" y="314" width="170" height="86" rx="10" fill="#17243A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="137" y="346" text-anchor="middle" font-size="14" font-weight="700" fill="#F8FAFC">User (London)</text>
+  <text x="137" y="366" text-anchor="middle" font-size="11.5" fill="#94A3B8">TLS terminates at edge</text>
+  <text x="137" y="384" text-anchor="middle" font-size="11" fill="#38BDF8">~1–2 hops away</text>
+
+  <!-- Path User -> Edge -->
+  <line x1="226" y1="357" x2="346" y2="357" stroke="#34D399" stroke-width="2.5" marker-end="url(#arrowGreen)" />
+  <rect x="239" y="328" width="96" height="20" rx="6" fill="#064E3B" />
+  <text x="287" y="342" text-anchor="middle" font-size="11" font-weight="700" fill="#34D399">CACHE HIT</text>
+  <text x="287" y="378" text-anchor="middle" font-size="10.5" fill="#94A3B8">Served from edge</text>
+
+  <!-- Edge PoP Node -->
+  <rect x="354" y="308" width="210" height="98" rx="10" fill="#0F2928" stroke="#10B981" stroke-width="1.75" />
+  <text x="459" y="336" text-anchor="middle" font-size="14" font-weight="700" fill="#34D399">London Edge PoP</text>
+  <text x="459" y="356" text-anchor="middle" font-size="11.5" fill="#E2E8F0">RAM / NVMe Edge Cache</text>
+  <text x="459" y="375" text-anchor="middle" font-size="11" fill="#94A3B8">Hit = instant local response</text>
+  <text x="459" y="392" text-anchor="middle" font-size="11" fill="#FBBF24">Miss = fetch once &amp; store</text>
+
+  <!-- Path Edge -> Origin (Cache Miss only) -->
+  <line x1="568" y1="357" x2="684" y2="357" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowAmber)" />
+  <rect x="576" y="328" width="100" height="20" rx="6" fill="#451A03" />
+  <text x="626" y="342" text-anchor="middle" font-size="11" font-weight="700" fill="#FBBF24">CACHE MISS</text>
+  <text x="626" y="378" text-anchor="middle" font-size="10.5" fill="#94A3B8">Only on first pull /</text>
+  <text x="626" y="392" text-anchor="middle" font-size="10.5" fill="#94A3B8">after TTL expiry</text>
+
+  <!-- Origin Node Bottom -->
+  <rect x="692" y="314" width="176" height="86" rx="10" fill="#17243A" stroke="#475569" stroke-width="1.5" />
+  <text x="780" y="346" text-anchor="middle" font-size="14" font-weight="700" fill="#F8FAFC">Origin (Mumbai)</text>
+  <text x="780" y="366" text-anchor="middle" font-size="11.5" fill="#94A3B8">Shielded from repeat hits</text>
+  <text x="780" y="384" text-anchor="middle" font-size="11" fill="#34D399">80–95% less load</text>
+</svg>

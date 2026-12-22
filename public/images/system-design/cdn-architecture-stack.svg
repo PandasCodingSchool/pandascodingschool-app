@@ -1,0 +1,86 @@
+<svg viewBox="0 0 920 420" xmlns="http://www.w3.org/2000/svg" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif">
+  <defs>
+    <marker id="arrCyan" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#38BDF8" />
+    </marker>
+    <marker id="arrGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#34D399" />
+    </marker>
+    <marker id="arrSlate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="#94A3B8" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="420" rx="16" fill="#0B1220" stroke="#1E293B" stroke-width="1.5" />
+  <text x="36" y="40" font-size="19" font-weight="700" fill="#F8FAFC">Where a CDN Sits in a Production System Architecture</text>
+  <text x="36" y="62" font-size="12.5" fill="#94A3B8">Static &amp; public cacheable traffic terminates at the CDN Edge; dynamic writes and cache misses flow downstream</text>
+
+  <!-- Edge Zone Box -->
+  <rect x="32" y="86" width="400" height="248" rx="14" fill="#0F2027" stroke="#10B981" stroke-width="1.2" stroke-dasharray="5 4" />
+  <text x="50" y="108" font-size="11.5" font-weight="700" fill="#34D399">GLOBAL EDGE NETWORK (CLOSE TO USERS)</text>
+
+  <!-- Origin Zone Box -->
+  <rect x="458" y="86" width="430" height="248" rx="14" fill="#111C2E" stroke="#334155" stroke-width="1.2" />
+  <text x="476" y="108" font-size="11.5" font-weight="700" fill="#38BDF8">ORIGIN REGION (YOUR CLOUD / VPC)</text>
+
+  <!-- Step 1: Client + Anycast DNS -->
+  <rect x="48" y="132" width="142" height="84" rx="10" fill="#17243A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="119" y="160" text-anchor="middle" font-size="13.5" font-weight="700" fill="#F8FAFC">User Client</text>
+  <text x="119" y="180" text-anchor="middle" font-size="11" fill="#94A3B8">Browser / App</text>
+  <text x="119" y="198" text-anchor="middle" font-size="10.5" fill="#38BDF8">Anycast BGP / GeoDNS</text>
+
+  <!-- Arrow Client -> Edge PoP -->
+  <line x1="194" y1="174" x2="232" y2="174" stroke="#34D399" stroke-width="2" marker-end="url(#arrGreen)" />
+
+  <!-- Step 2: CDN Edge PoP -->
+  <rect x="240" y="126" width="176" height="106" rx="10" fill="#064E3B" stroke="#34D399" stroke-width="1.75" />
+  <text x="328" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#ECFDF5">1. CDN Edge PoP</text>
+  <text x="328" y="172" text-anchor="middle" font-size="11" fill="#A7F3D0">TLS Termination + HTTP/3</text>
+  <text x="328" y="190" text-anchor="middle" font-size="11" fill="#A7F3D0">Edge Cache (RAM / NVMe)</text>
+  <text x="328" y="208" text-anchor="middle" font-size="11" fill="#A7F3D0">WAF &amp; DDoS Mitigation</text>
+
+  <!-- Fast Cache Hit return arrow -->
+  <path d="M 328 236 L 328 274 L 119 274 L 119 224" fill="none" stroke="#34D399" stroke-width="2" marker-end="url(#arrGreen)" />
+  <rect x="148" y="261" width="154" height="22" rx="6" fill="#064E3B" stroke="#10B981" stroke-width="1" />
+  <text x="225" y="276" text-anchor="middle" font-size="11" font-weight="700" fill="#34D399">Cache Hit (Stops Here)</text>
+
+  <!-- Arrow Edge -> Origin Shield -->
+  <line x1="420" y1="174" x2="472" y2="174" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrSlate)" />
+  <text x="446" y="162" text-anchor="middle" font-size="10.5" fill="#FBBF24">Miss / API</text>
+
+  <!-- Step 3: Origin Shield / LB -->
+  <rect x="480" y="132" width="166" height="84" rx="10" fill="#17243A" stroke="#6366F1" stroke-width="1.5" />
+  <text x="563" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#F8FAFC">2. Load Balancer</text>
+  <text x="563" y="177" text-anchor="middle" font-size="11" fill="#A5B4FC">+ Origin Shield</text>
+  <text x="563" y="196" text-anchor="middle" font-size="10.5" fill="#94A3B8">Coalesces miss spikes</text>
+
+  <!-- Arrow LB -> App -->
+  <line x1="650" y1="174" x2="688" y2="174" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrCyan)" />
+
+  <!-- Step 4: App Servers -->
+  <rect x="696" y="132" width="174" height="84" rx="10" fill="#17243A" stroke="#38BDF8" stroke-width="1.5" />
+  <text x="783" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#F8FAFC">3. App / API tier</text>
+  <text x="783" y="177" text-anchor="middle" font-size="11" fill="#CBD5E1">Auth, SSR &amp; business</text>
+  <text x="783" y="195" text-anchor="middle" font-size="11" fill="#CBD5E1">logic + S3 / Object Store</text>
+
+  <!-- Arrow App -> Redis & DB -->
+  <line x1="740" y1="220" x2="625" y2="254" stroke="#38BDF8" stroke-width="1.75" marker-end="url(#arrCyan)" />
+  <line x1="806" y1="220" x2="806" y2="254" stroke="#38BDF8" stroke-width="1.75" marker-end="url(#arrCyan)" />
+
+  <!-- Step 5a: Redis -->
+  <rect x="480" y="256" width="186" height="62" rx="10" fill="#17243A" stroke="#F59E0B" stroke-width="1.3" />
+  <text x="573" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#FBBF24">4. Redis (In-Memory)</text>
+  <text x="573" y="301" text-anchor="middle" font-size="11" fill="#94A3B8">Hot sessions &amp; DB query cache</text>
+
+  <!-- Step 5b: Primary DB -->
+  <rect x="696" y="256" width="174" height="62" rx="10" fill="#17243A" stroke="#475569" stroke-width="1.5" />
+  <text x="783" y="282" text-anchor="middle" font-size="13" font-weight="700" fill="#F8FAFC">5. Primary DB</text>
+  <text x="783" y="301" text-anchor="middle" font-size="11" fill="#94A3B8">Postgres / Source of Truth</text>
+
+  <!-- Footer legend -->
+  <rect x="32" y="352" width="856" height="46" rx="10" fill="#111C2E" stroke="#1E293B" />
+  <text x="52" y="379" font-size="12" fill="#CBD5E1">
+    <tspan font-weight="700" fill="#34D399">Rule of thumb:</tspan>
+    <tspan> Cache static &amp; public reads at Layer 1 (CDN), cache hot application state at Layer 4 (Redis), and protect Layer 5 (Database).</tspan>
+  </text>
+</svg>

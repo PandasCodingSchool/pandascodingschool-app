@@ -55,6 +55,7 @@ export const authorProfile = {
 export const mainNav: NavItem[] = [
   { title: "Home", href: "/" },
   { title: "Blog", href: "/blog" },
+  { title: "System Design", href: "/system-design" },
   { title: "AI News", href: "/news" },
   { title: "Challenges", href: "/challenges" },
   { title: "Explorer", href: "/devops/architecture-explorer" },
