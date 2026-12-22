@@ -19,7 +19,7 @@ canonicalUrl: "https://pandascodingschool.com/news/anthropic-rattle-ai-first-lan
 
 Anthropic released **Rattle** on GitHub (`anthropics/rattle`, Apache 2.0) as an unmaintained **research preview**: a Rust-like, dependently typed systems language paired with a custom proof assistant (**AnTT**) and an executable x86-64 Linux processor model. Rattle targets **10x faster debug builds than Rust**, **sub-100ms incremental rebuilds**, and **compile-time elimination of runtime safety checks**—alongside preliminary demos such as a verified `zlib` decompressor roughly **1.5x as fast as `libdeflate`**. It is explicitly not security-audited and is unsuitable for production today.
 
-![Anthropic's Rattle: Built to Outpace Rust?](/assets/rattle/slide-1.png)
+<img src="/assets/rattle/slide-1.png" alt="Anthropic's Rattle: Built to Outpace Rust?" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 ## What happened
 
@@ -33,7 +33,7 @@ To back that thesis, the repository bundles three tightly coupled components:
 2. **`antt/`**: A custom Cartesian cubical type theory proof assistant designed to parallelize and cache proof checking across large codebases.
 3. **`x86-model/`**: An executable Lean model of x86-64 Linux processors complete enough to boot a four-core Linux kernel and run GCC, Python, nginx, Java with JIT, and Doom—allowing backend compiler proofs to extend down to emitted x86-64 machine bytes.
 
-![Key Facts: Rattle debug build goals, incremental rebuild speed, zlib benchmark, and research preview status](/assets/rattle/slide-3.png)
+<img src="/assets/rattle/slide-3.png" alt="Key Facts: Rattle debug build goals, incremental rebuild speed, zlib benchmark, and research preview status" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 ## Rattle vs. Rust at a glance
 
@@ -64,7 +64,7 @@ pub fn at(&self, index: usize) -> &T
 
 Because every caller must prove `index < length self.now` before the binary compiles, the emitted machine code performs pointer arithmetic with **no runtime bounds check**.
 
-![Rust Runtime Checks vs. Rattle Compile-Time Proofs](/assets/rattle/slide-4.png)
+<img src="/assets/rattle/slide-4.png" alt="Rust Runtime Checks vs. Rattle Compile-Time Proofs" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 In preliminary benchmarks included in the repository:
 
@@ -72,7 +72,7 @@ In preliminary benchmarks included in the repository:
 - A verified ray tracer is proved from real-number rendering physics down to floating point, SIMD, and threads.
 - `AnTT` checks over **230,000 theorems** ported from Lean's Mathlib, plus a 1.4 GB proof term translating a Lean proof of the Generalized Riemann Hypothesis (explicitly noted as not yet peer-reviewed).
 
-![Zero Runtime Bounds Checks: 1.5x faster preliminary verified zlib benchmark](/assets/rattle/slide-2.png)
+<img src="/assets/rattle/slide-2.png" alt="Zero Runtime Bounds Checks: 1.5x faster preliminary verified zlib benchmark" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 ## Why programmers remain skeptical
 
@@ -83,7 +83,7 @@ Even developers impressed by the compiler engineering pushed back on calling Rat
 - **Single-target lock-in:** Rattle only targets userspace x86-64 Linux without glibc, assumes a Bazel monorepo, and has no package registry.
 - **Human legibility:** As *The Register* highlighted, syntax optimized for AI agents churning out `AnTT` proofs makes contracts harder for human engineers to read and review—raising questions about who owns software when humans can no longer audit the proofs easily.
 
-![Rattle Reality Check: 4 Key Takeaways](/assets/rattle/slide-5.png)
+<img src="/assets/rattle/slide-5.png" alt="Rattle Reality Check: 4 Key Takeaways" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 ## Why it matters for builders
 
@@ -95,7 +95,7 @@ Even developers impressed by the compiler engineering pushed back on calling Rat
 
 Calling Rattle a "Rust replacement" misses the point—in fact, Rattle adopts Rust's syntax, borrow checker, and toolchain to bootstrap itself. What Anthropic actually demonstrated is a blueprint for **proof-carrying AI software**: letting models trade runtime checks for compile-time proofs when speed and correctness both matter. Until frontend semantics, FFI composition, human-readable contracts, and multi-target support mature, Rust remains untouched for real engineering work—but the `code + proof` workflow Rattle previews is worth paying attention to.
 
-![Key Architectural Takeaway on Anthropic's Rattle](/assets/rattle/slide-6.png)
+<img src="/assets/rattle/slide-6.png" alt="Key Architectural Takeaway on Anthropic's Rattle" className="mx-auto my-6 w-full max-w-md rounded-xl border border-border shadow-md" />
 
 ## FAQ
 
