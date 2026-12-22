@@ -130,6 +130,16 @@ export interface SystemDesignPost {
   content: string;
 }
 
+export interface GlobeArticleNode {
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  date: string;
+  readingTime: string;
+  href: string;
+}
+
 export interface NavItem {
   title: string;
   href: string;

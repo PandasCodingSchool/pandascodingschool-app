@@ -12,10 +12,12 @@ import {
   getAllBlogPosts,
   getAllChallenges,
   getAllNewsPosts,
+  getAllSystemDesignPosts,
   getAllTools,
 } from "@/lib/content";
 import { getFAQJsonLd, getWebsiteJsonLd } from "@/lib/json-ld";
 import { siteConfig } from "@/lib/config";
+import type { GlobeArticleNode } from "@/types";
 
 export const metadata: Metadata = {
   title: { absolute: siteConfig.homeTitle },
@@ -69,8 +71,41 @@ export default function Home() {
   const allPosts = getAllBlogPosts();
   const allTools = getAllTools();
   const allNews = getAllNewsPosts();
+  const allSystemDesign = getAllSystemDesignPosts();
   const allChallenges = getAllChallenges();
   const topicCount = new Set(allPosts.flatMap((p) => p.tags)).size;
+
+  const globeArticles: GlobeArticleNode[] = [
+    ...allSystemDesign.map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      excerpt: p.excerpt,
+      category: "System Design",
+      date: p.date,
+      readingTime: p.readingTime,
+      href: `/system-design/${p.slug}`,
+    })),
+    ...allNews.map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      excerpt: p.excerpt,
+      category: "AI News",
+      date: p.date,
+      readingTime: p.readingTime,
+      href: `/news/${p.slug}`,
+    })),
+    ...allPosts.map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      excerpt: p.excerpt,
+      category: p.category,
+      date: p.date,
+      readingTime: p.readingTime,
+      href: `/blog/${p.slug}`,
+    })),
+  ]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 6);
 
   return (
     <div className="flex flex-col overflow-x-clip bg-background text-foreground">
@@ -82,9 +117,10 @@ export default function Home() {
       />
 
       <HeroSection
-        articleCount={allPosts.length}
+        articleCount={allPosts.length + allSystemDesign.length}
         toolCount={allTools.length}
         topicCount={topicCount}
+        globeArticles={globeArticles}
       />
 
       <EngineeringDomains />

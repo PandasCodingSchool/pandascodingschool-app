@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, Cpu, Database, Sparkles, Workflow } from "lucide-react";
+import type { GlobeArticleNode } from "@/types";
 
 const NeuralCore3D = dynamic(
   () => import("./neural-core-3d").then((m) => m.NeuralCore3D),
@@ -86,13 +87,16 @@ export function HeroSection({
   articleCount,
   toolCount,
   topicCount,
+  globeArticles = [],
 }: {
   articleCount: number;
   toolCount: number;
   topicCount: number;
+  globeArticles?: GlobeArticleNode[];
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
+  const [hasPinSelected, setHasPinSelected] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -140,8 +144,12 @@ export function HeroSection({
 
           {/* Mobile 3D Core placement (between headline and description/CTA on small screens) */}
           {isDesktop === false && (
-            <div className="relative my-6 h-[300px] w-full lg:hidden">
-              <NeuralCore3D reducedMotion={reducedMotion} compact />
+            <div className="relative my-6 h-[340px] w-full lg:hidden">
+              <NeuralCore3D
+                reducedMotion={reducedMotion}
+                compact
+                articles={globeArticles}
+              />
             </div>
           )}
 
@@ -217,7 +225,12 @@ export function HeroSection({
         {/* Right Column (~48%): Desktop Interactive 3D Neural Core + Floating Glass Cards */}
         <div className="relative hidden h-[520px] w-full min-w-0 items-center justify-center lg:col-span-6 lg:flex xl:h-[560px]">
           {isDesktop === true && (
-            <NeuralCore3D reducedMotion={reducedMotion} compact={false} />
+            <NeuralCore3D
+              reducedMotion={reducedMotion}
+              compact={false}
+              articles={globeArticles}
+              onSelectionChange={setHasPinSelected}
+            />
           )}
 
           {FLOATING_CARDS.map((card) => {
@@ -228,9 +241,9 @@ export function HeroSection({
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
                 animate={
                   reducedMotion
-                    ? { opacity: 1 }
+                    ? { opacity: hasPinSelected ? 0.25 : 1 }
                     : {
-                        opacity: 1,
+                        opacity: hasPinSelected ? 0.25 : 1,
                         scale: 1,
                         y: [0, -6, 0],
                       }
