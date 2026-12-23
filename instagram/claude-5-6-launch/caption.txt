@@ -1,0 +1,15 @@
+Anthropic just dropped Claude 5.6 — Opus 5.6 & Sonnet 5.6, and they kept pricing flat.
+
+Here is the fast developer breakdown:
+- Claude Opus 5.6 ($4 / $20 per 1M tokens): built for multi-file coding, long-horizon agents, and deeper self-checking.
+- Claude Sonnet 5.6 ($2 / $10 per 1M tokens on global Bedrock): 1M context window, 128k max output, $0.10/1M cache reads, and now the default for free claude.ai users.
+- Claude 3D Builds: spatial reasoning + code-driven 3D models and interactive simulations from text.
+- Safety & RSP: Opus 5.6 triggered stricter Responsible Scaling Policy safeguards before rollout, plus an updated Claude Constitution for multi-agent oversight.
+
+Engineering rule of thumb: route 80–90% of routine RAG and coding tasks to Sonnet 5.6 with prompt caching, and escalate complex refactors to Opus 5.6.
+
+Full breakdown + code snippets on pandascodingschool.com/news
+
+Save this for your AI stack notes.
+
+#anthropic #claude #aiengineering #llm #softwareengineering #developertools #bedrock #pandacodingschool
