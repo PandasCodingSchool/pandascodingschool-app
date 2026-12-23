@@ -1,0 +1,212 @@
+{
+  "title": "System Design for Beginners",
+  "startDate": "2026-12-24",
+  "parts": [
+    { "id": 1, "title": "Foundations" },
+    { "id": 2, "title": "Scale and speed" },
+    { "id": 3, "title": "Data" },
+    { "id": 4, "title": "Communication" },
+    { "id": 5, "title": "Architecture and reliability" },
+    { "id": 6, "title": "Case studies" }
+  ],
+  "lessons": [
+    {
+      "lessonNumber": 1,
+      "part": 1,
+      "slug": "what-is-system-design",
+      "title": "What is system design?",
+      "day": 1,
+      "goal": "Understand what you are actually deciding when you design a system.",
+      "reelHook": "Your app works for 10 users. What breaks at 10 million?"
+    },
+    {
+      "lessonNumber": 2,
+      "part": 1,
+      "slug": "how-a-request-travels",
+      "title": "How a request travels (DNS, HTTP, HTTPS)",
+      "day": 2,
+      "goal": "Follow one click from browser to server and back.",
+      "reelHook": "What happens in the 1 second after you press Enter?"
+    },
+    {
+      "lessonNumber": 3,
+      "part": 1,
+      "slug": "latency-throughput-availability",
+      "title": "Latency, throughput, availability and estimation",
+      "day": 3,
+      "goal": "Speak the language of performance and do quick estimates.",
+      "reelHook": "99.9% uptime still means hours of downtime per year. Do the math."
+    },
+    {
+      "lessonNumber": 4,
+      "part": 2,
+      "slug": "vertical-vs-horizontal-scaling",
+      "title": "Scaling: vertical vs horizontal",
+      "day": 4,
+      "goal": "Know the two ways to handle more load and when each fails.",
+      "reelHook": "A bigger server, or more servers?"
+    },
+    {
+      "lessonNumber": 5,
+      "part": 2,
+      "slug": "what-is-a-load-balancer",
+      "title": "Load Balancer",
+      "day": null,
+      "goal": "Distribute traffic across healthy servers with L4/L7 routing and health checks.",
+      "reelHook": "Microsoft Azure, 365 & Airlines — sab down! Global Load Balancer par ek galat config."
+    },
+    {
+      "lessonNumber": 6,
+      "part": 2,
+      "slug": "caching",
+      "title": "Caching",
+      "day": 5,
+      "goal": "Make reads fast without hammering the database.",
+      "reelHook": "The fastest query is the one you never run."
+    },
+    {
+      "lessonNumber": 7,
+      "part": 2,
+      "slug": "what-is-a-cdn",
+      "title": "CDN",
+      "day": null,
+      "goal": "Cache content at global edge PoPs to cut latency and protect your origin.",
+      "reelHook": "You press play on Netflix and it starts in seconds. How?"
+    },
+    {
+      "lessonNumber": 8,
+      "part": 3,
+      "slug": "sql-vs-nosql",
+      "title": "SQL vs NoSQL",
+      "day": 6,
+      "goal": "Choose a database type with reasons based on access patterns.",
+      "reelHook": "SQL or NoSQL? Wrong question."
+    },
+    {
+      "lessonNumber": 9,
+      "part": 3,
+      "slug": "database-indexing",
+      "title": "Indexing",
+      "day": 7,
+      "goal": "Understand why a query is slow and how an index fixes it.",
+      "reelHook": "Why does finding a name in a phone book not need reading every page?"
+    },
+    {
+      "lessonNumber": 10,
+      "part": 3,
+      "slug": "database-replication",
+      "title": "Replication",
+      "day": 8,
+      "goal": "Copy data to survive failures and serve more reads.",
+      "reelHook": "What if your database server catches fire?"
+    },
+    {
+      "lessonNumber": 11,
+      "part": 3,
+      "slug": "sharding-and-consistent-hashing",
+      "title": "Sharding and consistent hashing",
+      "day": 9,
+      "goal": "Split data across machines when one is not enough.",
+      "reelHook": "One database holds everything. Until it can't."
+    },
+    {
+      "lessonNumber": 12,
+      "part": 3,
+      "slug": "cap-theorem-and-consistency",
+      "title": "CAP theorem and consistency",
+      "day": 10,
+      "goal": "Understand the trade-off during network failures without jargon.",
+      "reelHook": "Two ATMs, one broken cable. Which one tells the truth?"
+    },
+    {
+      "lessonNumber": 13,
+      "part": 4,
+      "slug": "api-design-rest-grpc",
+      "title": "API design: REST, gRPC, pagination, idempotency",
+      "day": 11,
+      "goal": "Design clear, safe APIs with pagination and idempotent retries.",
+      "reelHook": "Your user clicked Pay twice. Did you charge twice?"
+    },
+    {
+      "lessonNumber": 14,
+      "part": 4,
+      "slug": "rate-limiter",
+      "title": "Rate limiter",
+      "day": 12,
+      "goal": "Protect a service from too many requests.",
+      "reelHook": "Stop one user from using all your server."
+    },
+    {
+      "lessonNumber": 15,
+      "part": 4,
+      "slug": "message-queues",
+      "title": "Message queues and async processing",
+      "day": 13,
+      "goal": "Do slow work in the background reliably.",
+      "reelHook": "Don't make the user wait for the email."
+    },
+    {
+      "lessonNumber": 16,
+      "part": 4,
+      "slug": "pub-sub-event-driven",
+      "title": "Pub/Sub and event-driven design",
+      "day": 14,
+      "goal": "Let many services react to one event.",
+      "reelHook": "One event, five services. How?"
+    },
+    {
+      "lessonNumber": 17,
+      "part": 5,
+      "slug": "monolith-vs-microservices",
+      "title": "Monolith vs microservices",
+      "day": 15,
+      "goal": "Choose an architecture style honestly, including modular monoliths.",
+      "reelHook": "Microservices will not fix a messy codebase."
+    },
+    {
+      "lessonNumber": 18,
+      "part": 5,
+      "slug": "reliability-patterns",
+      "title": "Reliability: timeouts, retries, circuit breaker, failover",
+      "day": 16,
+      "goal": "Keep working when downstream dependencies fail.",
+      "reelHook": "Everything fails. Design for it."
+    },
+    {
+      "lessonNumber": 19,
+      "part": 5,
+      "slug": "observability-logs-metrics-traces",
+      "title": "Observability: logs, metrics, traces",
+      "day": 17,
+      "goal": "Know what your system is doing with the four golden signals.",
+      "reelHook": "Your site is slow. Where do you look first?"
+    },
+    {
+      "lessonNumber": 20,
+      "part": 5,
+      "slug": "authentication-authorization-basics",
+      "title": "Security basics: authentication and authorization",
+      "day": 18,
+      "goal": "Understand who the user is and what they may do.",
+      "reelHook": "Login is easy. Doing it safely is not."
+    },
+    {
+      "lessonNumber": 21,
+      "part": 6,
+      "slug": "design-a-url-shortener",
+      "title": "Case study: design a URL shortener",
+      "day": 19,
+      "goal": "Combine the lessons so far into one end-to-end design.",
+      "reelHook": "How does bit.ly-style shortening work? Design it in 60 seconds."
+    },
+    {
+      "lessonNumber": 22,
+      "part": 6,
+      "slug": "design-an-ai-chatbot-with-rag",
+      "title": "Case study: design an AI chatbot with RAG",
+      "day": 20,
+      "goal": "Apply system design to a production RAG AI application.",
+      "reelHook": "ChatGPT for your own documents: what's inside?"
+    }
+  ]
+}

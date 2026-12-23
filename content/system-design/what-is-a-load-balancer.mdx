@@ -1,0 +1,117 @@
+---
+title: "What Is a Load Balancer? Traffic Routing Explained"
+description: "Learn how a Load Balancer distributes traffic across servers, runs health checks, routes at Layer 4 vs Layer 7, and prevents outages without becoming a single point of failure."
+excerpt: "From the Microsoft Azure Front Door outage to L4 vs L7 routing, health checks, and Round Robin vs Least Connections—explained clearly for beginners."
+date: "2026-12-23"
+updated: "2026-12-23"
+author: "Panda Coding School"
+difficulty: "Beginner"
+category: "System Design"
+tags:
+  [
+    "load-balancer",
+    "system-design",
+    "scalability",
+    "networking",
+    "high-availability",
+    "architecture",
+  ]
+image: "/images/system-design/load-balancer-flow.svg"
+imageAlt: "Diagram showing users sending requests to a Load Balancer that monitors servers with health checks, distributes traffic to healthy Server A and Server C, and skips crashed Server B."
+faqs:
+  - question: "What is the main job of a Load Balancer?"
+    answer: "A Load Balancer sits in front of multiple backend servers, distributes incoming user requests evenly so no single server gets overwhelmed, and uses periodic health checks to stop sending traffic to crashed or unhealthy instances."
+  - question: "What is the difference between a Layer 4 and Layer 7 Load Balancer?"
+    answer: "A Layer 4 Load Balancer routes packets using only network transport data (IP address and TCP/UDP port) without inspecting the HTTP payload, making it extremely fast. A Layer 7 Load Balancer inspects full HTTP requests—URL paths, headers, and cookies—so it can route /api and /video to different server pools and terminate SSL/TLS."
+  - question: "When should I choose Least Connections over Round Robin?"
+    answer: "Round Robin works best when all backend servers have similar capacity and requests take roughly equal time. Least Connections is better when some requests stay open much longer than others (like AI inference, file uploads, or complex queries) because it routes new traffic to whichever server has the fewest active connections."
+  - question: "Can a Load Balancer itself become a single point of failure?"
+    answer: "Yes. If you run only one Load Balancer instance or push an untested global configuration to every edge node at once (as happened in the October 2025 Azure Front Door outage), the Load Balancer itself can take down your entire service. Production teams run redundant active-passive or active-active load balancers and roll out config changes via canary stages."
+  - question: "How does a Load Balancer differ from a CDN?"
+    answer: "A CDN sits globally at the network edge to cache and serve static or public responses near users. A Load Balancer typically sits at your cloud region ingress (or behind the CDN) to distribute live, uncached traffic across your healthy application servers."
+draft: false
+---
+
+<Callout type="info">
+  <strong>In short:</strong> A Load Balancer is a smart traffic cop sitting in front of your backend servers. It splits incoming requests across healthy machines, skips crashed ones automatically, and keeps your app online during traffic spikes.
+</Callout>
+
+## A Real-Life Example First
+
+Think of a busy highway toll plaza—or even better, look at what happened when **Microsoft Azure Front Door** (Microsoft's global Layer-7 load balancer) suffered a major outage in October 2025:
+
+- **With one server (one toll booth):** If 100,000 cars arrive at once or that single booth's barrier jams, every car stops. On a website, CPU hits 100% and users see `503 Service Unavailable`.
+- **With multiple servers + a Load Balancer (a smart traffic officer):** Cars get directed smoothly to open lanes (`Server A`, `Server C`). If `Server B` breaks down, the officer immediately blocks that lane and keeps traffic moving through the healthy lanes.
+- **Why config safety matters:** In the Microsoft outage, a faulty configuration propagated across global edge load-balancer nodes before delayed crashes surfaced—showing why even your traffic cop needs redundancy and staged rollouts.
+
+---
+
+## How It Works, Step by Step
+
+![Diagram showing users sending requests to a Load Balancer that monitors servers with health checks, distributes traffic to healthy Server A and Server C, and skips crashed Server B.](/images/system-design/load-balancer-flow.svg)
+
+1. **Client sends a request:** A user opens `https://app.com/api/orders`. DNS points `app.com` to the Load Balancer's public IP address—not directly to a backend server.
+2. **TLS termination (optional, at Layer 7):** The Load Balancer decrypts HTTPS once at the edge so your backend servers don't waste CPU on TLS handshakes.
+3. **Health check filtering:** Every few seconds, the Load Balancer sends a lightweight ping (such as `GET /health`) to each server. Only servers returning `200 OK` stay in the active pool.
+4. **Routing algorithm picks a target:** Using Round Robin, Least Connections, or IP Hash, the Load Balancer forwards the request to one healthy backend server (`Server A` or `Server C`).
+5. **Response returns seamlessly:** The backend replies to the Load Balancer, which forwards the response back to the user. Even if `Server B` crashes mid-day, users never notice.
+
+---
+
+## Layer 4 vs. Layer 7 Load Balancing
+
+Engineers and interviewers always distinguish two levels of load balancing:
+
+- **Layer 4 (Transport Layer — TCP/UDP):** Looks only at **source/destination IP and port** (e.g., AWS Network Load Balancer). It forwards packets at ultra-high throughput without opening HTTP headers or URLs.
+- **Layer 7 (Application Layer — HTTP/HTTPS):** Reads the **URL path, HTTP headers, cookies, and host** (e.g., NGINX, Envoy, AWS ALB, Azure Front Door). It can send `/api/*` to your API servers and `/video/*` to media servers, terminate SSL, and apply rate limits.
+
+---
+
+## The 3 Most Common Routing Algorithms
+
+1. **Round Robin:** Sends requests one by one in rotation (`Server A → Server B → Server C → Server A`). Best when servers have equal hardware and requests take similar time.
+2. **Least Connections:** Tracks active open requests per server and picks whichever server is least busy. Ideal when some requests are slow (like LLM streaming or heavy DB queries).
+3. **IP Hash:** Hashes the user's IP address to consistently map the same user to the same server—helpful when you want local in-memory cache hits, though uneven if many users share one corporate NAT IP.
+
+---
+
+## Key Terms
+
+| Term | Plain-English Meaning |
+| :--- | :--- |
+| **Origin / Upstream Pool** | The group of backend servers sitting behind the Load Balancer. |
+| **Health Check** | A periodic `GET /health` or TCP ping to verify a server is alive before routing users to it. |
+| **TLS Termination** | Decrypting HTTPS traffic at the Load Balancer instead of on every backend server. |
+| **Sticky Sessions** | Routing the same user to the same backend server using a cookie or IP hash. |
+| **SPOF** | Single Point of Failure—one component whose failure takes down the whole system. |
+
+---
+
+## Common Mistakes Beginners Make
+
+- **Relying on sticky sessions for login state:** If you store user login sessions in one server's RAM and use sticky sessions, that user gets logged out the moment that server restarts. Store sessions in **Redis** instead so any backend server can handle any request.
+- **Running a single Load Balancer (making the LB a SPOF):** Always run at least two load balancers (active-passive with failover or active-active behind Anycast/DNS).
+- **Skipping timeouts on upstream calls:** If a backend hangs forever without a timeout, open connections pile up on the Load Balancer until it runs out of file descriptors and drops healthy traffic too.
+- **Pushing global LB config changes all at once:** Roll out routing/WAF updates via canary stages (`1% → 10% → 100%`) and keep a clean Last-Known-Good rollback snapshot.
+
+---
+
+## How This Connects to Other Lessons
+
+- **Previous ([Lesson 4: Vertical vs Horizontal Scaling](/system-design)):** Adding more servers (horizontal scaling) only works once a Load Balancer sits in front to split traffic across them.
+- **Next ([Lesson 6: Caching](/system-design) & [Lesson 7: CDN](/system-design/what-is-a-cdn)):** A [CDN](/system-design/what-is-a-cdn) absorbs static and public reads globally *before* traffic reaches your Load Balancer; an internal cache like Redis shields your database *behind* the servers.
+
+---
+
+## Interview Answer in 30 Seconds
+
+> *"A Load Balancer sits in front of a pool of backend servers and distributes incoming requests so no single machine becomes a bottleneck. It runs periodic health checks to automatically remove crashed servers from rotation. Depending on requirements, we can use a fast Layer-4 balancer (routing by IP and port) or a smarter Layer-7 balancer (routing by HTTP path, headers, and handling SSL termination), using algorithms like Round Robin for uniform workloads or Least Connections when request durations vary. To avoid making the Load Balancer itself a single point of failure, we deploy it redundantly across availability zones and roll out config changes via canary stages."*
+
+---
+
+## Summary
+
+- A Load Balancer splits traffic across healthy servers and skips failed ones via `/health` checks.
+- **Layer 4** routes by IP + Port at maximum speed; **Layer 7** reads HTTP paths, headers, and terminates TLS.
+- Pick **Round Robin** for even workloads, **Least Connections** for uneven/slow requests, and **IP Hash** when client affinity helps.
+- Never store session state only in server memory, and always deploy LB redundancy + canary config rollouts.

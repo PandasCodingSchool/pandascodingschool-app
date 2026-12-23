@@ -117,6 +117,7 @@ export interface SystemDesignPost {
   description?: string;
   date: string;
   updated?: string;
+  publishDate?: string;
   excerpt: string;
   author: string;
   difficulty: "Beginner" | "Intermediate" | "Advanced";
@@ -128,6 +129,33 @@ export interface SystemDesignPost {
   readingTime: string;
   faqs?: FAQItem[];
   content: string;
+}
+
+export interface CourseLessonEntry {
+  lessonNumber: number;
+  part: number;
+  partTitle: string;
+  slug: string;
+  title: string;
+  day: number | null;
+  scheduledDate: string | null;
+  goal: string;
+  reelHook: string;
+  published: boolean;
+  post: SystemDesignPost | null;
+}
+
+export interface SystemDesignCourse {
+  title: string;
+  startDate: string;
+  totalLessons: number;
+  publishedCount: number;
+  parts: {
+    id: number;
+    title: string;
+    lessons: CourseLessonEntry[];
+  }[];
+  lessons: CourseLessonEntry[];
 }
 
 export interface GlobeArticleNode {

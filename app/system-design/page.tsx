@@ -1,45 +1,63 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Calendar, Clock, Layers, Network } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Layers,
+  Lock,
+  Network,
+} from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  getAllSystemDesignPosts,
   getBlogPostsByCategory,
+  getSystemDesignCourse,
 } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
-  title: "System Design - Distributed Systems, Caching & CDNs",
+  title: "System Design for Beginners - 22-Lesson Course",
   description:
-    "In-depth system design guides on Content Delivery Networks (CDNs), caching, load balancing, messaging queues, and production cloud architectures.",
+    "22 beginner-friendly system design lessons covering scaling, load balancers, caching, CDNs, databases, queues, reliability, and real-world case studies.",
   keywords: [
-    "system design",
+    "system design course",
+    "system design for beginners",
+    "load balancer",
     "content delivery network",
-    "cdn",
-    "distributed systems",
     "caching",
-    "architecture",
+    "distributed systems",
     ...siteConfig.keywords,
   ].slice(0, 15),
   alternates: {
     canonical: `${siteConfig.url}/system-design`,
   },
   openGraph: {
-    title: "System Design - Distributed Systems & Architectures | Panda Coding School",
+    title:
+      "System Design for Beginners - 22-Lesson Course | Panda Coding School",
     description:
-      "In-depth system design guides on CDNs, caching, load balancing, event-driven architecture, and scalable backends.",
+      "Plain-language system design lessons with diagrams, real examples, and 30-second interview answers.",
     type: "website",
     url: `${siteConfig.url}/system-design`,
     siteName: siteConfig.name,
   },
 };
 
+function formatScheduleDate(iso: string | null): string {
+  if (!iso) return "Coming soon";
+  const [y, m, d] = iso.split("-").map(Number);
+  return format(new Date(Date.UTC(y, m - 1, d)), "EEE, MMM d");
+}
+
 export default function SystemDesignPage() {
-  const posts = getAllSystemDesignPosts();
+  const course = getSystemDesignCourse();
   const architecturePosts = getBlogPostsByCategory("Architecture");
+  const progressPct = Math.round(
+    (course.publishedCount / Math.max(1, course.totalLessons)) * 100,
+  );
 
   const breadcrumbItems = [
     { name: "Home", url: "/" },
@@ -53,8 +71,8 @@ export default function SystemDesignPage() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(
             getWebPageJsonLd(
-              "System Design - Distributed Systems, Caching & CDNs",
-              "In-depth system design guides on CDNs, caching, distributed messaging, and scalable backend infrastructure.",
+              "System Design for Beginners - 22-Lesson Course",
+              "Plain-language system design lessons with diagrams, real examples, and 30-second interview answers.",
               "/system-design",
             ),
           ),
@@ -67,89 +85,160 @@ export default function SystemDesignPage() {
         }}
       />
 
+      {/* Course Hero + Progress */}
       <div className="mb-12">
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
           <Network className="h-3.5 w-3.5" />
-          System Design &amp; Scale
+          22-Lesson Beginner Course
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          System Design
+          {course.title}
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
-          In-depth breakdowns of how global web and AI systems stay fast and
-          resilient—covering edge CDNs, caching strategies, load balancing, and
-          distributed messaging.
+          One clear idea per lesson—real-life analogies, dark-mode architecture
+          diagrams, and 30-second interview answers. New lessons unlock daily
+          from {formatScheduleDate(course.startDate)}.
         </p>
+
+        {/* Course Progress Bar */}
+        <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Course Progress
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {course.publishedCount} of {course.totalLessons} lessons published
+              </p>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-primary/30 font-mono text-xs text-primary"
+            >
+              {progressPct}% Complete
+            </Badge>
+          </div>
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-500"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Primary System Design Guides */}
-      {posts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-12 text-center">
-          <p className="text-muted-foreground">
-            No system design guides published yet.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2">
-          {posts.map((post) => (
-            <Link
-              key={post.slug}
-              href={`/system-design/${post.slug}`}
-              className="group"
-            >
-              <Card className="flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5">
-                {post.image && (
-                  <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-border bg-[#0B1220]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={post.image}
-                      alt={post.imageAlt || post.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  </div>
-                )}
-                <CardContent className="flex flex-1 flex-col p-6">
-                  <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">
-                      {post.category}
-                    </Badge>
-                    <Badge
-                      variant="outline"
-                      className="border-primary/30 text-xs text-primary"
+      {/* Lessons Grouped by Part */}
+      <div className="space-y-12">
+        {course.parts.map((part) => (
+          <section key={part.id} aria-labelledby={`part-${part.id}`}>
+            <div className="mb-5 flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs font-bold text-primary">
+                  {part.id}
+                </span>
+                <h2
+                  id={`part-${part.id}`}
+                  className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+                >
+                  Part {part.id}: {part.title}
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-muted-foreground">
+                {part.lessons.filter((l) => l.published).length}/
+                {part.lessons.length} live
+              </span>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {part.lessons.map((lesson) => {
+                if (lesson.published && lesson.post) {
+                  return (
+                    <Link
+                      key={lesson.slug}
+                      href={`/system-design/${lesson.slug}`}
+                      className="group"
                     >
-                      {post.difficulty}
-                    </Badge>
-                    <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="h-3 w-3" />
-                      {post.readingTime}
-                    </span>
-                  </div>
+                      <Card className="flex h-full flex-col border-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/5">
+                        <CardContent className="flex flex-1 flex-col p-5">
+                          <div className="mb-3 flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-semibold text-muted-foreground">
+                              Lesson {lesson.lessonNumber}
+                            </span>
+                            <Badge className="gap-1 bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Published
+                            </Badge>
+                            <span className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
+                              <Clock className="h-3 w-3" />
+                              {lesson.post.readingTime}
+                            </span>
+                          </div>
 
-                  <h2 className="text-xl font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
-                    {post.title}
-                  </h2>
+                          <h3 className="text-lg font-bold leading-snug text-foreground transition-colors group-hover:text-primary">
+                            {lesson.title}
+                          </h3>
 
-                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-muted-foreground">
-                    {post.excerpt}
-                  </p>
+                          <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                            {lesson.post.excerpt || lesson.goal}
+                          </p>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-3 w-3" />
-                      {format(new Date(post.date), "MMM d, yyyy")}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                      Read deep dive
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+                          <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                            <span>{lesson.post.difficulty}</span>
+                            <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                              Read lesson
+                              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  );
+                }
+
+                return (
+                  <Card
+                    key={lesson.slug}
+                    className="flex h-full flex-col border-dashed border-border/80 bg-card/60 opacity-90"
+                  >
+                    <CardContent className="flex flex-1 flex-col p-5">
+                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-muted-foreground">
+                          Lesson {lesson.lessonNumber}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="gap-1 text-xs text-muted-foreground"
+                        >
+                          <Calendar className="h-3 w-3" />
+                          Coming on {formatScheduleDate(lesson.scheduledDate)}
+                        </Badge>
+                        {lesson.day !== null && (
+                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+                            Day {lesson.day}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-lg font-semibold leading-snug text-foreground">
+                        {lesson.title}
+                      </h3>
+
+                      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                        {lesson.goal}
+                      </p>
+
+                      <div className="mt-4 flex items-center gap-1.5 border-t border-border/50 pt-3 text-xs text-muted-foreground">
+                        <Lock className="h-3 w-3" />
+                        Scheduled for {formatScheduleDate(lesson.scheduledDate)}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
 
       {/* Related Architecture & Interactive Explorers */}
       {architecturePosts.length > 0 && (
@@ -175,7 +264,11 @@ export default function SystemDesignPage() {
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {architecturePosts.map((post) => (
-              <Link key={post.slug} href={`/blog/${post.slug}`} className="group">
+              <Link
+                key={post.slug}
+                href={`/blog/${post.slug}`}
+                className="group"
+              >
                 <Card className="h-full transition-colors hover:border-primary/50">
                   <CardContent className="flex h-full flex-col p-5">
                     <div className="mb-3 flex items-center gap-2">

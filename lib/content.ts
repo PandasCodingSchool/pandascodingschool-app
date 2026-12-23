@@ -6,7 +6,9 @@ import {
   LANGUAGES,
   type BlogPost,
   type Challenge,
+  type CourseLessonEntry,
   type NewsPost,
+  type SystemDesignCourse,
   type SystemDesignPost,
   type Tool,
 } from "@/types";
@@ -350,6 +352,14 @@ export function getNewsPost(slug: string): NewsPost | null {
   };
 }
 
+const COURSE_PATH = path.join(process.cwd(), "data/system-design-course.json");
+
+function isPublishedDateReached(publishDate?: string): boolean {
+  if (!publishDate) return true;
+  const today = new Date().toISOString().slice(0, 10);
+  return publishDate.slice(0, 10) <= today;
+}
+
 export function getAllSystemDesignPosts(): SystemDesignPost[] {
   ensureDir(SYSTEM_DESIGN_DIR);
   const files = fs
@@ -362,7 +372,7 @@ export function getAllSystemDesignPosts(): SystemDesignPost[] {
       const fileContent = fs.readFileSync(filePath, "utf-8");
       const { data, content } = matter(fileContent);
 
-      if (data.draft) return null;
+      if (data.draft || !isPublishedDateReached(data.publishDate)) return null;
 
       const slug = filename.replace(/\.(mdx|md)$/, "");
       const stats = readingTime(content);
@@ -373,6 +383,7 @@ export function getAllSystemDesignPosts(): SystemDesignPost[] {
         description: data.description,
         date: data.date || new Date().toISOString(),
         updated: data.updated,
+        publishDate: data.publishDate,
         excerpt: data.excerpt || data.description || "",
         author: data.author || "Panda Coding School",
         difficulty: data.difficulty || "Beginner",
@@ -407,6 +418,7 @@ export function getSystemDesignPost(slug: string): SystemDesignPost | null {
 
   const fileContent = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(fileContent);
+  if (data.draft || !isPublishedDateReached(data.publishDate)) return null;
   const stats = readingTime(content);
 
   return {
@@ -415,6 +427,7 @@ export function getSystemDesignPost(slug: string): SystemDesignPost | null {
     description: data.description,
     date: data.date || new Date().toISOString(),
     updated: data.updated,
+    publishDate: data.publishDate,
     excerpt: data.excerpt || data.description || "",
     author: data.author || "Panda Coding School",
     difficulty: data.difficulty || "Beginner",
@@ -426,6 +439,86 @@ export function getSystemDesignPost(slug: string): SystemDesignPost | null {
     readingTime: stats.text,
     faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
     content,
+  };
+}
+
+function addDaysIso(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+export function getSystemDesignCourse(): SystemDesignCourse {
+  const raw = JSON.parse(fs.readFileSync(COURSE_PATH, "utf-8")) as {
+    title: string;
+    startDate: string;
+    parts: { id: number; title: string }[];
+    lessons: {
+      lessonNumber: number;
+      part: number;
+      slug: string;
+      title: string;
+      day: number | null;
+      goal: string;
+      reelHook: string;
+    }[];
+  };
+
+  const partTitles = new Map(raw.parts.map((p) => [p.id, p.title]));
+  const publishedMap = new Map(
+    getAllSystemDesignPosts().map((post) => [post.slug, post])
+  );
+
+  const lessons: CourseLessonEntry[] = raw.lessons.map((item) => {
+    const post = publishedMap.get(item.slug) ?? null;
+    const scheduledDate =
+      item.day !== null ? addDaysIso(raw.startDate, item.day - 1) : null;
+    return {
+      ...item,
+      partTitle: partTitles.get(item.part) || `Part ${item.part}`,
+      scheduledDate,
+      published: post !== null,
+      post,
+    };
+  });
+
+  const parts = raw.parts.map((p) => ({
+    id: p.id,
+    title: p.title,
+    lessons: lessons.filter((l) => l.part === p.id),
+  }));
+
+  return {
+    title: raw.title,
+    startDate: raw.startDate,
+    totalLessons: lessons.length,
+    publishedCount: lessons.filter((l) => l.published).length,
+    parts,
+    lessons,
+  };
+}
+
+export function getCourseLessonNavigation(slug: string): {
+  current: CourseLessonEntry | null;
+  prev: CourseLessonEntry | null;
+  next: CourseLessonEntry | null;
+  totalLessons: number;
+} {
+  const course = getSystemDesignCourse();
+  const idx = course.lessons.findIndex((l) => l.slug === slug);
+  if (idx === -1) {
+    return {
+      current: null,
+      prev: null,
+      next: null,
+      totalLessons: course.totalLessons,
+    };
+  }
+  return {
+    current: course.lessons[idx],
+    prev: idx > 0 ? course.lessons[idx - 1] : null,
+    next: idx < course.lessons.length - 1 ? course.lessons[idx + 1] : null,
+    totalLessons: course.totalLessons,
   };
 }
 

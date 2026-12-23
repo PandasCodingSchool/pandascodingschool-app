@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { FaqAccordion } from "@/components/faq-accordion";
 import {
   getAllSystemDesignPosts,
   getBlogPostsByCategory,
+  getCourseLessonNavigation,
   getRelatedSystemDesignPosts,
   getSystemDesignPost,
 } from "@/lib/content";
@@ -87,6 +88,12 @@ export async function generateMetadata({
   };
 }
 
+function formatScheduledBadge(iso: string | null): string {
+  if (!iso) return "Coming soon";
+  const [y, m, d] = iso.split("-").map(Number);
+  return `Coming ${format(new Date(Date.UTC(y, m - 1, d)), "MMM d")}`;
+}
+
 export default async function SystemDesignPostPage({
   params,
 }: {
@@ -98,6 +105,7 @@ export default async function SystemDesignPostPage({
   if (!post) notFound();
 
   const content = await renderMDX(post.content);
+  const courseNav = getCourseLessonNavigation(slug);
   const relatedSystemDesign = getRelatedSystemDesignPosts(slug, 3);
   const relatedArchitecture =
     relatedSystemDesign.length === 0
@@ -134,13 +142,25 @@ export default async function SystemDesignPostPage({
         />
       )}
 
-      <Link
-        href="/system-design"
-        className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to System Design
-      </Link>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/system-design"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Course Index
+        </Link>
+
+        {courseNav.current && (
+          <Badge
+            variant="outline"
+            className="border-primary/30 bg-primary/10 font-mono text-xs text-primary"
+          >
+            Lesson {courseNav.current.lessonNumber} of {courseNav.totalLessons}{" "}
+            · Part {courseNav.current.part}: {courseNav.current.partTitle}
+          </Badge>
+        )}
+      </div>
 
       <header className="mb-10">
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -190,6 +210,85 @@ export default async function SystemDesignPostPage({
           </h2>
           <FaqAccordion faqs={post.faqs} />
         </section>
+      )}
+
+      {/* Course Previous / Next Navigation */}
+      {courseNav.current && (
+        <nav
+          aria-label="Course lesson navigation"
+          className="mt-12 grid gap-4 sm:grid-cols-2"
+        >
+          {courseNav.prev ? (
+            courseNav.prev.published ? (
+              <Link
+                href={`/system-design/${courseNav.prev.slug}`}
+                className="group"
+              >
+                <Card className="h-full transition-colors hover:border-primary/50">
+                  <CardContent className="p-5">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Previous · Lesson {courseNav.prev.lessonNumber}
+                    </span>
+                    <p className="mt-1.5 font-semibold text-foreground transition-colors group-hover:text-primary">
+                      {courseNav.prev.title}
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ) : (
+              <Card className="h-full border-dashed opacity-75">
+                <CardContent className="p-5">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Previous · Lesson {courseNav.prev.lessonNumber} (
+                    {formatScheduledBadge(courseNav.prev.scheduledDate)})
+                  </span>
+                  <p className="mt-1.5 font-medium text-muted-foreground">
+                    {courseNav.prev.title}
+                  </p>
+                </CardContent>
+              </Card>
+            )
+          ) : (
+            <div />
+          )}
+
+          {courseNav.next ? (
+            courseNav.next.published ? (
+              <Link
+                href={`/system-design/${courseNav.next.slug}`}
+                className="group"
+              >
+                <Card className="h-full transition-colors hover:border-primary/50">
+                  <CardContent className="p-5 text-right">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                      Next · Lesson {courseNav.next.lessonNumber}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                    <p className="mt-1.5 font-semibold text-foreground transition-colors group-hover:text-primary">
+                      {courseNav.next.title}
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            ) : (
+              <Card className="h-full border-dashed opacity-75">
+                <CardContent className="p-5 text-right">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                    Next · Lesson {courseNav.next.lessonNumber} (
+                    {formatScheduledBadge(courseNav.next.scheduledDate)})
+                  </span>
+                  <p className="mt-1.5 font-medium text-muted-foreground">
+                    {courseNav.next.title}
+                  </p>
+                </CardContent>
+              </Card>
+            )
+          ) : (
+            <div />
+          )}
+        </nav>
       )}
 
       <Separator className="my-12" />
