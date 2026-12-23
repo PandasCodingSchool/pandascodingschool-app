@@ -13,13 +13,24 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${siteConfig.url}/challenges` },
-  openGraph: { title, description, url: `${siteConfig.url}/challenges` },
+  openGraph: {
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    url: `${siteConfig.url}/challenges`,
+    images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: title }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
+  },
 };
 
 export default function ChallengesPage() {
   // Send only what the list needs to the browser, not tests and solutions
   const challenges = getAllChallenges().map(
-    ({ slug, title, excerpt, language, difficulty, tags, order }) => ({
+    ({ slug, title, excerpt, language, difficulty, tags, order, hintCount }) => ({
       slug,
       title,
       excerpt,
@@ -27,6 +38,7 @@ export default function ChallengesPage() {
       difficulty,
       tags,
       order,
+      hintCount,
     })
   );
 

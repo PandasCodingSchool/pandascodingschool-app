@@ -6,6 +6,7 @@ export interface FAQItem {
 export interface BlogPost {
   slug: string;
   title: string;
+  seoTitle?: string;
   date: string;
   updated?: string;
   excerpt: string;
@@ -33,6 +34,11 @@ export interface Tool {
   tags: string[];
   category: string;
   rating: number;
+  ratingOutOf: number;
+  lastReviewed?: string;
+  pricingCheckedOn?: string;
+  bestFor?: string;
+  status?: string;
   url: string;
   content: string;
 }
@@ -69,6 +75,7 @@ export interface ChallengeSummary {
   difficulty: ChallengeDifficulty;
   tags: string[];
   order: number;
+  hintCount: number;
 }
 
 export interface Challenge extends ChallengeSummary {
@@ -80,6 +87,7 @@ export interface Challenge extends ChallengeSummary {
   tests: ChallengeTest[];
   hints: string[];
   solution: string;
+  explanation?: string;
   relatedPost?: string;
   draft: boolean;
   content: string;
@@ -93,6 +101,7 @@ export interface NewsSource {
 export interface NewsPost {
   slug: string;
   title: string;
+  seoTitle?: string;
   description?: string;
   excerpt: string;
   date: string;
@@ -114,6 +123,7 @@ export interface NewsPost {
 export interface SystemDesignPost {
   slug: string;
   title: string;
+  seoTitle?: string;
   description?: string;
   date: string;
   updated?: string;

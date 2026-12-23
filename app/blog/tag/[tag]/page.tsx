@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { BlogCard } from "@/components/blog-card";
 import { getAllBlogPosts } from "@/lib/content";
+import { siteConfig } from "@/lib/config";
+import { buildPageTitle, fitMetaDescription, getRenderedTitle } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const posts = getAllBlogPosts();
@@ -21,9 +23,30 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { tag } = await params;
   const label = tag.replace(/-/g, " ");
+  const rawTitle = `#${label} Articles`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    `Browse all engineering tutorials, architecture guides, and deep dives tagged with ${label} on ${siteConfig.name}.`,
+    "Practical guides for AI and software builders."
+  );
+  const url = `${siteConfig.url}/blog/tag/${tag}`;
   return {
-    title: `#${label} Articles`,
-    description: `Browse all articles tagged with ${label}.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url,
+      images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: fullTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [`${siteConfig.url}/opengraph-image`],
+    },
     robots: {
       index: false,
       follow: true,
@@ -37,13 +60,16 @@ export default async function TagPage({
   params: Promise<{ tag: string }>;
 }) {
   const { tag } = await params;
+  const decodedTag = decodeURIComponent(tag);
   const posts = getAllBlogPosts().filter((post) =>
-    post.tags.map((t) => t.toLowerCase().replace(/\s+/g, "-")).includes(tag),
+    post.tags
+      .map((t) => t.toLowerCase().replace(/\s+/g, "-"))
+      .includes(decodedTag),
   );
 
   if (posts.length === 0) notFound();
 
-  const label = tag.replace(/-/g, " ");
+  const label = decodedTag.replace(/-/g, " ");
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">

@@ -10,6 +10,12 @@ import { getTool, getAllTools } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
 import { getToolJsonLd, getBreadcrumbJsonLd } from "@/lib/json-ld";
+import {
+  buildPageTitle,
+  fitMetaDescription,
+  getRenderedTitle,
+  resolveOgImage,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   const tools = getAllTools();
@@ -26,32 +32,30 @@ export async function generateMetadata({
   if (!tool) return {};
 
   const canonicalUrl = `${siteConfig.url}/tools/${tool.slug}`;
-  const ogImage = tool.logo || "/assets/best-ai-tools.png";
+  const ogImage = resolveOgImage(tool.logo, `/tools/${tool.slug}/opengraph-image`);
+  const rawTitle = `${tool.name} Review (2026): Pros & Pricing`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    tool.description || tool.excerpt,
+    `Honest ${tool.category} review with pricing, pros, cons, and use cases.`
+  );
 
   return {
-    title: `${tool.name} Review (2026): Pros, Cons & Pricing`,
-    description: tool.description || tool.excerpt,
-    keywords: [
-      ...tool.tags,
-      tool.category,
-      "AI tool",
-      "review",
-      ...siteConfig.keywords,
-    ].slice(0, 10),
+    title,
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `${tool.name} Review - ${tool.category} Tool | ${siteConfig.name}`,
-      description: tool.description || tool.excerpt,
+      title: fullTitle,
+      description,
       type: "website",
       url: canonicalUrl,
       siteName: siteConfig.name,
       images: [
         {
-          url: ogImage.startsWith("http")
-            ? ogImage
-            : `${siteConfig.url}${ogImage}`,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: `${tool.name} - ${tool.category} Tool`,
@@ -62,11 +66,9 @@ export async function generateMetadata({
       card: "summary_large_image",
       site: "@pandacodingschool",
       creator: "@pandacodingschool",
-      title: `${tool.name} Review (2026): Pros, Cons & Pricing`,
-      description: tool.description || tool.excerpt,
-      images: [
-        ogImage.startsWith("http") ? ogImage : `${siteConfig.url}${ogImage}`,
-      ],
+      title: fullTitle,
+      description,
+      images: [ogImage],
     },
   };
 }
@@ -128,11 +130,18 @@ export default async function ToolPage({
               <Badge variant="secondary">{tool.category}</Badge>
               {tool.rating > 0 && (
                 <span className="text-sm font-medium text-yellow-500">
-                  ★ {tool.rating}/5
+                  ★ {tool.rating}/{tool.ratingOutOf}
                 </span>
               )}
               <span className="text-sm text-muted-foreground">
                 {tool.pricing}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span>Last reviewed: {tool.lastReviewed || "TODO: YYYY-MM-DD"}</span>
+              <span>
+                Pricing checked on:{" "}
+                {tool.pricingCheckedOn || "TODO: YYYY-MM-DD"}
               </span>
             </div>
           </div>
@@ -155,6 +164,20 @@ export default async function ToolPage({
             </Badge>
           ))}
         </div>
+
+        {(tool.slug === "cursor" || tool.slug === "windsurf") && (
+          <div className="mt-5 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+            <span className="font-medium text-foreground">
+              Comparing AI code editors?{" "}
+            </span>
+            <Link
+              href="/tools/cursor-vs-windsurf"
+              className="font-semibold text-primary hover:underline"
+            >
+              Read our Cursor vs Windsurf side-by-side comparison &rarr;
+            </Link>
+          </div>
+        )}
       </header>
 
       <div className="grid gap-6 sm:grid-cols-2">

@@ -43,8 +43,9 @@ export function getAllBlogPosts(): BlogPost[] {
       return {
         slug,
         title: data.title || "Untitled",
+        seoTitle: data.seoTitle,
         date: data.date || new Date().toISOString(),
-        updated: data.updated,
+        updated: data.modified || data.updated,
         excerpt: data.excerpt || "",
         author: data.author || "Panda Coding School",
         tags: data.tags || [],
@@ -76,8 +77,9 @@ export function getBlogPost(slug: string): BlogPost | null {
   return {
     slug,
     title: data.title || "Untitled",
+    seoTitle: data.seoTitle,
     date: data.date || new Date().toISOString(),
-    updated: data.updated,
+    updated: data.modified || data.updated,
     excerpt: data.excerpt || "",
     author: data.author || "Panda Coding School",
     tags: data.tags || [],
@@ -120,30 +122,40 @@ export function getAllTools(): Tool[] {
   ensureDir(TOOLS_DIR);
   const files = fs.readdirSync(TOOLS_DIR).filter((f) => f.endsWith(".mdx"));
 
-  const tools = files.map((filename) => {
-    const filePath = path.join(TOOLS_DIR, filename);
-    const fileContent = fs.readFileSync(filePath, "utf-8");
-    const { data, content } = matter(fileContent);
-    const slug = filename.replace(".mdx", "");
+  const tools = files
+    .map((filename) => {
+      const filePath = path.join(TOOLS_DIR, filename);
+      const fileContent = fs.readFileSync(filePath, "utf-8");
+      const { data, content } = matter(fileContent);
 
-    return {
-      slug,
-      name: data.name || data.title || "Untitled",
-      logo: data.logo,
-      description: data.description || "",
-      excerpt: data.excerpt || "",
-      pricing: data.pricing || "Unknown",
-      pros: data.pros || [],
-      cons: data.cons || [],
-      useCases: data.useCases || [],
-      alternatives: data.alternatives || [],
-      tags: data.tags || [],
-      category: data.category || "AI Coding",
-      rating: data.rating || 0,
-      url: data.url || "",
-      content,
-    } as Tool;
-  });
+      if (data.status === "draft" || data.draft) return null;
+
+      const slug = filename.replace(".mdx", "");
+
+      return {
+        slug,
+        name: data.name || data.title || "Untitled",
+        logo: data.logo,
+        description: data.description || "",
+        excerpt: data.excerpt || "",
+        pricing: data.pricing || "Unknown",
+        pros: data.pros || [],
+        cons: data.cons || [],
+        useCases: data.useCases || [],
+        alternatives: data.alternatives || [],
+        tags: data.tags || [],
+        category: data.category || "AI Coding",
+        rating: data.rating || 0,
+        ratingOutOf: data.ratingOutOf ?? 5,
+        lastReviewed: data.lastReviewed || "TODO: YYYY-MM-DD",
+        pricingCheckedOn: data.pricingCheckedOn || "TODO: YYYY-MM-DD",
+        bestFor: data.bestFor,
+        status: data.status,
+        url: data.url || "",
+        content,
+      } as Tool;
+    })
+    .filter(Boolean) as Tool[];
 
   return tools.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -156,6 +168,8 @@ export function getTool(slug: string): Tool | null {
 
   const fileContent = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(fileContent);
+
+  if (data.status === "draft" || data.draft) return null;
 
   return {
     slug,
@@ -171,6 +185,11 @@ export function getTool(slug: string): Tool | null {
     tags: data.tags || [],
     category: data.category || "AI Coding",
     rating: data.rating || 0,
+    ratingOutOf: data.ratingOutOf ?? 5,
+    lastReviewed: data.lastReviewed || "TODO: YYYY-MM-DD",
+    pricingCheckedOn: data.pricingCheckedOn || "TODO: YYYY-MM-DD",
+    bestFor: data.bestFor,
+    status: data.status,
     url: data.url || "",
     content,
   };
@@ -199,17 +218,20 @@ export function getRelatedPosts(
   const allPosts = getAllBlogPosts().filter((p) => p.slug !== currentSlug);
 
   const scored = allPosts.map((post) => {
-    let score = 0;
-    if (post.category === currentPost.category) score += 3;
     const sharedTags = post.tags.filter((t) =>
       currentPost.tags.includes(t)
     ).length;
-    score += sharedTags * 2;
-    return { post, score };
+    const sameCategory = post.category === currentPost.category ? 1 : 0;
+    return { post, sharedTags, sameCategory };
   });
 
   return scored
-    .sort((a, b) => b.score - a.score)
+    .sort(
+      (a, b) =>
+        b.sharedTags - a.sharedTags ||
+        b.sameCategory - a.sameCategory ||
+        new Date(b.post.date).getTime() - new Date(a.post.date).getTime()
+    )
     .slice(0, limit)
     .map((s) => s.post);
 }
@@ -237,12 +259,14 @@ function readChallenge(filename: string): Challenge {
     difficulty: data.difficulty || "Easy",
     tags: data.tags || [],
     order: data.order ?? 999,
+    hintCount: (data.hints || []).length,
     functionName: data.functionName,
     setup: data.setup,
     starterCode: data.starterCode,
     tests: data.tests,
     hints: data.hints || [],
     solution: data.solution || "",
+    explanation: data.explanation,
     relatedPost: data.relatedPost,
     draft: data.draft || false,
     content,
@@ -283,10 +307,11 @@ export function getAllNewsPosts(): NewsPost[] {
       return {
         slug,
         title: data.title || "Untitled",
+        seoTitle: data.seoTitle,
         description: data.description,
         excerpt: data.excerpt || data.description || "",
         date: data.date || new Date().toISOString(),
-        updated: data.updated,
+        updated: data.modified || data.updated,
         category: data.category || "AI News",
         type: data.type || "release",
         importance: typeof data.importance === "number" ? data.importance : 0,
@@ -331,10 +356,11 @@ export function getNewsPost(slug: string): NewsPost | null {
   return {
     slug,
     title: data.title || "Untitled",
+    seoTitle: data.seoTitle,
     description: data.description,
     excerpt: data.excerpt || data.description || "",
     date: data.date || new Date().toISOString(),
-    updated: data.updated,
+    updated: data.modified || data.updated,
     category: data.category || "AI News",
     type: data.type || "release",
     importance: typeof data.importance === "number" ? data.importance : 0,
@@ -354,10 +380,18 @@ export function getNewsPost(slug: string): NewsPost | null {
 
 const COURSE_PATH = path.join(process.cwd(), "data/system-design-course.json");
 
+function getTodayAsiaCalcutta(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Calcutta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 function isPublishedDateReached(publishDate?: string): boolean {
   if (!publishDate) return true;
-  const today = new Date().toISOString().slice(0, 10);
-  return publishDate.slice(0, 10) <= today;
+  return publishDate.slice(0, 10) <= getTodayAsiaCalcutta();
 }
 
 export function getAllSystemDesignPosts(): SystemDesignPost[] {
@@ -380,9 +414,10 @@ export function getAllSystemDesignPosts(): SystemDesignPost[] {
       return {
         slug,
         title: data.title || "Untitled",
+        seoTitle: data.seoTitle,
         description: data.description,
         date: data.date || new Date().toISOString(),
-        updated: data.updated,
+        updated: data.modified || data.updated,
         publishDate: data.publishDate,
         excerpt: data.excerpt || data.description || "",
         author: data.author || "Panda Coding School",
@@ -424,9 +459,10 @@ export function getSystemDesignPost(slug: string): SystemDesignPost | null {
   return {
     slug,
     title: data.title || "Untitled",
+    seoTitle: data.seoTitle,
     description: data.description,
     date: data.date || new Date().toISOString(),
-    updated: data.updated,
+    updated: data.modified || data.updated,
     publishDate: data.publishDate,
     excerpt: data.excerpt || data.description || "",
     author: data.author || "Panda Coding School",
@@ -537,11 +573,17 @@ export function getRelatedSystemDesignPosts(
     const sharedTags = post.tags.filter((t) =>
       currentPost.tags.includes(t)
     ).length;
-    return { post, score: sharedTags * 2 };
+    const sameCategory = post.category === currentPost.category ? 1 : 0;
+    return { post, sharedTags, sameCategory };
   });
 
   return scored
-    .sort((a, b) => b.score - a.score)
+    .sort(
+      (a, b) =>
+        b.sharedTags - a.sharedTags ||
+        b.sameCategory - a.sameCategory ||
+        new Date(b.post.date).getTime() - new Date(a.post.date).getTime()
+    )
     .slice(0, limit)
     .map((s) => s.post);
 }

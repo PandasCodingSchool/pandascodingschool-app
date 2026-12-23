@@ -23,21 +23,25 @@ function CountUpStat({ target, suffix = "+" }: { target: number; suffix?: string
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reducedMotion = useReducedMotion();
-  const [val, setVal] = useState(reducedMotion ? target : 0);
+  // Always initialize with `target` so SSR HTML, no-JS, and reduced-motion render the real count.
+  const [val, setVal] = useState(target);
+  const hasAnimated = useRef(false);
 
   useEffect(() => {
-    if (!inView || reducedMotion) {
+    if (!inView || reducedMotion || hasAnimated.current || target <= 0) {
       setVal(target);
       return;
     }
+    hasAnimated.current = true;
+    const from = Math.max(1, Math.floor(target * 0.4));
     let start: number | null = null;
-    const duration = 900;
+    const duration = 700;
     let raf = 0;
     const step = (ts: number) => {
       if (start === null) start = ts;
       const p = Math.min(1, (ts - start) / duration);
       const eased = 1 - Math.pow(1 - p, 3);
-      setVal(Math.round(eased * target));
+      setVal(Math.round(from + (target - from) * eased));
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

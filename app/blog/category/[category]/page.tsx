@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import { BlogCard } from "@/components/blog-card";
 import { getAllBlogPosts } from "@/lib/content";
+import { siteConfig } from "@/lib/config";
+import { buildPageTitle, fitMetaDescription, getRenderedTitle } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const posts = getAllBlogPosts();
@@ -19,10 +21,32 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await params;
-  const label = category.replace(/-/g, " ");
+  const decodedCategory = decodeURIComponent(category);
+  const label = decodedCategory.replace(/-/g, " ");
+  const rawTitle = `${label.charAt(0).toUpperCase() + label.slice(1)} Articles`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    `Browse all ${label} articles, tutorials, and practical engineering breakdowns published on ${siteConfig.name}.`,
+    "Practical code, architecture diagrams, and real-world lessons."
+  );
+  const url = `${siteConfig.url}/blog/category/${decodedCategory}`;
   return {
-    title: `${label.charAt(0).toUpperCase() + label.slice(1)} Articles`,
-    description: `Browse all articles in the ${label} category.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url,
+      images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: fullTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [`${siteConfig.url}/opengraph-image`],
+    },
     robots: {
       index: false,
       follow: true,
@@ -36,13 +60,15 @@ export default async function CategoryPage({
   params: Promise<{ category: string }>;
 }) {
   const { category } = await params;
+  const decodedCategory = decodeURIComponent(category);
   const posts = getAllBlogPosts().filter(
-    (post) => post.category.toLowerCase().replace(/\s+/g, "-") === category,
+    (post) =>
+      post.category.toLowerCase().replace(/\s+/g, "-") === decodedCategory,
   );
 
   if (posts.length === 0) notFound();
 
-  const label = category.replace(/-/g, " ");
+  const label = decodedCategory.replace(/-/g, " ");
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">

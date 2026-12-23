@@ -5,6 +5,12 @@ import {
   getAllArchitectures,
   getArchitectureBySlug,
 } from "@/lib/architectures";
+import { siteConfig } from "@/lib/config";
+import {
+  buildPageTitle,
+  fitMetaDescription,
+  getRenderedTitle,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   return getAllArchitectures().map((a) => ({ slug: a.slug }));
@@ -18,9 +24,32 @@ export async function generateMetadata({
   const { slug } = await params;
   const arch = getArchitectureBySlug(slug);
   if (!arch) return {};
+
+  const rawTitle = `${arch.title} - Architecture Explorer`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    arch.description,
+    "Interactive architecture diagram with live traffic flow simulation."
+  );
+  const url = `${siteConfig.url}/devops/architecture-explorer/${slug}`;
+
   return {
-    title: `${arch.title} — Panda Architecture Explorer`,
-    description: arch.description,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url,
+      images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: fullTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [`${siteConfig.url}/opengraph-image`],
+    },
   };
 }
 

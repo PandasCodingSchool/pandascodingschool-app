@@ -4,33 +4,28 @@ import { getAllBlogPosts, getAllBlogCategories } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
+const title = "Blog - AI Engineering & Architecture Guides";
+const description =
+  "Deep dives into AI engineering, developer tools, cloud infrastructure, and real-world system architectures for builders who ship.";
+
 export const metadata: Metadata = {
-  title: "Blog - AI Engineering Tutorials & Reviews",
-  description:
-    "Deep dives into AI engineering, tools, architectures, and build-in-public stories. Learn to build with AI.",
-  keywords: [
-    "AI blog",
-    "engineering tutorials",
-    "AI tools",
-    "developer resources",
-    ...siteConfig.keywords,
-  ].slice(0, 15),
+  title,
+  description,
   alternates: {
     canonical: `${siteConfig.url}/blog`,
   },
   openGraph: {
-    title: "Blog - AI Engineering Tutorials & Reviews | Panda Coding School",
-    description:
-      "Deep dives into AI engineering, tools, architectures, and build-in-public stories.",
+    title: `${title} | ${siteConfig.name}`,
+    description,
     type: "website",
     url: `${siteConfig.url}/blog`,
     siteName: siteConfig.name,
     images: [
       {
-        url: `${siteConfig.url}/assets/best-ai-tools.png`,
+        url: `${siteConfig.url}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: "Panda Coding School Blog - AI Engineering Tutorials",
+        alt: title,
       },
     ],
   },
@@ -38,10 +33,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@pandacodingschool",
     creator: "@pandacodingschool",
-    title: "Blog - AI Engineering Tutorials & Reviews",
-    description:
-      "Deep dives into AI engineering, tools, architectures, and build-in-public stories.",
-    images: [`${siteConfig.url}/assets/best-ai-tools.png`],
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
 };
 

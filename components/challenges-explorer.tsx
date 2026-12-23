@@ -22,20 +22,26 @@ export function ChallengesExplorer({
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<string | null>(null);
   const [language, setLanguage] = useState<Language | null>(null);
+  const [topic, setTopic] = useState<string | null>(null);
   const { solved, streak } = useProgress();
+
+  const topics = Array.from(
+    new Set(challenges.flatMap((c) => c.tags))
+  ).sort();
 
   const normalized = query.trim().toLowerCase();
   const filtered = challenges.filter(
     (c) =>
       (!difficulty || c.difficulty === difficulty) &&
       (!language || c.language === language) &&
+      (!topic || c.tags.includes(topic)) &&
       [c.title, c.excerpt, ...c.tags].join(" ").toLowerCase().includes(normalized)
   );
   const solvedCount = challenges.filter((c) => solved[c.slug]).length;
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <CheckCircle2 className="h-4 w-4 text-primary" />
           {solvedCount} of {challenges.length} solved
@@ -45,6 +51,10 @@ export function ChallengesExplorer({
           {streak} day streak
         </span>
       </div>
+      <p className="mb-6 text-xs text-muted-foreground">
+        Progress is saved locally in your browser (localStorage). Clearing
+        browser data resets it.
+      </p>
 
       <div className="relative mb-4">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -73,7 +83,7 @@ export function ChallengesExplorer({
         ))}
       </div>
 
-      <div className="mb-8 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {[null, ...CHALLENGE_DIFFICULTIES].map((level) => (
           <button
             key={level ?? "All"}
@@ -87,6 +97,30 @@ export function ChallengesExplorer({
           </button>
         ))}
       </div>
+
+      {topics.length > 0 && (
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          <label
+            htmlFor="challenge-topic-filter"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Topic:
+          </label>
+          <select
+            id="challenge-topic-filter"
+            value={topic ?? ""}
+            onChange={(e) => setTopic(e.target.value || null)}
+            className="h-8 rounded-md border border-border bg-card px-2.5 text-xs text-foreground"
+          >
+            <option value="">All topics</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-12 text-center text-muted-foreground">
@@ -113,6 +147,9 @@ export function ChallengesExplorer({
                     <DifficultyBadge difficulty={challenge.difficulty} />
                     <Badge variant="outline" className="text-xs">
                       {LANGUAGES[challenge.language]}
+                    </Badge>
+                    <Badge variant="outline" className="text-xs text-muted-foreground">
+                      {challenge.hintCount} {challenge.hintCount === 1 ? "hint" : "hints"}
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">

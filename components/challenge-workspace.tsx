@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { track } from "@vercel/analytics";
 import {
@@ -32,6 +32,8 @@ interface ChallengeWorkspaceProps {
   hints: string[];
   /** Highlighted reference solution, rendered on the server */
   solution: React.ReactNode;
+  /** Optional walkthrough explanation, rendered on the server */
+  explanation?: React.ReactNode;
   next?: { slug: string; title: string };
 }
 
@@ -45,6 +47,7 @@ export function ChallengeWorkspace({
   tests,
   hints,
   solution,
+  explanation,
   next,
 }: ChallengeWorkspaceProps) {
   const [draft, setDraft] = useStoredString(`pcs:draft:${slug}`);
@@ -54,11 +57,19 @@ export function ChallengeWorkspace({
   const [status, setStatus] = useState("");
   const [hintCount, setHintCount] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
+  const [activeTab, setActiveTab] = useState<"tests" | "explanation">("tests");
+  const [elapsedMinutes, setElapsedMinutes] = useState<number | undefined>(undefined);
+  const startTimeRef = useRef<number>(0);
   const { solved, streak } = useProgress();
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
+  }, [slug]);
 
   const passedCount = result?.tests.filter((t) => t.passed).length ?? 0;
   const allPassed =
     !!result && !result.error && passedCount === tests.length;
+  const isSolved = allPassed || Boolean(solved[slug]);
 
   async function run() {
     if (running) return;
@@ -84,6 +95,11 @@ export function ChallengeWorkspace({
     if (success) {
       if (!solved[slug]) track("challenge_solved", { slug });
       recordSolve(slug);
+      if (startTimeRef.current > 0) {
+        setElapsedMinutes(
+          Math.max(1, Math.round((Date.now() - startTimeRef.current) / 60000))
+        );
+      }
     }
   }
 
@@ -130,19 +146,68 @@ export function ChallengeWorkspace({
 
       <div aria-live="polite" className="space-y-3">
         {status && <p className="text-sm text-muted-foreground">{status}</p>}
-        {result && (
-          <p
-            className={
-              allPassed
-                ? "font-semibold text-primary"
-                : "font-semibold text-foreground"
-            }
-          >
-            {allPassed
-              ? "All tests passed. Nice work!"
-              : `${passedCount} of ${tests.length} tests passed`}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+          <div className="flex items-center gap-2" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "tests"}
+              onClick={() => setActiveTab("tests")}
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                activeTab === "tests"
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Tests ({tests.length})
+            </button>
+            {isSolved && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "explanation"}
+                onClick={() => setActiveTab("explanation")}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  activeTab === "explanation"
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Explanation
+              </button>
+            )}
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {hints.length} {hints.length === 1 ? "hint" : "hints"}
+          </span>
+        </div>
+
+        {activeTab === "explanation" && isSolved ? (
+          <div className="space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
+            {explanation ? (
+              <div className="prose-custom">{explanation}</div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Walkthrough explanation is pending (TODO). Reference solution:
+              </p>
+            )}
+            {solution}
+          </div>
+        ) : (
+          <>
+            {result && (
+              <p
+                className={
+                  allPassed
+                    ? "font-semibold text-primary"
+                    : "font-semibold text-foreground"
+                }
+              >
+                {allPassed
+                  ? "All tests passed. Nice work!"
+                  : `${passedCount} of ${tests.length} tests passed`}
+              </p>
+            )}
         {result?.error && (
           <p className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 font-mono text-xs text-red-500">
             {result.error}
@@ -195,6 +260,8 @@ export function ChallengeWorkspace({
             <ConsoleOutput logs={result.logs} />
           </div>
         )}
+          </>
+        )}
       </div>
 
       {allPassed && (
@@ -208,7 +275,12 @@ export function ChallengeWorkspace({
               <ArrowRight className="ml-1 h-3.5 w-3.5" />
             </Link>
           )}
-          <ShareSolve slug={slug} title={title} streak={streak} />
+          <ShareSolve
+            slug={slug}
+            title={title}
+            streak={streak}
+            elapsedMinutes={elapsedMinutes}
+          />
           <p className="mb-3 mt-5 text-sm text-muted-foreground">
             Get more real-world engineering problems in your inbox.
           </p>

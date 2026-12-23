@@ -10,6 +10,7 @@ interface ShareSolveProps {
   slug: string;
   title: string;
   streak: number;
+  elapsedMinutes?: number;
 }
 
 /** Draws a square-friendly "I solved it" image the visitor can attach to a post */
@@ -52,10 +53,14 @@ function downloadCard({ slug, title, streak }: ShareSolveProps) {
 }
 
 export function ShareSolve(props: ShareSolveProps) {
-  const { slug, title } = props;
+  const { slug, title, elapsedMinutes } = props;
   const [copied, setCopied] = useState(false);
   const url = `${siteConfig.url}/challenges/${slug}`;
-  const text = `I solved "${title}" on ${siteConfig.name}. Can you?`;
+  const timePart =
+    typeof elapsedMinutes === "number" && elapsedMinutes > 0
+      ? ` in ${elapsedMinutes} ${elapsedMinutes === 1 ? "minute" : "minutes"}`
+      : "";
+  const text = `I solved "${title}"${timePart} on ${siteConfig.name}.`;
 
   function open(network: "linkedin" | "x") {
     const target =
@@ -88,7 +93,7 @@ export function ShareSolve(props: ShareSolveProps) {
           X
         </Button>
         <Button variant="outline" size="sm" onClick={copy}>
-          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy text"}
+          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Share result"}
         </Button>
         <Button
           variant="outline"

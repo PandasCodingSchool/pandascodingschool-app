@@ -5,13 +5,24 @@ import { siteConfig } from "@/lib/config";
 
 const title = "Online Code Playground";
 const description =
-  "Run JavaScript, TypeScript, Python and SQL in your browser. Free online code editor, no signup needed.";
+  "Run JavaScript, TypeScript, Python, and SQL right in your browser with instant console output and zero setup. Free interactive coding playground.";
 
 export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${siteConfig.url}/playground` },
-  openGraph: { title, description, url: `${siteConfig.url}/playground` },
+  openGraph: {
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    url: `${siteConfig.url}/playground`,
+    images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: title }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
+  },
 };
 
 export default function PlaygroundPage() {

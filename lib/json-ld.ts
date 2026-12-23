@@ -1,5 +1,12 @@
 import { siteConfig } from "@/lib/config";
-import type { BlogPost, SystemDesignPost, Tool } from "@/types";
+import { resolvePostAuthor, type Author } from "@/data/authors";
+import type {
+  BlogPost,
+  Challenge,
+  SystemDesignCourse,
+  SystemDesignPost,
+  Tool,
+} from "@/types";
 
 // Organization schema for the entire site
 export function getOrganizationJsonLd() {
@@ -25,6 +32,7 @@ export function getArticleJsonLd(
   post: BlogPost | SystemDesignPost,
   basePath = "/blog"
 ) {
+  const resolvedAuthor = resolvePostAuthor(post.author);
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -32,8 +40,8 @@ export function getArticleJsonLd(
     description: post.excerpt,
     author: {
       "@type": "Person",
-      name: post.author,
-      url: siteConfig.url,
+      name: resolvedAuthor.name,
+      url: `${siteConfig.url}/authors/${resolvedAuthor.slug}`,
     },
     datePublished: post.date,
     dateModified: post.updated || post.date,
@@ -181,5 +189,73 @@ export function getFAQJsonLd(faqs: { question: string; answer: string }[]) {
         text: faq.answer,
       },
     })),
+  };
+}
+
+// Person schema for author profile pages
+export function getPersonJsonLd(author: Author) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: author.name,
+    jobTitle: author.role,
+    description: author.shortBio,
+    url: `${siteConfig.url}/authors/${author.slug}`,
+    image: author.photo.startsWith("http")
+      ? author.photo
+      : `${siteConfig.url}${author.photo}`,
+    sameAs: [author.linkedin, author.github, author.x].filter(Boolean),
+    worksFor: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+  };
+}
+
+// Course schema for /system-design
+export function getSystemDesignCourseJsonLd(course: SystemDesignCourse) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.title,
+    description:
+      "22-lesson System Design for Beginners course covering scaling, load balancers, CDNs, caching, databases, messaging, reliability, and real-world case studies.",
+    url: `${siteConfig.url}/system-design`,
+    provider: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      courseMode: "online",
+      courseSchedule: {
+        "@type": "Schedule",
+        startDate: course.startDate,
+        repeatFrequency: "P1D",
+        repeatCount: course.totalLessons,
+      },
+    },
+  };
+}
+
+// LearningResource schema for coding challenges
+export function getChallengeJsonLd(challenge: Challenge) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    name: challenge.title,
+    description: challenge.excerpt,
+    learningResourceType: "Coding Challenge",
+    educationalLevel: challenge.difficulty,
+    programmingLanguage: challenge.language,
+    url: `${siteConfig.url}/challenges/${challenge.slug}`,
+    keywords: challenge.tags.join(", "),
+    provider: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
   };
 }
