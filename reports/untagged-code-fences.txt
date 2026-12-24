@@ -1,27 +1,3 @@
 # Untagged code fences (``` without a language tag)
-# Generated from content/blog, content/news, and content/system-design
-
-content/blog/docker-ai-series.mdx:68
-content/blog/docker-ai-series.mdx:90
-content/blog/event-driven-architecture-with-kafka.mdx:55
-content/blog/event-driven-architecture-with-kafka.mdx:74
-content/blog/event-driven-architecture-with-kafka.mdx:128
-content/blog/event-driven-architecture-with-kafka.mdx:148
-content/blog/event-driven-architecture-with-kafka.mdx:158
-content/blog/event-driven-architecture-with-kafka.mdx:169
-content/blog/event-driven-architecture-with-kafka.mdx:188
-content/blog/event-driven-architecture-with-kafka.mdx:215
-content/blog/event-driven-architecture-with-kafka.mdx:248
-content/blog/event-driven-architecture-with-kafka.mdx:271
-content/blog/event-driven-architecture-with-kafka.mdx:458
-content/blog/event-driven-architecture-with-kafka.mdx:497
-content/blog/event-driven-architecture-with-kafka.mdx:512
-content/blog/event-driven-architecture-with-kafka.mdx:524
-content/blog/event-driven-architecture-with-kafka.mdx:605
-content/blog/event-driven-architecture-with-kafka.mdx:648
-content/blog/how-chat-gpt-was-build.mdx:54
-content/blog/kafka-vs-rabbitmq.mdx:67
-content/blog/langgraph-tutorial-build-stateful-ai-agent.mdx:56
-content/blog/langgraph-tutorial-build-stateful-ai-agent.mdx:120
-content/blog/learn-linux-for-devops.mdx:54
-content/news/claude-managed-agents-bedrock-preview-guide.md:51
+# All 24 previously untagged code fences in content/blog and content/news have been tagged
+# (23 ASCII diagrams tagged as `text`; 1 Python dict output tagged as `python`).

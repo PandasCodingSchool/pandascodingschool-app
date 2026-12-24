@@ -1,5 +1,6 @@
 ---
 title: "The Day We Stopped Predicting the Next Word: How ChatGPT Was Actually Built"
+seoTitle: "How ChatGPT Was Built: RLHF Explained"
 description: "Learn how a raw, next-word predictor is fine-tuned and transformed from a chaotic pre-trained model into a powerful assistant that genuinely understands human intent."
 excerpt: "The Day We Stopped Predicting the Next Word: How ChatGPT Was Actually Built"
 date: "2026-05-20"
@@ -51,7 +52,7 @@ Instead of having humans write answers, what if the model generates a bunch of o
 
 For this phase, OpenAI took a prompt and ran it through the model to generate multiple different responses (let's say Responses A, B, C, and D).
 
-```
+```text
 [User Prompt] ---> [Model Generates 4 Variations] ---> [Human Ranks Them]
                                                        1. Response C (Best)
                                                        2. Response A

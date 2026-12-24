@@ -2,6 +2,7 @@ import { siteConfig } from "@/lib/config";
 import type {
   BlogPost,
   Challenge,
+  NewsPost,
   SystemDesignCourse,
   SystemDesignPost,
   Tool,
@@ -75,6 +76,43 @@ export function getArticleJsonLd(
   return jsonLd;
 }
 
+// NewsArticle schema for AI News pages
+export function getNewsArticleJsonLd(post: NewsPost) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: post.title,
+    description: post.description || post.excerpt,
+    datePublished: post.date,
+    dateModified: post.updated || post.date,
+    author: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: siteConfig.name,
+      url: siteConfig.url,
+      logo: {
+        "@type": "ImageObject",
+        url: `${siteConfig.url}/logo.png`,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${siteConfig.url}/news/${post.slug}`,
+    },
+    image: {
+      "@type": "ImageObject",
+      url: `${siteConfig.url}/news/${post.slug}/opengraph-image`,
+      width: 1200,
+      height: 630,
+    },
+    articleSection: post.category,
+  };
+}
+
 // Enhanced SoftwareApplication schema
 export function getToolJsonLd(tool: Tool) {
   const jsonLd: Record<string, unknown> = {
@@ -96,6 +134,10 @@ export function getToolJsonLd(tool: Tool) {
       reviewBody: tool.description || tool.excerpt,
     },
   };
+
+  if (tool.lastReviewed && !tool.lastReviewed.startsWith("TODO")) {
+    jsonLd.dateModified = tool.lastReviewed;
+  }
 
   if (tool.rating > 0) {
     jsonLd.aggregateRating = {

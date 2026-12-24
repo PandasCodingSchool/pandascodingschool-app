@@ -85,8 +85,13 @@ function main(): void {
     const issues: string[] = [];
     if (!title) {
       issues.push("missing <title>");
-    } else if (title.length > 60) {
-      issues.push(`title too long (${title.length} > 60): "${title}"`);
+    } else {
+      if (title.length > 60) {
+        issues.push(`title too long (${title.length} > 60): "${title}"`);
+      }
+      if (title.endsWith("...")) {
+        issues.push(`title is truncated with "...": "${title}"`);
+      }
     }
 
     if (!desc) {

@@ -1,5 +1,6 @@
 ---
 title: "The Rise of Open-Source AI Models: Mistral 5 Nano & Flash and How to Use Them"
+seoTitle: "Mistral 5 Nano & Flash Guide"
 description: "Mistral 5 Nano (95B) and Flash (422B) bring 1M-token context, $0.105–$0.21 API pricing, and open weights. Learn how to run them in your stack."
 excerpt: "Mistral's 5 Nano and Flash open-weight MoE models target China's lead with 1M context and $0.21/1M input pricing."
 date: "2026-12-17"

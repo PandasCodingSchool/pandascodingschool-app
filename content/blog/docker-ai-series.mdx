@@ -1,5 +1,6 @@
 ---
 title: "Learn Docker for DevOps in 2026: Complete Container Guide (With AI Workflows)"
+seoTitle: "Learn Docker for DevOps (2026 Guide)"
 date: "2026-12-13"
 updated: "2026-12-13"
 excerpt: "Learn Docker for DevOps from scratch to production—covering containers vs VMs, multi-stage Dockerfiles, networking, Docker Compose, debugging, and how to safely review AI-generated Dockerfiles."
@@ -65,7 +66,7 @@ Before containers, teams isolated applications using **Virtual Machines (VMs)**.
 
 Docker containers take a lighter approach. As covered in our [Linux for DevOps guide](/blog/learn-linux-for-devops), containers are isolated Linux processes that **share the host OS kernel** using kernel **namespaces** (isolation) and **cgroups** (CPU/memory limits):
 
-```
+```text
 ┌─────────────────────────────┐   ┌─────────────────────────────┐
 │      Virtual Machines       │   │      Docker Containers      │
 ├─────────────────────────────┤   ├─────────────────────────────┤
@@ -87,7 +88,7 @@ Docker containers take a lighter approach. As covered in our [Linux for DevOps g
 
 Almost everything in Docker comes down to three connected concepts:
 
-```
+```text
   [ Dockerfile ]  ──docker build──▶  [ Docker Image ]  ──docker run──▶  [ Container(s) ]
    (Blueprint)                        (Read-only box)                    (Live instances)
                                             │

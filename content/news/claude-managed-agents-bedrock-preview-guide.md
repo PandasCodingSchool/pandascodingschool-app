@@ -48,7 +48,7 @@ The launch arrives alongside a broader December wave of AWS agent tooling—incl
 
 The service splits responsibilities across two zones: **AWS runs the loop and stores session state**, while **your account or compute runs the tools**.
 
-```
+```text
 Your App ──(IAM / SigV4)──► Claude Managed Agents (AWS)
                                   │
                     ┌─────────────┴─────────────┐

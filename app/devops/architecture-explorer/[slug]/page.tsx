@@ -25,7 +25,8 @@ export async function generateMetadata({
   const arch = getArchitectureBySlug(slug);
   if (!arch) return {};
 
-  const rawTitle = `${arch.title} - Architecture Explorer`;
+  const withSuffix = `${arch.title} - Architecture Explorer`;
+  const rawTitle = withSuffix.length <= 38 ? withSuffix : arch.title;
   const title = buildPageTitle(rawTitle);
   const fullTitle = getRenderedTitle(rawTitle);
   const description = fitMetaDescription(
