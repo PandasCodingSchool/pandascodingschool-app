@@ -2,13 +2,36 @@ import type { Metadata } from "next";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { siteConfig } from "@/lib/config";
 
+const newsletterTitle = "Newsletter";
+const newsletterDesc =
+  "Subscribe to the Panda Coding School newsletter for weekly AI engineering tutorials, system design breakdowns, developer tool reviews, and lessons.";
+
 export const metadata: Metadata = {
-  title: "Newsletter",
+  title: newsletterTitle,
   alternates: { canonical: `${siteConfig.url}/newsletter` },
-  description: `Subscribe to the ${siteConfig.name} newsletter. Weekly AI tools, engineering insights, and startup lessons.`,
+  description: newsletterDesc,
+  openGraph: {
+    title: `${newsletterTitle} | ${siteConfig.name}`,
+    description: newsletterDesc,
+    url: `${siteConfig.url}/newsletter`,
+    images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: newsletterTitle }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${newsletterTitle} | ${siteConfig.name}`,
+    description: newsletterDesc,
+    images: [`${siteConfig.url}/opengraph-image`],
+  },
 };
 
-export default function NewsletterPage() {
+export default async function NewsletterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>;
+}) {
+  const { from } = await searchParams;
+  const lessonMatch = from?.match(/^lesson-(\d+)$/i);
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
       <div className="text-center">
@@ -19,6 +42,12 @@ export default function NewsletterPage() {
           Join builders who ship real AI systems. Get weekly insights delivered
           to your inbox.
         </p>
+        {lessonMatch && (
+          <p className="mt-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+            Subscribe to get notified when System Design Lesson{" "}
+            {lessonMatch[1]} goes live.
+          </p>
+        )}
       </div>
 
       <div className="mt-10">

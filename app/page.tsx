@@ -27,10 +27,20 @@ export const metadata: Metadata = {
     title: siteConfig.homeTitle,
     description: siteConfig.homeDescription,
     url: siteConfig.url,
+    images: [
+      {
+        url: `${siteConfig.url}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: siteConfig.homeTitle,
+      },
+    ],
   },
   twitter: {
+    card: "summary_large_image",
     title: siteConfig.homeTitle,
     description: siteConfig.homeDescription,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
 };
 
@@ -117,7 +127,7 @@ export default function Home() {
       />
 
       <HeroSection
-        articleCount={allPosts.length + allSystemDesign.length}
+        articleCount={allPosts.length}
         toolCount={allTools.length}
         topicCount={topicCount}
         globeArticles={globeArticles}

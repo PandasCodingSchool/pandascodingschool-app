@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node -e \"if (process.env.VERCEL === '1' || process.env.FAIL_ON_TODO === '1') { require('child_process').execSync('npm run check:placeholders', { stdio: 'inherit' }); }\" && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:placeholders": "npx tsc --outDir .next/check-placeholders --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/check-placeholders.ts && node .next/check-placeholders/check-placeholders.js",
+    "seo:check": "npx tsc --outDir .next/seo-check --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/check-seo.ts && node .next/seo-check/check-seo.js",
+    "test:news": "npx tsc --outDir .next/test-news --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-news-order.ts && node .next/test-news/test-news-order.js"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

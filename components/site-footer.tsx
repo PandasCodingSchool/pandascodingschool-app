@@ -14,7 +14,11 @@ const footerLinks = {
   ],
   Company: [
     { title: "About", href: "/about" },
+    { title: "Author", href: "/authors/founder" },
+    { title: "Editorial Policy", href: "/editorial-policy" },
+    { title: "Contact", href: "/contact" },
     { title: "Newsletter", href: "/newsletter" },
+    { title: "Privacy Policy", href: "/privacy" },
   ],
   Categories: [
     { title: "AI Tools", href: "/blog/category/ai-tools" },

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getAllTools } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
+import { buildPageTitle, fitMetaDescription, getRenderedTitle } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const tools = getAllTools();
@@ -22,10 +23,30 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { category } = await params;
   const label = category.replace(/-/g, " ");
+  const rawTitle = `${label.charAt(0).toUpperCase() + label.slice(1)} AI Tools`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    `Browse honest reviews and pricing comparisons of the best ${label} tools for software developers and AI builders.`,
+    "Curated by Panda Coding School."
+  );
+  const url = `${siteConfig.url}/tools/category/${category}`;
   return {
-    title: `${label.charAt(0).toUpperCase() + label.slice(1)} AI Tools`,
-    description: `Browse the best ${label} tools for developers and builders.`,
-    alternates: { canonical: `${siteConfig.url}/tools/category/${category}` },
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url,
+      images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: fullTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [`${siteConfig.url}/opengraph-image`],
+    },
   };
 }
 

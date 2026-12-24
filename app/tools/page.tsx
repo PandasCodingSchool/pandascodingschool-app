@@ -1,38 +1,32 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ToolsExplorer } from "@/components/tools-explorer";
 import { getAllTools, getAllToolCategories } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
+const title = "AI Tools Directory & Reviews";
+const description =
+  "Discover the best AI tools for developers and builders. Reviews with pricing, pros, cons, and real use cases for Cursor AI, Copilot, and more.";
+
 export const metadata: Metadata = {
-  title: "AI Tools Directory - Reviews & Comparisons",
-  description:
-    "Discover the best AI tools for developers, engineers, and builders. Reviews with pricing, pros/cons, and real use cases. Cursor AI, GitHub Copilot, Claude, and more.",
-  keywords: [
-    "AI tools",
-    "developer tools",
-    "software reviews",
-    "Cursor AI",
-    "GitHub Copilot",
-    "Claude",
-    ...siteConfig.keywords,
-  ].slice(0, 15),
+  title,
+  description,
   alternates: {
     canonical: `${siteConfig.url}/tools`,
   },
   openGraph: {
-    title: "AI Tools Directory - Reviews & Comparisons | Panda Coding School",
-    description:
-      "Discover the best AI tools for developers, engineers, and builders. Reviews with pricing, pros/cons, and real use cases.",
+    title: `${title} | ${siteConfig.name}`,
+    description,
     type: "website",
     url: `${siteConfig.url}/tools`,
     siteName: siteConfig.name,
     images: [
       {
-        url: `${siteConfig.url}/assets/best-ai-tools.png`,
+        url: `${siteConfig.url}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: "AI Tools Directory - Reviews and Comparisons",
+        alt: title,
       },
     ],
   },
@@ -40,10 +34,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@pandacodingschool",
     creator: "@pandacodingschool",
-    title: "AI Tools Directory - Reviews & Comparisons",
-    description:
-      "Discover the best AI tools for developers, engineers, and builders. Reviews with pricing, pros/cons, and real use cases.",
-    images: [`${siteConfig.url}/assets/best-ai-tools.png`],
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
 };
 
@@ -95,20 +88,25 @@ export default function ToolsPage() {
         <dl className="mt-8 grid max-w-lg grid-cols-2 gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-border/60 bg-card px-4 py-3 text-center">
             <dt className="text-2xl font-bold text-foreground">
-              {tools.length}+
+              {tools.length}
             </dt>
             <dd className="text-xs text-muted-foreground">Tools reviewed</dd>
           </div>
           <div className="rounded-xl border border-border/60 bg-card px-4 py-3 text-center">
             <dt className="text-2xl font-bold text-foreground">
-              {categories.length}+
+              {categories.length}
             </dt>
             <dd className="text-xs text-muted-foreground">Categories</dd>
           </div>
-          <div className="col-span-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-center sm:col-span-1">
+          <Link
+            href="/editorial-policy"
+            className="col-span-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-center transition-colors hover:border-primary/50 sm:col-span-1"
+          >
             <dt className="text-2xl font-bold text-foreground">Unbiased</dt>
-            <dd className="text-xs text-muted-foreground">No paid rankings</dd>
-          </div>
+            <dd className="text-xs text-muted-foreground underline underline-offset-4">
+              No paid rankings · Editorial Policy
+            </dd>
+          </Link>
         </dl>
       </div>
 

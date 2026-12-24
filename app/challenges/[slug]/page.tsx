@@ -5,12 +5,23 @@ import { ArrowLeft, BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ChallengeWorkspace } from "@/components/challenge-workspace";
 import { DifficultyBadge } from "@/components/difficulty-badge";
-import { getAllChallenges, getBlogPost, getChallenge } from "@/lib/content";
+import {
+  getAllChallenges,
+  getBlogPost,
+  getChallenge,
+  getSystemDesignPost,
+} from "@/lib/content";
+import { getLessonSlugForChallenge } from "@/content/lesson-links";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
-import { getBreadcrumbJsonLd } from "@/lib/json-ld";
+import { getBreadcrumbJsonLd, getChallengeJsonLd } from "@/lib/json-ld";
 import { Comments } from "@/components/comments";
 import { LANGUAGES } from "@/types";
+import {
+  buildPageTitle,
+  fitMetaDescription,
+  getRenderedTitle,
+} from "@/lib/seo";
 
 export const dynamicParams = false;
 
@@ -28,15 +39,31 @@ export async function generateMetadata({
   if (!challenge) return {};
 
   const url = `${siteConfig.url}/challenges/${challenge.slug}`;
-  const title = `${challenge.title} - Coding Challenge`;
+  const rawTitle = `${challenge.title} - Coding Challenge`;
+  const title = buildPageTitle(rawTitle);
+  const fullTitle = getRenderedTitle(rawTitle);
+  const description = fitMetaDescription(
+    challenge.excerpt,
+    `Practice this ${challenge.difficulty} ${LANGUAGES[challenge.language]} coding challenge in your browser with automated tests, hints, and a full solution.`
+  );
+  const ogImage = `${siteConfig.url}/challenges/${challenge.slug}/opengraph-image`;
 
   return {
     title,
-    description: challenge.excerpt,
-    keywords: [...challenge.tags, "coding challenge", challenge.language],
+    description,
     alternates: { canonical: url },
-    openGraph: { title, description: challenge.excerpt, url },
-    twitter: { card: "summary_large_image", title, description: challenge.excerpt },
+    openGraph: {
+      title: fullTitle,
+      description,
+      url,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: challenge.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [ogImage],
+    },
   };
 }
 
@@ -67,9 +94,14 @@ export default async function ChallengePage({
   const relatedPost = challenge.relatedPost
     ? getBlogPost(challenge.relatedPost)
     : null;
-  const [statement, solution] = await Promise.all([
+  const mappedLessonSlug = getLessonSlugForChallenge(challenge.slug);
+  const mappedLesson = mappedLessonSlug
+    ? getSystemDesignPost(mappedLessonSlug)
+    : null;
+  const [statement, solution, explanation] = await Promise.all([
     renderMDX(challenge.content),
     renderMDX(`\`\`\`${challenge.language}\n${challenge.solution.trimEnd()}\n\`\`\``),
+    challenge.explanation ? renderMDX(challenge.explanation) : Promise.resolve(null),
   ]);
 
   const breadcrumbs = [
@@ -80,6 +112,12 @@ export default async function ChallengePage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(getChallengeJsonLd(challenge)),
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -102,6 +140,10 @@ export default async function ChallengePage({
             <DifficultyBadge difficulty={challenge.difficulty} />
             <Badge variant="outline" className="text-xs">
               {LANGUAGES[challenge.language]}
+            </Badge>
+            <Badge variant="outline" className="text-xs text-muted-foreground">
+              {challenge.hints.length}{" "}
+              {challenge.hints.length === 1 ? "hint" : "hints"}
             </Badge>
             {challenge.tags.map((tag) => (
               <Badge key={tag} variant="secondary" className="text-xs">
@@ -188,17 +230,39 @@ export default async function ChallengePage({
               </ul>
             </section>
           )}
-          {relatedPost && !relatedPost.draft && (
+          {mappedLesson ? (
             <Link
-              href={`/blog/${relatedPost.slug}`}
-              className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-card p-4 hover:border-primary/50"
+              href={`/system-design/${mappedLesson.slug}`}
+              className="mt-6 flex items-start gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 hover:border-primary/60"
             >
               <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span className="text-sm">
-                <span className="block text-muted-foreground">Related article</span>
-                <span className="font-medium text-foreground">{relatedPost.title}</span>
+                <span className="block text-xs font-semibold uppercase tracking-wide text-primary">
+                  Learn the concept
+                </span>
+                <span className="font-medium text-foreground">
+                  {mappedLesson.title}
+                </span>
               </span>
             </Link>
+          ) : (
+            relatedPost &&
+            !relatedPost.draft && (
+              <Link
+                href={`/blog/${relatedPost.slug}`}
+                className="mt-6 flex items-start gap-3 rounded-xl border border-border bg-card p-4 hover:border-primary/50"
+              >
+                <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span className="text-sm">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-primary">
+                    Learn the concept
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {relatedPost.title}
+                  </span>
+                </span>
+              </Link>
+            )
           )}
         </article>
 
@@ -214,6 +278,7 @@ export default async function ChallengePage({
           tests={challenge.tests}
           hints={challenge.hints}
           solution={solution}
+          explanation={explanation}
           next={next && { slug: next.slug, title: next.title }}
         />
       </div>

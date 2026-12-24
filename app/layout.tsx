@@ -21,11 +21,10 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} - AI Coding & Engineering Tutorials`,
+    default: `${siteConfig.name} - Build AI & Distributed Systems`,
     template: `%s | ${siteConfig.name}`,
   },
-  description: siteConfig.description,
-  keywords: siteConfig.keywords,
+  description: siteConfig.homeDescription,
   authors: [{ name: siteConfig.author }],
   creator: siteConfig.author,
   publisher: siteConfig.author,
@@ -33,13 +32,6 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
   },
   icons: {
     icon: [{ url: `${siteConfig.url}/favicon.png`, type: "image/png" }],
@@ -52,14 +44,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: `${siteConfig.name} - AI Coding & Engineering Tutorials`,
-    description: siteConfig.description,
+    title: `${siteConfig.name} - Build AI & Distributed Systems`,
+    description: siteConfig.homeDescription,
     images: [
       {
-        url: "/assets/best-ai-tools.png",
+        url: `${siteConfig.url}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: `${siteConfig.name} - AI Tools and Engineering Resources`,
+        alt: `${siteConfig.name} — Learn to Build AI & Distributed Systems`,
       },
     ],
   },
@@ -67,11 +59,10 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@pandacodingschool",
     creator: "@pandacodingschool",
-    title: `${siteConfig.name} - AI Coding & Engineering Tutorials`,
-    description: siteConfig.description,
-    images: ["/assets/best-ai-tools.png"],
+    title: `${siteConfig.name} - Build AI & Distributed Systems`,
+    description: siteConfig.homeDescription,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
-  verification: {},
 };
 
 export default function RootLayout({

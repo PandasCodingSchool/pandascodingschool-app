@@ -1,18 +1,28 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { resolvePostAuthor } from "@/data/authors";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { NewsletterForm } from "@/components/newsletter-form";
+import { NewsletterInline } from "@/components/newsletter-inline";
 import { ReadingProgress } from "@/components/reading-progress";
+import { BackToTop } from "@/components/back-to-top";
+import { TableOfContents } from "@/components/table-of-contents";
+import { ArticleShare } from "@/components/article-share";
 import { AuthorBio } from "@/components/author-bio";
 import { ArticleChallenges } from "@/components/article-challenges";
 import { Comments } from "@/components/comments";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { getBlogPost, getAllBlogPosts, getRelatedPosts } from "@/lib/content";
-import { renderMDX } from "@/lib/mdx";
+import {
+  extractTocHeadings,
+  parseReadingMinutes,
+  renderMDX,
+  splitMdxAtMidpoint,
+} from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
 import { format } from "date-fns";
 import {
@@ -20,6 +30,12 @@ import {
   getBreadcrumbJsonLd,
   getFAQJsonLd,
 } from "@/lib/json-ld";
+import {
+  buildPageTitle,
+  fitMetaDescription,
+  getRenderedTitle,
+  resolveOgImage,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   const posts = getAllBlogPosts();
@@ -35,16 +51,18 @@ export async function generateMetadata({
   const post = getBlogPost(slug);
   if (!post) return {};
 
-  const ogImage = post.image || "/assets/best-ai-tools.png";
+  const ogImage = resolveOgImage(post.image, `/blog/${post.slug}/opengraph-image`);
   const canonicalUrl = `${siteConfig.url}/blog/${post.slug}`;
+  const title = buildPageTitle(post.title, post.seoTitle);
+  const fullTitle = getRenderedTitle(post.title, post.seoTitle);
+  const description = fitMetaDescription(
+    post.excerpt,
+    `Practical ${post.category} guide by ${siteConfig.name}.`
+  );
 
   return {
-    title: post.title,
-    description: post.excerpt,
-    keywords: [...post.tags, post.category, ...siteConfig.keywords].slice(
-      0,
-      10,
-    ),
+    title,
+    description,
     authors: [{ name: post.author }],
     creator: post.author,
     publisher: siteConfig.name,
@@ -52,8 +70,8 @@ export async function generateMetadata({
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: post.title,
-      description: post.excerpt,
+      title: fullTitle,
+      description,
       type: "article",
       publishedTime: post.date,
       modifiedTime: post.updated || post.date,
@@ -62,9 +80,7 @@ export async function generateMetadata({
       siteName: siteConfig.name,
       images: [
         {
-          url: ogImage.startsWith("http")
-            ? ogImage
-            : `${siteConfig.url}${ogImage}`,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: post.title,
@@ -75,11 +91,9 @@ export async function generateMetadata({
       card: "summary_large_image",
       site: "@pandacodingschool",
       creator: "@pandacodingschool",
-      title: post.title,
-      description: post.excerpt,
-      images: [
-        ogImage.startsWith("http") ? ogImage : `${siteConfig.url}${ogImage}`,
-      ],
+      title: fullTitle,
+      description,
+      images: [ogImage],
     },
   };
 }
@@ -94,7 +108,15 @@ export default async function BlogPostPage({
 
   if (!post) notFound();
 
-  const content = await renderMDX(post.content);
+  const [topSource, bottomSource] = splitMdxAtMidpoint(post.content, 1 / 3);
+  const [topContent, bottomContent] = await Promise.all([
+    renderMDX(topSource),
+    bottomSource ? renderMDX(bottomSource) : Promise.resolve(null),
+  ]);
+  const showToc = parseReadingMinutes(post.readingTime) > 5;
+  const tocHeadings = showToc ? extractTocHeadings(post.content) : [];
+  const hasToc = showToc && tocHeadings.length > 0;
+  const articleUrl = `${siteConfig.url}/blog/${post.slug}`;
   const relatedPosts = getRelatedPosts(slug, 3);
 
   // Breadcrumb structured data
@@ -109,8 +131,13 @@ export default async function BlogPostPage({
   ];
 
   return (
-    <article className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+    <article
+      className={`mx-auto px-4 py-16 sm:px-6 ${
+        hasToc ? "max-w-6xl" : "max-w-4xl"
+      }`}
+    >
       <ReadingProgress />
+      <BackToTop />
       {/* Article Structured Data */}
       <script
         type="application/ld+json"
@@ -161,21 +188,73 @@ export default async function BlogPostPage({
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{post.author}</span>
+          {(() => {
+            const author = resolvePostAuthor(post.author);
+            return (
+              <Link
+                href={`/authors/${author.slug}`}
+                className="inline-flex items-center gap-2 font-medium text-foreground hover:text-primary transition-colors"
+              >
+                <Image
+                  src={author.photo}
+                  alt={author.name}
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+                <span>{author.name}</span>
+              </Link>
+            );
+          })()}
           <span className="flex items-center gap-1">
             <Calendar className="h-3.5 w-3.5" />
             {format(new Date(post.date), "MMMM d, yyyy")}
           </span>
+          {post.updated && post.updated.slice(0, 10) !== post.date.slice(0, 10) && (
+            <span className="text-xs text-muted-foreground">
+              Last updated {format(new Date(post.updated), "MMMM d, yyyy")}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" />
             {post.readingTime}
           </span>
         </div>
+
+        <div className="mt-5">
+          <ArticleShare title={post.title} url={articleUrl} />
+        </div>
       </header>
 
       <Separator className="mb-10" />
 
-      <div className="prose-custom">{content}</div>
+      <div
+        className={
+          hasToc
+            ? "lg:grid lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start lg:gap-10"
+            : ""
+        }
+      >
+        <div className="min-w-0">
+          {hasToc && (
+            <div className="lg:hidden">
+              <TableOfContents headings={tocHeadings} />
+            </div>
+          )}
+          <div className="prose-custom">{topContent}</div>
+          {bottomContent && (
+            <>
+              <NewsletterInline />
+              <div className="prose-custom">{bottomContent}</div>
+            </>
+          )}
+        </div>
+        {hasToc && (
+          <div className="hidden lg:block">
+            <TableOfContents headings={tocHeadings} />
+          </div>
+        )}
+      </div>
 
       {post.faqs && post.faqs.length > 0 && (
         <section className="mt-12" aria-labelledby="article-faq-heading">
@@ -200,22 +279,14 @@ export default async function BlogPostPage({
       <Separator className="my-12" />
 
       {/* Author bio */}
-      <AuthorBio />
+      <AuthorBio author={resolvePostAuthor(post.author)} />
 
       <Separator className="my-12" />
 
-      {/* Newsletter CTA */}
-      <div className="rounded-xl border border-border/60 bg-card p-6 text-center sm:p-8">
-        <h3 className="text-lg font-semibold text-foreground">
-          Enjoyed this article?
-        </h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Get more AI engineering insights delivered to your inbox.
-        </p>
-        <div className="mx-auto mt-4 max-w-sm">
-          <NewsletterForm />
-        </div>
-      </div>
+      <NewsletterInline
+        title="Enjoyed this article?"
+        description="Get more AI engineering insights delivered to your inbox."
+      />
 
       <Comments />
 

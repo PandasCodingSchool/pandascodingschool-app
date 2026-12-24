@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
+  Bell,
   Calendar,
   CheckCircle2,
   Clock,
-  Layers,
   Lock,
   Network,
 } from "lucide-react";
@@ -16,40 +16,51 @@ import {
   getBlogPostsByCategory,
   getSystemDesignCourse,
 } from "@/lib/content";
+import { parseReadingMinutes } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
-import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
+import {
+  getBreadcrumbJsonLd,
+  getSystemDesignCourseJsonLd,
+  getWebPageJsonLd,
+} from "@/lib/json-ld";
+
+const title = "System Design for Beginners - 22-Lesson Course";
+const description =
+  "Learn system design step by step: scaling, load balancers, caching, CDNs, SQL vs NoSQL, queues, reliability, and real-world case studies.";
 
 export const metadata: Metadata = {
-  title: "System Design for Beginners - 22-Lesson Course",
-  description:
-    "22 beginner-friendly system design lessons covering scaling, load balancers, caching, CDNs, databases, queues, reliability, and real-world case studies.",
-  keywords: [
-    "system design course",
-    "system design for beginners",
-    "load balancer",
-    "content delivery network",
-    "caching",
-    "distributed systems",
-    ...siteConfig.keywords,
-  ].slice(0, 15),
+  title: { absolute: `${title} | Panda Coding School`.slice(0, 60) },
+  description,
   alternates: {
     canonical: `${siteConfig.url}/system-design`,
   },
   openGraph: {
-    title:
-      "System Design for Beginners - 22-Lesson Course | Panda Coding School",
-    description:
-      "Plain-language system design lessons with diagrams, real examples, and 30-second interview answers.",
+    title,
+    description,
     type: "website",
     url: `${siteConfig.url}/system-design`,
     siteName: siteConfig.name,
+    images: [
+      {
+        url: `${siteConfig.url}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
 };
 
 function formatScheduleDate(iso: string | null): string {
   if (!iso) return "Coming soon";
   const [y, m, d] = iso.split("-").map(Number);
-  return format(new Date(Date.UTC(y, m - 1, d)), "EEE, MMM d");
+  return format(new Date(Date.UTC(y, m - 1, d)), "EEE, d MMM yyyy");
 }
 
 export default function SystemDesignPage() {
@@ -58,6 +69,21 @@ export default function SystemDesignPage() {
   const progressPct = Math.round(
     (course.publishedCount / Math.max(1, course.totalLessons)) * 100,
   );
+  const totalPublishedMinutes = course.lessons.reduce(
+    (sum, lesson) =>
+      sum + (lesson.post ? parseReadingMinutes(lesson.post.readingTime) : 0),
+    0,
+  );
+  const scheduledDates = course.lessons
+    .map((l) => l.scheduledDate)
+    .filter((d): d is string => Boolean(d))
+    .sort();
+  const scheduleRange =
+    scheduledDates.length > 0
+      ? `${formatScheduleDate(scheduledDates[0])} – ${formatScheduleDate(
+          scheduledDates[scheduledDates.length - 1],
+        )}`
+      : formatScheduleDate(course.startDate);
 
   const breadcrumbItems = [
     { name: "Home", url: "/" },
@@ -66,6 +92,12 @@ export default function SystemDesignPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(getSystemDesignCourseJsonLd(course)),
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -96,9 +128,49 @@ export default function SystemDesignPage() {
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-muted-foreground">
           One clear idea per lesson—real-life analogies, dark-mode architecture
-          diagrams, and 30-second interview answers. New lessons unlock daily
-          from {formatScheduleDate(course.startDate)}.
+          diagrams, and 30-second interview answers. Daily schedule:{" "}
+          <span className="font-medium text-foreground">{scheduleRange}</span>.
         </p>
+
+        {/* Course Overview Details */}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              Who this is for
+            </p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Developers and students who can write code and want to learn how
+              production systems scale.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              Prerequisites
+            </p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Basic familiarity with HTTP requests, functions, and any
+              programming language.
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              Total estimated time
+            </p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {totalPublishedMinutes} min across {course.publishedCount}{" "}
+              published lessons (22 lessons total).
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+              What you&apos;ll be able to do
+            </p>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Design scalable web architectures, pick databases and caches, and
+              explain trade-offs in interviews.
+            </p>
+          </div>
+        </div>
 
         {/* Course Progress Bar */}
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-2xs">
@@ -227,9 +299,18 @@ export default function SystemDesignPage() {
                         {lesson.goal}
                       </p>
 
-                      <div className="mt-4 flex items-center gap-1.5 border-t border-border/50 pt-3 text-xs text-muted-foreground">
-                        <Lock className="h-3 w-3" />
-                        Scheduled for {formatScheduleDate(lesson.scheduledDate)}
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Lock className="h-3 w-3" />
+                          Unlocks {formatScheduleDate(lesson.scheduledDate)}
+                        </span>
+                        <Link
+                          href={`/newsletter?from=lesson-${lesson.lessonNumber}`}
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          <Bell className="h-3 w-3" />
+                          Notify me
+                        </Link>
                       </div>
                     </CardContent>
                   </Card>
@@ -245,10 +326,6 @@ export default function SystemDesignPage() {
         <section className="mt-16 border-t border-border pt-12">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <div className="mb-2 inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                <Layers className="h-3.5 w-3.5" />
-                Distributed Systems &amp; Messaging
-              </div>
               <h2 className="text-2xl font-bold tracking-tight text-foreground">
                 More Architecture Guides
               </h2>

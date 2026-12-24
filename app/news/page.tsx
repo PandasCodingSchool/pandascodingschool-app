@@ -8,12 +8,36 @@ import { getAllNewsPosts } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
+const title = "AI News - Daily Briefings for Builders";
+const description =
+  "Curated daily AI news, model releases, research breakthroughs, and developer tool updates—ranked by importance and summarized for builders.";
+
 export const metadata: Metadata = {
-  title: "AI News - Daily Briefings for Builders",
-  description:
-    "Curated daily AI news, model releases, research breakthroughs, and developer tool updates—ranked by importance and summarized for builders.",
+  title,
+  description,
   alternates: {
     canonical: `${siteConfig.url}/news`,
+  },
+  openGraph: {
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    type: "website",
+    url: `${siteConfig.url}/news`,
+    siteName: siteConfig.name,
+    images: [
+      {
+        url: `${siteConfig.url}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: title,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${siteConfig.name}`,
+    description,
+    images: [`${siteConfig.url}/opengraph-image`],
   },
 };
 

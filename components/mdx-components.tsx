@@ -24,12 +24,12 @@ function Callout({
 
 export const mdxComponents: MDXComponents = {
   h1: ({ children, ...props }) => (
-    <h1
+    <h2
       className="mt-10 mb-4 text-3xl font-bold tracking-tight text-foreground"
       {...props}
     >
       {children}
-    </h1>
+    </h2>
   ),
   h2: ({ children, ...props }) => (
     <h2

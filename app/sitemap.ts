@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getAllAuthors } from "@/data/authors";
 import { siteConfig } from "@/lib/config";
 import {
   getAllBlogPosts,
@@ -49,6 +50,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })
   );
 
+  const authorEntries: MetadataRoute.Sitemap = getAllAuthors().map((author) => ({
+    url: `${siteConfig.url}/authors/${author.slug}`,
+  }));
+
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: `${siteConfig.url}/challenges`,
@@ -76,10 +81,22 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteConfig.url}/tools`,
     },
     {
+      url: `${siteConfig.url}/tools/cursor-vs-windsurf`,
+    },
+    {
       url: `${siteConfig.url}/about`,
     },
     {
+      url: `${siteConfig.url}/editorial-policy`,
+    },
+    {
+      url: `${siteConfig.url}/contact`,
+    },
+    {
       url: `${siteConfig.url}/newsletter`,
+    },
+    {
+      url: `${siteConfig.url}/privacy`,
     },
     {
       url: `${siteConfig.url}/resources`,
@@ -88,6 +105,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...staticPages,
+    ...authorEntries,
     ...challengeEntries,
     ...blogEntries,
     ...systemDesignEntries,

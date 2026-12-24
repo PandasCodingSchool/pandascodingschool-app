@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Calendar, Clock, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
+import { AuthorBio } from "@/components/author-bio";
+import { resolvePostAuthor } from "@/data/authors";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { NewsletterForm } from "@/components/newsletter-form";
@@ -11,6 +14,11 @@ import { getAllNewsPosts, getNewsPost } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
 import { getBreadcrumbJsonLd, getFAQJsonLd } from "@/lib/json-ld";
+import {
+  buildPageTitle,
+  fitMetaDescription,
+  getRenderedTitle,
+} from "@/lib/seo";
 
 export async function generateStaticParams() {
   const posts = getAllNewsPosts();
@@ -27,29 +35,42 @@ export async function generateMetadata({
   if (!post) return {};
 
   const canonicalUrl = post.canonicalUrl || `${siteConfig.url}/news/${post.slug}`;
+  const ogImage = `${siteConfig.url}/news/${post.slug}/opengraph-image`;
+  const title = buildPageTitle(post.title, post.seoTitle);
+  const fullTitle = getRenderedTitle(post.title, post.seoTitle);
+  const description = fitMetaDescription(
+    post.description || post.excerpt,
+    "Daily AI engineering briefing from Panda Coding School."
+  );
 
   return {
-    title: post.title,
-    description: post.description || post.excerpt,
-    keywords: [
-      ...(post.primaryKeyword ? [post.primaryKeyword] : []),
-      ...(post.secondaryKeywords || []),
-      ...post.tags,
-      post.category,
-      post.type,
-      ...siteConfig.keywords,
-    ].slice(0, 12),
+    title,
+    description,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: post.title,
-      description: post.description || post.excerpt,
+      title: fullTitle,
+      description,
       type: "article",
       publishedTime: post.date,
       modifiedTime: post.updated || post.date,
       url: canonicalUrl,
       siteName: siteConfig.name,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: post.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [ogImage],
     },
   };
 }
@@ -124,10 +145,33 @@ export default async function NewsArticlePage({
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+          {(() => {
+            const author = resolvePostAuthor();
+            return (
+              <Link
+                href={`/authors/${author.slug}`}
+                className="inline-flex items-center gap-2 font-medium text-foreground hover:text-primary transition-colors"
+              >
+                <Image
+                  src={author.photo}
+                  alt={author.name}
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full object-cover"
+                />
+                <span>{author.name}</span>
+              </Link>
+            );
+          })()}
           <span className="flex items-center gap-1">
             <Calendar className="h-3.5 w-3.5" />
             {format(new Date(post.date), "MMMM d, yyyy")}
           </span>
+          {post.updated && post.updated.slice(0, 10) !== post.date.slice(0, 10) && (
+            <span className="text-xs text-muted-foreground">
+              Updated {format(new Date(post.updated), "MMMM d, yyyy")}
+            </span>
+          )}
           <span className="flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" />
             {post.readingTime}
@@ -156,6 +200,10 @@ export default async function NewsArticlePage({
       <Separator className="mb-10" />
 
       <div className="prose-custom">{content}</div>
+
+      <Separator className="my-12" />
+
+      <AuthorBio author={resolvePostAuthor()} />
 
       <Separator className="my-12" />
 

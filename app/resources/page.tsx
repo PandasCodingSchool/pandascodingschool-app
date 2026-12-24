@@ -15,11 +15,26 @@ import { Reveal } from "@/components/reveal";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { siteConfig } from "@/lib/config";
 
+const resTitle = "Free Developer Resources";
+const resDesc =
+  "Free AI engineering resources: architecture templates, AI agent boilerplates, prompt packs, and infrastructure blueprints. Built for developers who ship.";
+
 export const metadata: Metadata = {
-  title: "Free Developer Resources",
-  description:
-    "Free AI engineering resources: architecture templates, AI agent boilerplates, prompt packs, and infrastructure blueprints. Built for developers who ship.",
+  title: resTitle,
+  description: resDesc,
   alternates: { canonical: `${siteConfig.url}/resources` },
+  openGraph: {
+    title: `${resTitle} | ${siteConfig.name}`,
+    description: resDesc,
+    url: `${siteConfig.url}/resources`,
+    images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: resTitle }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${resTitle} | ${siteConfig.name}`,
+    description: resDesc,
+    images: [`${siteConfig.url}/opengraph-image`],
+  },
 };
 
 const publishedGuides = [
