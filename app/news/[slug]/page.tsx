@@ -1,11 +1,8 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Calendar, Clock, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
-import { AuthorBio } from "@/components/author-bio";
-import { resolvePostAuthor } from "@/data/authors";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { NewsletterForm } from "@/components/newsletter-form";
@@ -145,24 +142,6 @@ export default async function NewsArticlePage({
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-          {(() => {
-            const author = resolvePostAuthor();
-            return (
-              <Link
-                href={`/authors/${author.slug}`}
-                className="inline-flex items-center gap-2 font-medium text-foreground hover:text-primary transition-colors"
-              >
-                <Image
-                  src={author.photo}
-                  alt={author.name}
-                  width={24}
-                  height={24}
-                  className="h-6 w-6 rounded-full object-cover"
-                />
-                <span>{author.name}</span>
-              </Link>
-            );
-          })()}
           <span className="flex items-center gap-1">
             <Calendar className="h-3.5 w-3.5" />
             {format(new Date(post.date), "MMMM d, yyyy")}
@@ -200,10 +179,6 @@ export default async function NewsArticlePage({
       <Separator className="mb-10" />
 
       <div className="prose-custom">{content}</div>
-
-      <Separator className="my-12" />
-
-      <AuthorBio author={resolvePostAuthor()} />
 
       <Separator className="my-12" />
 

@@ -7,10 +7,26 @@ import { Reveal } from "@/components/reveal";
 import { siteConfig, authorProfile } from "@/lib/config";
 import { getAllBlogPosts, getAllTools } from "@/lib/content";
 
+const aboutTitle = "About";
+const aboutDesc =
+  "About Panda Coding School: practical AI engineering tutorials, system design lessons, browser coding challenges, and tool reviews for builders.";
+
 export const metadata: Metadata = {
-  title: "About",
-  description: `About ${siteConfig.name} — practical AI engineering for builders.`,
+  title: aboutTitle,
+  description: aboutDesc,
   alternates: { canonical: `${siteConfig.url}/about` },
+  openGraph: {
+    title: `${aboutTitle} | ${siteConfig.name}`,
+    description: aboutDesc,
+    url: `${siteConfig.url}/about`,
+    images: [{ url: `${siteConfig.url}/opengraph-image`, width: 1200, height: 630, alt: siteConfig.name }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${aboutTitle} | ${siteConfig.name}`,
+    description: aboutDesc,
+    images: [`${siteConfig.url}/opengraph-image`],
+  },
 };
 
 const values = [

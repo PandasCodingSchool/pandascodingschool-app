@@ -137,13 +137,16 @@ export default async function ToolPage({
                 {tool.pricing}
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <span>Last reviewed: {tool.lastReviewed || "TODO: YYYY-MM-DD"}</span>
-              <span>
-                Pricing checked on:{" "}
-                {tool.pricingCheckedOn || "TODO: YYYY-MM-DD"}
-              </span>
-            </div>
+            {(tool.lastReviewed || tool.pricingCheckedOn) && (
+              <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+                {tool.lastReviewed && (
+                  <span>Last reviewed: {tool.lastReviewed}</span>
+                )}
+                {tool.pricingCheckedOn && (
+                  <span>Pricing checked on: {tool.pricingCheckedOn}</span>
+                )}
+              </div>
+            )}
           </div>
           {tool.url && (
             <a href={tool.url} target="_blank" rel="noopener noreferrer">

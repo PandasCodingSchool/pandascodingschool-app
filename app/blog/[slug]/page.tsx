@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
-import { resolvePostAuthor } from "@/data/authors";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -188,24 +186,7 @@ export default async function BlogPostPage({
         )}
 
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-          {(() => {
-            const author = resolvePostAuthor(post.author);
-            return (
-              <Link
-                href={`/authors/${author.slug}`}
-                className="inline-flex items-center gap-2 font-medium text-foreground hover:text-primary transition-colors"
-              >
-                <Image
-                  src={author.photo}
-                  alt={author.name}
-                  width={24}
-                  height={24}
-                  className="h-6 w-6 rounded-full object-cover"
-                />
-                <span>{author.name}</span>
-              </Link>
-            );
-          })()}
+          <span className="font-medium text-foreground">{post.author}</span>
           <span className="flex items-center gap-1">
             <Calendar className="h-3.5 w-3.5" />
             {format(new Date(post.date), "MMMM d, yyyy")}
@@ -279,7 +260,7 @@ export default async function BlogPostPage({
       <Separator className="my-12" />
 
       {/* Author bio */}
-      <AuthorBio author={resolvePostAuthor(post.author)} />
+      <AuthorBio />
 
       <Separator className="my-12" />
 

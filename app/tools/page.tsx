@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ToolsExplorer } from "@/components/tools-explorer";
 import { getAllTools, getAllToolCategories } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
@@ -98,15 +97,10 @@ export default function ToolsPage() {
             </dt>
             <dd className="text-xs text-muted-foreground">Categories</dd>
           </div>
-          <Link
-            href="/editorial-policy"
-            className="col-span-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-center transition-colors hover:border-primary/50 sm:col-span-1"
-          >
+          <div className="col-span-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-center sm:col-span-1">
             <dt className="text-2xl font-bold text-foreground">Unbiased</dt>
-            <dd className="text-xs text-muted-foreground underline underline-offset-4">
-              No paid rankings · Editorial Policy
-            </dd>
-          </Link>
+            <dd className="text-xs text-muted-foreground">No paid rankings</dd>
+          </div>
         </dl>
       </div>
 

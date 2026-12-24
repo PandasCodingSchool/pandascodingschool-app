@@ -142,7 +142,7 @@ export default function CursorVsWindsurfPage() {
               </td>
               {pair.map((t) => (
                 <td key={t.slug} className="p-4 text-muted-foreground">
-                  {t.lastReviewed || "TODO: YYYY-MM-DD"}
+                  {t.lastReviewed || "Not reviewed"}
                 </td>
               ))}
             </tr>
@@ -152,7 +152,7 @@ export default function CursorVsWindsurfPage() {
               </td>
               {pair.map((t) => (
                 <td key={t.slug} className="p-4 text-muted-foreground">
-                  {t.pricingCheckedOn || "TODO: YYYY-MM-DD"}
+                  {t.pricingCheckedOn || "Not reviewed"}
                 </td>
               ))}
             </tr>

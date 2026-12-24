@@ -188,7 +188,7 @@ export function ChallengeWorkspace({
               <div className="prose-custom">{explanation}</div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Walkthrough explanation is pending (TODO). Reference solution:
+                Reference solution:
               </p>
             )}
             {solution}

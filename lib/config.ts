@@ -42,18 +42,12 @@ export const siteConfig = {
   },
 };
 
-import { getPrimaryAuthor } from "@/data/authors";
-
-const primaryAuthor = getPrimaryAuthor();
-
-// Author profile shown on blog posts and the About page (sourced from data/authors.ts).
 export const authorProfile = {
-  slug: primaryAuthor.slug,
-  name: primaryAuthor.name,
-  role: primaryAuthor.role,
-  bio: primaryAuthor.shortBio,
-  avatar: primaryAuthor.photo,
-  twitter: primaryAuthor.x,
+  name: "Panda Coding School",
+  role: "AI Engineer & Builder",
+  bio: "I build production AI systems and write about what actually works, what broke, and the lessons in between. Follow along for practical AI engineering, no hype.",
+  avatar: "/assets/panda-avatar.png",
+  twitter: "https://twitter.com/pandacodingschool",
 };
 
 export const mainNav: NavItem[] = [

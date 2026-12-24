@@ -375,12 +375,16 @@ export function ToolsExplorer({ tools, categories }: ToolsExplorerProps) {
                       {tool.excerpt || tool.description}
                     </p>
 
-                    <div className="mt-3 space-y-1 text-[11px] text-muted-foreground">
-                      <p>Last reviewed: {tool.lastReviewed || "TODO: YYYY-MM-DD"}</p>
-                      <p>
-                        Pricing checked: {tool.pricingCheckedOn || "TODO: YYYY-MM-DD"}
-                      </p>
-                    </div>
+                    {(tool.lastReviewed || tool.pricingCheckedOn) && (
+                      <div className="mt-3 space-y-1 text-[11px] text-muted-foreground">
+                        {tool.lastReviewed && (
+                          <p>Last reviewed: {tool.lastReviewed}</p>
+                        )}
+                        {tool.pricingCheckedOn && (
+                          <p>Pricing checked: {tool.pricingCheckedOn}</p>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
                       <button
