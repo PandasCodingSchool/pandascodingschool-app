@@ -220,7 +220,7 @@ export function HeroSection({
                 <CountUpStat target={topicCount} />
               </dt>
               <dd className="mt-1 text-xs text-muted-foreground">
-                Topics
+                Tags
               </dd>
             </div>
           </dl>

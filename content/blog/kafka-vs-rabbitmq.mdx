@@ -1,5 +1,6 @@
 ---
 title: "Kafka vs RabbitMQ: Which Should You Choose? (With Code Examples)"
+seoTitle: "Kafka vs RabbitMQ: Which to Choose?"
 date: "2026-12-06"
 updated: "2026-12-06"
 excerpt: "Kafka vs RabbitMQ explained in plain English: how each works, where each shines, side-by-side Node.js code, and a simple decision guide for event-driven microservices."
@@ -64,7 +65,7 @@ Here's the mental model I use.
 
 **Kafka is a logbook.** Producers append events to the end of a long, ordered log. Consumers keep a bookmark (an "offset") of how far they've read. Reading doesn't remove anything. The event stays until the retention period expires. The broker's job is *storing the history*.
 
-```
+```text
 RabbitMQ (queue):                    Kafka (log):
 
  Producer ─► [Exchange]               Producer ─► [ e1 e2 e3 e4 e5 e6 ... ]

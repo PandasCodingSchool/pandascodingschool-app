@@ -52,7 +52,7 @@ In this article, I'll walk you through **Event-Driven Architecture (EDA)** and s
 
 In a traditional request-response system, Service A directly calls Service B and waits for a response.
 
-```
+```text
 Traditional (Request-Response):
 
   [Order Service] ──────► [Payment Service]
@@ -71,7 +71,7 @@ This works fine until:
 
 Instead of calling services directly, a service **publishes an event** ("something happened") and moves on. Other services **subscribe** and react to those events independently.
 
-```
+```text
 Event-Driven:
 
   [Order Service] ──► [Event Bus / Kafka] ──► [Payment Service]
@@ -125,7 +125,7 @@ Before jumping into code, let's understand the building blocks.
 
 A **Topic** is like a category or a folder for your events. Think of it as a named stream of related messages.
 
-```
+```text
 Topics:
 
   ┌─────────────────────┐
@@ -145,7 +145,7 @@ Topics:
 
 A **Producer** is any service that **publishes messages** to a Kafka topic.
 
-```
+```text
 Producer:
 
   [Order Service]  ──publishes──►  Topic: "orders"
@@ -155,7 +155,7 @@ Producer:
 
 A **Consumer** is any service that **reads messages** from a Kafka topic.
 
-```
+```text
 Consumer:
 
   Topic: "orders"  ──reads──►  [Payment Service]
@@ -166,7 +166,7 @@ Consumer:
 
 Multiple consumers can be grouped into a **Consumer Group**. Kafka distributes messages across the group so each message is processed by **exactly one consumer** in the group.
 
-```
+```text
 Consumer Group: "payment-processors"
 
   Topic: "orders"
@@ -185,7 +185,7 @@ Consumer Group: "payment-processors"
 
 A Topic is split into **Partitions**. This is Kafka's secret weapon for scalability.
 
-```
+```text
 Topic: "orders" with 3 Partitions
 
   ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
@@ -212,7 +212,7 @@ This simplified partitioner shows the idea. Kafka itself uses a different hash.
 
 Now let's zoom out and see how everything fits together in a real system.
 
-```
+```text
 Event-Driven System with Kafka:
 
   ┌──────────────────────────────────────────────────────────────┐
@@ -245,7 +245,7 @@ Let's walk through a concrete example. We'll use an e-commerce platform processi
 
 ## Without Kafka (Tightly Coupled)
 
-```
+```text
 User places order
       │
       ▼
@@ -268,7 +268,7 @@ Problems:
 
 ## With Kafka (Decoupled)
 
-```
+```text
 User places order
       │
       ▼
@@ -455,7 +455,7 @@ One of the most powerful patterns enabled by Kafka is **Event Sourcing**.
 
 Instead of storing just the current state, you store **every event that led to that state**.
 
-```
+```text
 Traditional Database:
 
   Order Table:
@@ -494,7 +494,7 @@ This gives you:
 
 One producer, multiple independent consumers.
 
-```
+```text
 [Order Service] ──► "order.created" ──► [Payment Service]
                                     ──► [Inventory Service]
                                     ──► [Email Service]
@@ -509,7 +509,7 @@ One producer, multiple independent consumers.
 
 Events flow through a series of processing stages.
 
-```
+```text
 [Raw Data] ──► "raw.events" ──► [Transformer] ──► "clean.events" ──► [Aggregator] ──► "reports"
 ```
 
@@ -521,7 +521,7 @@ Events flow through a series of processing stages.
 
 Separate the write model (commands) from the read model (queries).
 
-```
+```text
 User Action
     │
     ▼
@@ -602,7 +602,7 @@ async function processPayment(orderId: string, amount: number) {
 
 When a message fails to process repeatedly, don't lose it. Route it to a Dead Letter Topic for investigation.
 
-```
+```text
 Normal Flow:
   Topic: "orders" ──► [Consumer] ──► processes successfully
 
@@ -645,7 +645,7 @@ Pair this with idempotent consumers (below). Kafka can deliver an event more tha
 
 A production Kafka deployment is a **cluster**, not a single broker.
 
-```
+```text
 Production Kafka cluster (simplified):
 
   Producers ──► [Broker 1] [Broker 2] [Broker 3]  ◄── Consumers

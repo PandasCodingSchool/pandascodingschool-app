@@ -1,5 +1,6 @@
 ---
 title: "Anthropic's Rattle: An AI-First Systems Language Aiming to Outpace Rust"
+seoTitle: "Anthropic Rattle vs Rust Guide"
 description: "Anthropic open-sourced Rattle, a Rust-like systems language with AnTT proofs, targeting 10x faster debug builds and zero runtime bounds checks."
 excerpt: "Anthropic's Rattle research preview pairs Rust-like syntax with AnTT proofs down to x86-64 bytes."
 date: "2026-12-22"

@@ -10,7 +10,11 @@ import { ReadingProgress } from "@/components/reading-progress";
 import { getAllNewsPosts, getNewsPost } from "@/lib/content";
 import { renderMDX } from "@/lib/mdx";
 import { siteConfig } from "@/lib/config";
-import { getBreadcrumbJsonLd, getFAQJsonLd } from "@/lib/json-ld";
+import {
+  getBreadcrumbJsonLd,
+  getFAQJsonLd,
+  getNewsArticleJsonLd,
+} from "@/lib/json-ld";
 import {
   buildPageTitle,
   fitMetaDescription,
@@ -93,6 +97,12 @@ export default async function NewsArticlePage({
   return (
     <article className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
       <ReadingProgress />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(getNewsArticleJsonLd(post)),
+        }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
