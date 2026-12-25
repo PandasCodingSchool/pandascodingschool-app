@@ -141,6 +141,9 @@ export function HeroSection({
             transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 text-[clamp(42px,5.6vw,84px)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground"
           >
+            <span className="mb-3 block font-mono text-[clamp(14px,1.3vw,18px)] font-semibold uppercase tracking-[0.14em] text-primary">
+              Panda Coding School
+            </span>
             Build AI systems
             <br />
             that <span className="text-primary">actually ship.</span>

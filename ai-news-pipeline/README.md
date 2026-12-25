@@ -9,7 +9,7 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 
-python -m pytest                   # 146 offline tests, no network needed
+python -m pytest                   # 148 offline tests, no network needed
 python -m ainews rank              # see today's ranked stories (needs internet)
 python -m ainews run               # write output/<today>/
 ```
@@ -46,10 +46,14 @@ Add `-v` for detailed logs and `--config-dir PATH` to use another config folder.
 ```
 output/2026-12-06/
 ├── digest.md          ranked stories, score parts (S R C M K), flags, errors
-├── posts/<slug>.md    one filled template per kept story
-├── work/<slug>.json   structured record, full extracted text, facts and the sentence each came from
-├── social/<slug>/     3-slide Instagram carousel (slides.json, caption.txt, carousel.html, slide-1..3.png)
-└── run.log
+├── run.log
+└── <slug>/            one coupled folder per kept topic (post + work + Instagram slides)
+    ├── post.md        filled markdown article template
+    ├── work.json      structured record, extracted text, facts, score breakdown
+    ├── slides.json    editable 6-slide deck data
+    ├── caption.txt    ready-to-edit Instagram caption
+    ├── carousel.html  alternating dark/light editorial preview
+    └── slide-1..6.png 1080×1350 Instagram carousel PNGs
 ```
 
 Digest flags to watch:
@@ -83,6 +87,16 @@ Recency depends on when you run, so scores shift slightly between runs of the sa
 - `config/settings.yaml`: scoring weights, `incidents` lane settings, `breaking` detection settings, `run.weak_day_threshold`, keyword lists, daily caps, tags, and LLM switch.
 - `config/site_index.yaml`: your existing pages, used to add "Related" links by tag.
 - `templates/news.md.j2`: the post template. If you change its front-matter keys, update `schemas/news-item.schema.json`, `validate.py` and the golden test `tests/fixtures/expected-ergo.md`.
+- **Answer-first intro (`answer`) and `seoTitle`:**
+  - `answer`: quoted YAML plain-text string (120–300 chars, no markdown, no links) built deterministically from the 2–4 most concrete extracted facts (numbers, dates, prices, limits, sizes, countries). If fewer than 2 concrete facts exist, it falls back to `TODO: write a 2-sentence answer from the facts below` and flags the post with `needs_edit`.
+  - `seoTitle`: search-phrase title strictly `<= seo.title_max` (default `60`) that never ends with `"..."`, built from the entity name + a fact-supported intent word from `seo.intent_words` in `config/settings.yaml`. Three alternative titles are written to `work/<slug>.titles.txt`.
+  - Editing intent words: edit `seo.intent_words` under `config/settings.yaml` (keys: `release`, `tool`, `research`, `incident`). An intent word is only chosen when extracted facts actually support it (e.g. `pricing` requires a price fact, `usage limits` requires a limit/quota fact).
+  - Validator rules (`python -m ainews validate`):
+    1. `answer` must exist, be 120–300 chars, and warn if it is a TODO (fail when `publish_ready=True`).
+    2. Every number (prices, percentages, years, parameter counts like `95B`) in `answer`, `description`, and `seoTitle` must appear in the post's facts or body.
+    3. `seoTitle` must be `<= seo.title_max`, never end with `"..."`, and contain the entity name.
+    4. `description` must be 140–155 chars.
+    5. Warns if the first body paragraph repeats `answer` verbatim.
 
 **Before the first real run:** open each feed URL in `sources.yaml` in a browser. Vendors move feeds, and the Anthropic and Meta entries are marked `VERIFY`. A dead feed only logs an error; the run continues. Put your real contact email in `run.user_agent`.
 
@@ -97,12 +111,13 @@ The model only sees the extracted source text and fills TL;DR, What Happened, Wh
 
 ## Instagram carousel
 
-When `social.enabled: true` (the default), every kept post also gets a 3-slide Instagram carousel (`1080×1350`) and caption in `output/<date>/social/<slug>/`:
+When `social.enabled: true` (the default), every kept post writes its article and 6-slide alternating dark/light Instagram carousel (`1080×1350`) together into `output/<date>/<slug>/`:
 
-- `slides.json`: plain editable JSON (`layout_version: 2`) for the cover (`headline`, `hook`, `hero` stat, formatted `date`, cropped panda-head watermark), top-aligned key-fact cards (`facts.subject`, `big`/`small` pairs in a 2×2 grid for 4 facts or single column for ≤3), and takeaway slide (`why_it_matters` or tag-based `social.audience_lines` without repeating the cover, plus `save_line` and `follow_line`; `needs_edit` flags any fallback or `TODO` slot, and v1 `slides.json` files remain compatible).
+- `post.md` & `work.json`: the site article and extracted source/facts pack.
+- `slides.json`: plain editable JSON (`layout_version: 2`) for the 6-slide editorial deck (dark `#121417` cover & closing takeaway + crisp `#F7F9FA` metric shock, 2×2 key-fact cards, old-vs-new contrast, and 4-card Builder Playbook).
 - `caption.txt`: ready-to-edit Instagram caption with title, summary, up to 3 fact bullets, a `TODO` line for your take, CTA, article link, and deduplicated hashtags.
-- `carousel.html`: standalone HTML preview styled with your website's dark-mode theme and embedded base64 logo.
-- `slide-1.png`, `slide-2.png`, `slide-3.png`: rendered slide images.
+- `carousel.html`: standalone HTML preview styled with the Panda Coding School editorial palette and optional logo watermark.
+- `slide-1.png` .. `slide-6.png`: rendered slide images.
 
 PNG rendering uses **Playwright** as an optional dependency:
 
@@ -123,7 +138,7 @@ Edit colors, fonts, dimensions, handle, CTA, logo path, and hashtag limits under
 
 Run it once a day when your computer is on.
 
-- **Mac/Linux (cron):** `crontab -e`, then `30 7 * * * cd /path/to/ai-news-pipeline && .venv/bin/python -m ainews run`
+- **Mac/Linux (cron):** `crontab -e`, then `30 7 * * * /path/to/ai-news-pipeline/scripts/daily_run.sh >> /path/to/ai-news-pipeline/output/cron.log 2>&1`
 - **Windows:** Task Scheduler, action `C:\path\.venv\Scripts\python.exe`, arguments `-m ainews run`, start in the project folder.
 - **macOS launchd:** a plist with the same command works too.
 

@@ -53,6 +53,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical: url },
     openGraph: {
+      siteName: siteConfig.name,
       title: fullTitle,
       description,
       url,

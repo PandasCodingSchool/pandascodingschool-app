@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   description: resDesc,
   alternates: { canonical: `${siteConfig.url}/resources` },
   openGraph: {
+    siteName: siteConfig.name,
     title: `${resTitle} | ${siteConfig.name}`,
     description: resDesc,
     url: `${siteConfig.url}/resources`,

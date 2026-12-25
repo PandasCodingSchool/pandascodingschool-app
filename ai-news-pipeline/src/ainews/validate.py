@@ -10,7 +10,14 @@ from pathlib import Path
 import jsonschema
 import yaml
 
-from .config import ROOT
+from .config import ROOT, SeoSettings
+from .seo import (
+    extract_checkable_numbers,
+    extract_entity_name,
+    is_todo_answer,
+    normalize_number_token,
+    strip_plain,
+)
 
 SCHEMA_PATH = ROOT / "schemas" / "news-item.schema.json"
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -105,8 +112,84 @@ def _copied_word_run(body: str, extracted_text: str, min_words: int = 12) -> int
     return best
 
 
-def validate_post(path: Path, work_dir: Path | None = None) -> Result:
+def _first_body_paragraph(body: str) -> str:
+    for block in re.split(r"\n\s*\n", body.strip()):
+        cleaned = block.strip()
+        if not cleaned:
+            continue
+        if cleaned.startswith("#"):
+            continue
+        cleaned = re.sub(r"^>\s*\*\*TL;DR:\*\*\s*", "", cleaned).strip()
+        if cleaned:
+            return strip_plain(cleaned)
+    return ""
+
+
+def _check_seo_fields(
+    front: dict,
+    body: str,
+    result: Result,
+    *,
+    seo: SeoSettings,
+    publish_ready: bool,
+) -> None:
+    answer_raw = front.get("answer")
+    answer_str = str(answer_raw).strip() if answer_raw is not None else ""
+    if not answer_str:
+        result.errors.append("front matter: missing 'answer'")
+    elif is_todo_answer(answer_str):
+        msg = "answer is still a TODO placeholder"
+        if publish_ready:
+            result.errors.append(msg)
+        else:
+            result.warnings.append(msg)
+    elif not (seo.answer_min_chars <= len(answer_str) <= seo.answer_max_chars):
+        result.errors.append(
+            f"answer length {len(answer_str)} outside {seo.answer_min_chars}..{seo.answer_max_chars}"
+        )
+
+    desc_str = str(front.get("description") or "").strip()
+    if desc_str and not (seo.description_min_chars <= len(desc_str) <= seo.description_max_chars):
+        result.errors.append(
+            f"description length {len(desc_str)} outside {seo.description_min_chars}..{seo.description_max_chars}"
+        )
+
+    seo_title = str(front.get("seoTitle") or "").strip()
+    entity = extract_entity_name(str(front.get("title") or ""))
+    if seo_title:
+        if len(seo_title) > seo.title_max:
+            result.errors.append(f"seoTitle too long ({len(seo_title)} > {seo.title_max}): {seo_title!r}")
+        if seo_title.endswith("..."):
+            result.errors.append(f"seoTitle must not end with '...': {seo_title!r}")
+        if entity and entity.lower() not in seo_title.lower():
+            result.errors.append(f"seoTitle must contain entity name {entity!r}: {seo_title!r}")
+
+    # Every number (prices, %, years, 95B/422B, etc.) in answer/description/seoTitle
+    # must appear in the post's title, facts, or body.
+    reference_text = f"{front.get('title', '')}\n{body}"
+    allowed_tokens = {normalize_number_token(n) for n in extract_checkable_numbers(reference_text)}
+    for field_name, value in (("answer", answer_str), ("description", desc_str), ("seoTitle", seo_title)):
+        if not value or is_todo_answer(value):
+            continue
+        for tok in extract_checkable_numbers(value):
+            if normalize_number_token(tok) not in allowed_tokens:
+                result.errors.append(f"unverified number '{tok}' in {field_name} (not found in facts or body)")
+
+    if answer_str and not is_todo_answer(answer_str):
+        first_para = _first_body_paragraph(body)
+        if first_para and first_para.lower() == strip_plain(answer_str).lower():
+            result.warnings.append("first body paragraph repeats 'answer' verbatim")
+
+
+def validate_post(
+    path: Path,
+    work_dir: Path | None = None,
+    *,
+    publish_ready: bool = False,
+    seo_settings: SeoSettings | None = None,
+) -> Result:
     """Validate one markdown post, plus its work record when one exists."""
+    seo = seo_settings or SeoSettings()
     result = Result(path)
     try:
         front, body = parse_front_matter(path.read_text(encoding="utf-8"))
@@ -119,9 +202,10 @@ def validate_post(path: Path, work_dir: Path | None = None) -> Result:
             result.errors.append(f"front matter: missing '{key}'")
     if front.get("type") not in ITEM_TYPES:
         result.errors.append(f"front matter: type '{front.get('type')}' is not one of {sorted(ITEM_TYPES)}")
-    if not SLUG_RE.match(path.stem):
-        result.errors.append(f"file name '{path.stem}' is not a lowercase-kebab slug")
-    if str(front.get("canonicalUrl", "")).rstrip("/").rsplit("/", 1)[-1] != path.stem:
+    slug = path.parent.name if path.name == "post.md" else path.stem
+    if not SLUG_RE.match(slug):
+        result.errors.append(f"file name '{slug}' is not a lowercase-kebab slug")
+    if str(front.get("canonicalUrl", "")).rstrip("/").rsplit("/", 1)[-1] != slug:
         result.errors.append("canonicalUrl does not end with the file's slug")
     if len(str(front.get("description", ""))) > 155:
         result.errors.append("description is longer than 155 characters")
@@ -141,7 +225,12 @@ def validate_post(path: Path, work_dir: Path | None = None) -> Result:
     if TODO_RE.search(path.read_text(encoding="utf-8")):
         result.warnings.append("still has TODO markers to fill in")
 
-    work_file = (work_dir or path.parent.parent / "work") / f"{path.stem}.json"
+    _check_seo_fields(front, body, result, seo=seo, publish_ready=publish_ready)
+
+    if path.name == "post.md" and (path.parent / "work.json").is_file():
+        work_file = path.parent / "work.json"
+    else:
+        work_file = (work_dir or path.parent.parent / "work") / f"{path.stem}.json"
     if work_file.is_file():
         data = json.loads(work_file.read_text(encoding="utf-8"))
         record = data.get("record", data)
@@ -163,9 +252,17 @@ def validate_post(path: Path, work_dir: Path | None = None) -> Result:
 
 
 def validate_dir(directory: Path) -> list[Result]:
-    """Validate every post in a folder (accepts the day folder or its posts/ folder)."""
-    posts = directory / "posts" if (directory / "posts").is_dir() else directory
-    results = [validate_post(p) for p in sorted(posts.glob("*.md"))]
+    """Validate every post in a day folder, coupled topic folder, or legacy posts/ folder."""
+    if (directory / "post.md").is_file():
+        md_paths = [directory / "post.md"]
+    else:
+        coupled = sorted(directory.glob("*/post.md"))
+        if coupled:
+            md_paths = coupled
+        else:
+            posts = directory / "posts" if (directory / "posts").is_dir() else directory
+            md_paths = sorted(posts.glob("*.md"))
+    results = [validate_post(p) for p in md_paths]
     seen: dict[str, Path] = {}
     for res in results:
         try:

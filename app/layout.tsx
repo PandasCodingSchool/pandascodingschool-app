@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ReelonAnimations } from "@/components/reelon-animations";
 import { siteConfig } from "@/lib/config";
 import { Analytics } from "@vercel/analytics/next";
-import { getOrganizationJsonLd, getWebsiteJsonLd } from "@/lib/json-ld";
+import { getOrganizationJsonLd } from "@/lib/json-ld";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} - Build AI & Distributed Systems`,
+    default: siteConfig.homeTitle,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.homeDescription,
@@ -44,14 +44,14 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: siteConfig.url,
     siteName: siteConfig.name,
-    title: `${siteConfig.name} - Build AI & Distributed Systems`,
+    title: siteConfig.homeTitle,
     description: siteConfig.homeDescription,
     images: [
       {
         url: `${siteConfig.url}/opengraph-image`,
         width: 1200,
         height: 630,
-        alt: `${siteConfig.name} — Learn to Build AI & Distributed Systems`,
+        alt: siteConfig.homeTitle,
       },
     ],
   },
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@pandacodingschool",
     creator: "@pandacodingschool",
-    title: `${siteConfig.name} - Build AI & Distributed Systems`,
+    title: siteConfig.homeTitle,
     description: siteConfig.homeDescription,
     images: [`${siteConfig.url}/opengraph-image`],
   },
@@ -78,18 +78,11 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* Organization Structured Data */}
+        {/* Organization Structured Data (WebSite JSON-LD is rendered on the homepage only) */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(getOrganizationJsonLd()),
-          }}
-        />
-        {/* WebSite Structured Data */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(getWebsiteJsonLd()),
           }}
         />
         <ThemeProvider

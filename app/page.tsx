@@ -22,11 +22,13 @@ import type { GlobeArticleNode } from "@/types";
 export const metadata: Metadata = {
   title: { absolute: siteConfig.homeTitle },
   description: siteConfig.homeDescription,
-  alternates: { canonical: siteConfig.url },
+  alternates: { canonical: `${siteConfig.url}/` },
   openGraph: {
+    type: "website",
+    siteName: siteConfig.name,
     title: siteConfig.homeTitle,
     description: siteConfig.homeDescription,
-    url: siteConfig.url,
+    url: `${siteConfig.url}/`,
     images: [
       {
         url: `${siteConfig.url}/opengraph-image`,

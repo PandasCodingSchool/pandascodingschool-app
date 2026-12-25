@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     canonical: `${siteConfig.url}/devops/architecture-explorer`,
   },
   openGraph: {
+    siteName: siteConfig.name,
     title: archTitle,
     description: archDesc,
     url: `${siteConfig.url}/devops/architecture-explorer`,

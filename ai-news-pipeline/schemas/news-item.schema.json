@@ -52,6 +52,8 @@
     },
     "description": { "type": ["string", "null"], "maxLength": 155 },
     "excerpt": { "type": ["string", "null"], "maxLength": 120 },
+    "seoTitle": { "type": ["string", "null"], "maxLength": 60 },
+    "answer": { "type": ["string", "null"], "maxLength": 300 },
     "tldr": { "type": ["string", "null"] },
     "what_happened": { "type": ["string", "null"] },
     "why_it_matters": { "type": ["string", "null"] },

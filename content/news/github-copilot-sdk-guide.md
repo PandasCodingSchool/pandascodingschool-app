@@ -1,7 +1,13 @@
 ---
 title: "GitHub Copilot SDK: Embed Copilot's Agent Loop in Any App"
-description: "GitHub Copilot SDK brings the Copilot CLI agent runtime to Node.js, Python, .NET, Go, Rust, and Java with MCP tools, permission hooks, and BYOK billing."
+seoTitle: "GitHub Copilot SDK: Copilot CLI Agent for 6 Languages"
+description: "The GitHub Copilot SDK embeds the Copilot CLI agent runtime in Node.js, Python, .NET, Go, Rust and Java apps, with MCP tools, permission hooks and BYOK."
 excerpt: "Six language SDKs, MCP tools, permission hooks, and BYOK routing—how GitHub Copilot SDK works and what it costs."
+answer: |
+  - The GitHub Copilot SDK exposes the GitHub Copilot CLI agent runtime as a library, so you can embed Copilot's agent loop in your own apps, bots and services.
+  - It supports six languages: Node.js/TypeScript, Python, .NET, Go, Rust and Java.
+  - It supports custom tools, permission hooks that approve, deny or modify tool calls, and MCP servers over Stdio and HTTP/SSE.
+  - Billing uses GitHub AI Credits at $0.01 per credit, or you can bring your own key (BYOK).
 date: "2026-01-22"
 updated: "2026-12-16"
 category: "AI News"

@@ -308,8 +308,113 @@ def _choose_takeaway(
     return "TODO: one sentence on why this matters to learners", True
 
 
+def _build_contrast(
+    item_type: str,
+    title: str,
+    hook: str,
+    fact_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build Slide 4 (Old vs. New) without copying source prose."""
+    if item_type == "incident":
+        return {
+            "title": "Before vs. During Incident",
+            "old": {
+                "kicker": "NORMAL BASELINE",
+                "heading": "Single-Provider Assumption",
+                "bullets": [
+                    "Direct calls: No fallback provider or circuit breaker",
+                    "Silent timeouts: Requests hang without fast retries",
+                    "Blind alerts: Status pages checked manually",
+                ],
+            },
+            "new": {
+                "kicker": "RESILIENT SETUP",
+                "heading": "Graceful Degradation",
+                "bullets": [
+                    "Fallback routing: Switch models or regions automatically",
+                    "Bounded retries: Exponential backoff with strict timeouts",
+                    "Status hooks: Automated alerts on 5xx spikes",
+                ],
+            },
+        }
+    fact_bullets = [
+        f"{r['label']}: {r['big']} {r['small']}".strip()
+        for r in fact_rows[:3]
+        if not _has_todo(str(r.get("big") or ""))
+    ]
+    while len(fact_bullets) < 3:
+        fact_bullets.append("Builder focus: Check the full breakdown for limits and setup")
+    return {
+        "title": f"Previous Approach vs. {truncate(title, 36)}",
+        "old": {
+            "kicker": "LEGACY WORKFLOW",
+            "heading": "Manual & Fragmented",
+            "bullets": [
+                "Glue code: Custom wrappers maintained per provider",
+                "Slow iteration: Polling loops and manual checks",
+                "Unclear limits: Quotas discovered only in production",
+            ],
+        },
+        "new": {
+            "kicker": "WHAT CHANGED",
+            "heading": truncate(hook, 42) if not _has_todo(hook) else "Streamlined Builder Flow",
+            "bullets": fact_bullets[:3],
+        },
+    }
+
+
+def _build_playbook(
+    tags: list[str],
+    audience_lines: dict[str, str],
+    fact_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Build Slide 5 (4 numbered Builder Playbook cards)."""
+    cards: list[dict[str, str]] = []
+    lookup = {str(k).strip().lower(): str(v).strip() for k, v in audience_lines.items() if str(v).strip()}
+    for tag in tags:
+        line = lookup.get(str(tag).strip().lower())
+        if line:
+            cards.append(
+                {
+                    "kicker": f"0{len(cards) + 1} // {tag.upper()[:14]}",
+                    "title": tag.replace("-", " ").title(),
+                    "desc": _truncate_words(line, 64),
+                }
+            )
+        if len(cards) >= 2:
+            break
+
+    for r in fact_rows:
+        if len(cards) >= 4:
+            break
+        big = str(r.get("big") or "")
+        if _has_todo(big):
+            continue
+        lbl = str(r.get("label") or "DETAIL")
+        small = str(r.get("small") or "")
+        cards.append(
+            {
+                "kicker": f"0{len(cards) + 1} // {lbl.upper()[:14]}",
+                "title": truncate(big, 26),
+                "desc": _truncate_words(small or f"Verify {lbl.lower()} against your workload.", 64),
+            }
+        )
+
+    defaults = [
+        ("VERIFY", "Test Against Real Workloads", "Benchmark on your own prompts before switching."),
+        ("LIMITS", "Set Hard Quotas & Caps", "Track token usage, rate limits, and tier restrictions."),
+        ("SAFETY", "Keep Human Review Gates", "Approve destructive actions before automating."),
+        ("SOURCES", "Read Primary Docs First", "Check official release notes for region and API updates."),
+    ]
+    for k, t, d in defaults:
+        if len(cards) >= 4:
+            break
+        cards.append({"kicker": f"0{len(cards) + 1} // {k}", "title": t, "desc": d})
+    return {"title": "Builder Playbook: 4 Key Checks", "cards": cards[:4]}
+
+
 def build_slides(record: dict[str, Any], settings: Settings) -> dict[str, Any]:
-    """Return editable plain-dict slide data for the 3-slide carousel (layout v2)."""
+    """Return editable plain-dict slide data for the 6-slide editorial carousel."""
     item_type = str(record.get("item_type") or "other")
     kicker = KICKERS.get(item_type, "AI news")
     raw_title = " ".join(str(record.get("title") or "").split())
@@ -340,6 +445,9 @@ def build_slides(record: dict[str, Any], settings: Settings) -> dict[str, Any]:
         s0 = sources[0]
         first_source = str(s0.get("name") or "") if isinstance(s0, dict) else str(getattr(s0, "name", ""))
 
+    shock_value = hero["value"] if hero else (fact_rows[0]["big"] if fact_rows else kicker.upper())
+    shock_label = (hero["label"] if hero else fact_rows[0]["label"]).upper()
+
     return {
         "layout_version": settings.social.layout_version,
         "slug": str(record.get("slug") or ""),
@@ -351,10 +459,22 @@ def build_slides(record: dict[str, Any], settings: Settings) -> dict[str, Any]:
             "hero": hero,
             "date": format_display_date(record.get("date")),
         },
+        "shock": {
+            "title": "The Headline Number" if hero else "What Changed",
+            "label": shock_label,
+            "value": shock_value,
+            "subtitle": hook,
+        },
         "facts": {
             "subject": _truncate_words(raw_title, 60),
             "rows": fact_rows,
         },
+        "contrast": _build_contrast(item_type, raw_title, hook, fact_rows),
+        "playbook": _build_playbook(
+            list(record.get("tags") or []),
+            settings.social.audience_lines,
+            fact_rows,
+        ),
         "takeaway": {
             "text": take_text,
             "save_line": "Save this for later",
@@ -401,11 +521,15 @@ def build_caption(
     """Build an Instagram caption from title, short summary, extracted facts, CTA, URL and tags."""
     slide_data = slides or build_slides(record, settings)
     title = " ".join(str(record.get("title") or "").split())
+    answer = " ".join(str(record.get("answer") or "").split())
     blocks: list[str] = [title]
 
-    summary = " ".join(str(record.get("summary_short") or "").split())
-    if summary and not _has_todo(summary):
-        blocks.append(summary)
+    if answer and not answer.startswith("TODO:") and not _has_todo(answer):
+        blocks.append(answer)
+    else:
+        summary = " ".join(str(record.get("summary_short") or "").split())
+        if summary and not _has_todo(summary):
+            blocks.append(summary)
 
     fact_bullets: list[str] = []
     for row in slide_data.get("facts", {}).get("rows") or []:
@@ -507,7 +631,7 @@ def render_carousel_html(
 
 
 def screenshot_slides(html_path: Path, out_dir: Path, width: int, height: int) -> list[Path]:
-    """Render `#slide-1`, `#slide-2`, `#slide-3` to PNG files using Playwright (optional)."""
+    """Render every `.slide` (`#slide-1..N`) to PNG files using Playwright (optional)."""
     from playwright.sync_api import sync_playwright
 
     written: list[Path] = []
@@ -520,7 +644,8 @@ def screenshot_slides(html_path: Path, out_dir: Path, width: int, height: int) -
                 device_scale_factor=1,
             )
             page.set_content(html, wait_until="domcontentloaded", timeout=60000)
-            for idx in (1, 2, 3):
+            count = page.locator(".slide").count()
+            for idx in range(1, count + 1):
                 target = out_dir / f"slide-{idx}.png"
                 page.locator(f"#slide-{idx}").screenshot(path=str(target))
                 written.append(target)

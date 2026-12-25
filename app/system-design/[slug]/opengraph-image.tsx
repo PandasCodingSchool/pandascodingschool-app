@@ -28,6 +28,6 @@ export default async function Image({
     category: nav.current
       ? `Lesson ${nav.current.lessonNumber} of ${nav.totalLessons} · System Design`
       : "System Design",
-    footerLeft: post ? `${post.difficulty} · ${post.readingTime}` : "pandascodingschool.com",
+    footerLeft: post ? `${post.difficulty} · ${post.readingTime}` : siteConfig.host,
   });
 }

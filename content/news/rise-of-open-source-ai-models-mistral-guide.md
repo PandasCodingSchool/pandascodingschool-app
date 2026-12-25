@@ -1,8 +1,13 @@
 ---
 title: "The Rise of Open-Source AI Models: Mistral 5 Nano & Flash and How to Use Them"
-seoTitle: "Mistral 5 Nano & Flash Guide"
-description: "Mistral 5 Nano (95B) and Flash (422B) bring 1M-token context, $0.105–$0.21 API pricing, and open weights. Learn how to run them in your stack."
+seoTitle: "Mistral 5 Nano & Flash: Parameters, Open Weights, License"
+description: "Mistral 5 Nano (~95B, ~7B active) & Flash (~422B, 24B active) are open-weight MoE models under a modified MIT license. See sizes, hardware and API prices."
 excerpt: "Mistral's 5 Nano and Flash open-weight MoE models target China's lead with 1M context and $0.21/1M input pricing."
+answer: |
+  - Mistral 5 Nano and Flash are open-weight Mixture-of-Experts (MoE) models released in preview on December 17, 2026.
+  - Nano has about 95B total and about 7B active parameters. Flash has about 422B total and 24B active parameters.
+  - License: Mistral Ecosystem Open-Weight 5, a modified MIT license. It is free for most developers, but hosting the models as a managed service or earning over roughly excerpt: "Mistral's 5 Nano and Flash open-weight MoE models target China's lead with 1M context and $0.21/1M input pricing."B a year needs a separate agreement.
+  - Nano fits on a single Nvidia H100 or H200. Flash needs 8x H100, 4x H200 or 2x B200/B300.
 date: "2026-12-17"
 category: "AI News"
 type: "release"

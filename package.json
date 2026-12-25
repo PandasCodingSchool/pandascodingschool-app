@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seo:check": "npx tsc --outDir .next/seo-check --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/check-seo.ts && node .next/seo-check/check-seo.js",
+    "seo:check": "npx tsc --rootDir . --outDir .next/seo-check --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/check-seo.ts && node .next/seo-check/scripts/check-seo.js",
+    "test:redirects": "npx tsc --rootDir . --outDir .next/test-redirects --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-www-redirect.ts && node .next/test-redirects/scripts/test-www-redirect.js",
     "test:news": "npx tsc --outDir .next/test-news --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-news-order.ts && node .next/test-news/test-news-order.js"
   },
   "dependencies": {

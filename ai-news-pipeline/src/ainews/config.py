@@ -76,6 +76,8 @@ class ScoringSettings(_Model):
     keyword_penalty: dict[str, float] = Field(default_factory=dict)
     developer_keywords: list[str] = Field(default_factory=list)
     consumer_keywords: list[str] = Field(default_factory=list)
+    trending_tags: list[str] = Field(default_factory=list)
+    trending_bonus: float = Field(8.0, ge=0, le=50)
 
 
 class ClassificationSettings(_Model):
@@ -92,6 +94,23 @@ class PostsSettings(_Model):
     slug_max_words: int = 8
     related_min_shared_tags: int = 2
     related_ignore_tags: list[str] = Field(default_factory=lambda: ["llm", "ai-news"])
+
+
+class SeoSettings(_Model):
+    title_max: int = Field(60, ge=20, le=120)
+    title_suffix: str = " | Panda Coding School"
+    answer_min_chars: int = Field(120, ge=40, le=300)
+    answer_max_chars: int = Field(300, ge=120, le=500)
+    description_min_chars: int = Field(140, ge=60, le=200)
+    description_max_chars: int = Field(155, ge=100, le=300)
+    intent_words: dict[str, list[str]] = Field(
+        default_factory=lambda: {
+            "release": ["release date", "pricing", "features", "parameters", "open weights", "countries"],
+            "tool": ["usage limits", "pricing", "how to use", "SDK"],
+            "research": ["explained", "vs"],
+            "incident": ["what happened", "status", "root cause"],
+        }
+    )
 
 
 class SocialSettings(_Model):
@@ -120,6 +139,23 @@ class SocialSettings(_Model):
     base_hashtags: list[str] = Field(default_factory=lambda: ["AI", "AINews", "LearnToCode"])
     audience_lines: dict[str, str] = Field(default_factory=dict)
     cta: str = "Full breakdown on the site, link in bio"
+
+
+class ReelClipSettings(_Model):
+    scale: float = Field(0.85, gt=0, le=1.0)
+    offset_y: int = Field(100, ge=0)
+    mask_top: int = Field(110, ge=0)
+
+
+class ReelSettings(_Model):
+    fps: int = Field(30, ge=1, le=60)
+    hook_duration: float = Field(3.0, gt=0)
+    facts_duration: float = Field(4.0, gt=0)
+    takeaway_duration: float = Field(4.0, gt=0)
+    outro_duration: float = Field(3.5, gt=0)
+    fade_duration: float = Field(0.25, ge=0, le=2.0)
+    max_duration_warn: float = Field(45.0, gt=0)
+    clip: ReelClipSettings = ReelClipSettings()
 
 
 class LLMSettings(_Model):
@@ -188,13 +224,15 @@ class Settings(_Model):
     audience: AudienceSettings = AudienceSettings()
     classification: ClassificationSettings = ClassificationSettings()
     posts: PostsSettings = PostsSettings()
+    seo: SeoSettings = SeoSettings()
     social: SocialSettings = SocialSettings()
+    reel: ReelSettings = ReelSettings()
     llm: LLMSettings = LLMSettings()
 
 
 class SourceConfig(_Model):
     name: str
-    type: Literal["rss", "hn", "arxiv", "reddit"]
+    type: Literal["rss", "hn", "arxiv", "reddit", "trends"]
     url: str
     lane: Literal["news", "incident"] = "news"
     scope: Literal["focused", "general"] = "focused"

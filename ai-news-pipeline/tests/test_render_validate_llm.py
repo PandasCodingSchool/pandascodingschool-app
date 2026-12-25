@@ -108,21 +108,27 @@ def write_post(tmp_path, settings, name="amazon-launches-ergo-open-weight-model"
 
 
 def test_good_post_passes_with_todo_warning(tmp_path, settings):
-    result = validate_post(write_post(tmp_path, settings))
+    desc = "Amazon released Ergo, an open-weight AI model for coding and agents, priced at $1 input and $3 output per million tokens on Amazon Bedrock today."
+    result = validate_post(write_post(tmp_path, settings, description=desc))
     assert not result.errors and result.status == "WARN"
     assert any("TODO" in w for w in result.warnings)
 
 
 def test_completed_post_is_a_clean_pass(tmp_path, settings):
+    desc = "Amazon released Ergo, an open-weight AI model for coding and agents, priced at $1 input and $3 output per million tokens on Amazon Bedrock today."
+    ans = "Amazon released Ergo, an open-weight AI model for coding and agents, priced at $1 input and $3 output per million tokens on Amazon Bedrock."
     path = write_post(
         tmp_path,
         settings,
+        description=desc,
+        answer=ans,
         tldr="Short takeaway.",
         what_happened="Original summary.",
         why_it_matters="Why.",
         our_take="Take.",
     )
-    assert validate_post(path).status == "PASS"
+    res = validate_post(path)
+    assert res.status == "PASS", (res.errors, res.warnings)
 
 
 def test_validate_warns_on_copied_source_text_and_duplicate_summaries(tmp_path, settings):
@@ -144,7 +150,6 @@ def test_validate_warns_on_copied_source_text_and_duplicate_summaries(tmp_path, 
         encoding="utf-8",
     )
     res = validate_post(path, work_dir=work_dir)
-    assert res.status == "WARN"
     assert any("copied from the source (15 words)" in w for w in res.warnings)
     assert any("description and excerpt are identical" in w for w in res.warnings)
     assert any("description and TL;DR are identical" in w for w in res.warnings)

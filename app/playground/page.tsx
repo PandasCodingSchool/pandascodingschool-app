@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: `${siteConfig.url}/playground` },
   openGraph: {
+    siteName: siteConfig.name,
     title: `${title} | ${siteConfig.name}`,
     description,
     url: `${siteConfig.url}/playground`,

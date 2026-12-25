@@ -54,6 +54,8 @@ def _flags(post: "Post") -> str:
         flags.append("incident")
     if post.flags.get("manual"):
         flags.append("manual")
+    if post.flags.get("needs_edit"):
+        flags.append("needs_edit")
     if post.flags.get("needs_review"):
         flags.append("needs_review")
     if post.flags.get("extraction_failed"):
@@ -77,7 +79,7 @@ def format_manual_entry(post: "Post") -> str:
         "",
         f"- Score: **{story.score:g}** ({_breakdown(story)})",
         f"- Sources: {', '.join(sorted({i.display_source for i in story.items}))}",
-        f"- Post: `posts/{post.record['slug']}.md`",
+        f"- Post: `{post.record['slug']}/post.md` · Carousel: `{post.record['slug']}/carousel.html`",
         f"- Type: {post.record['item_type']} · Tags: {', '.join(post.record['tags'])}",
         f"- Flags: {_flags(post)}",
         f"- Summary: {post.record['summary_short']}",
@@ -114,10 +116,12 @@ def _render_kept_section(heading: str, stories: list[Story], posts: list["Post"]
         ]
         if post:
             lines += [
-                f"- Post: `posts/{post.record['slug']}.md`",
+                f"- Post: `{post.record['slug']}/post.md` · Carousel: `{post.record['slug']}/carousel.html`",
                 f"- Type: {post.record['item_type']} · Tags: {', '.join(post.record['tags'])}",
                 f"- Flags: {_flags(post)}",
                 f"- Summary: {post.record['summary_short']}",
+                f"- SEO Title: {post.record.get('seoTitle') or 'none'}",
+                f"- Answer: {post.record.get('answer') or 'none'}",
             ]
         lines.append("")
     return lines
