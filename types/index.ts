@@ -104,6 +104,7 @@ export interface NewsPost {
   seoTitle?: string;
   description?: string;
   excerpt: string;
+  answer?: string;
   date: string;
   updated?: string;
   category: string;
