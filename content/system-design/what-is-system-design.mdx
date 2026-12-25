@@ -1,0 +1,107 @@
+---
+title: "What Is System Design? Core Building Blocks"
+seoTitle: "What Is System Design? (Lesson 1)"
+description: "Learn what system design means in practice: functional vs non-functional requirements, core building blocks, trade-offs, and how apps scale from 10 to 10M users."
+excerpt: "Your app works for 10 users. What breaks at 10 million? Learn the building blocks, requirements, and trade-offs behind every scalable system."
+date: "2026-12-24"
+publishDate: "2026-12-24"
+updated: "2026-12-25"
+author: "Panda Coding School"
+difficulty: "Beginner"
+category: "System Design"
+tags:
+  [
+    "system-design",
+    "architecture",
+    "scalability",
+    "fundamentals",
+    "interviews",
+  ]
+image: "/images/system-design/what-is-system-design-blocks.svg"
+imageAlt: "Diagram of core web system design building blocks: Client to Load Balancer to App Servers, branching to Cache (Redis) and Database (SQL or NoSQL)."
+faqs:
+  - question: "What is system design in simple words?"
+    answer: "System design is the process of deciding which components a software product needs—such as servers, databases, caches, load balancers, and queues—and how they communicate to meet speed, reliability, and cost goals."
+  - question: "What is the difference between functional and non-functional requirements?"
+    answer: "Functional requirements describe what the system must do (like upload a photo or follow a user). Non-functional requirements describe how well it must perform (such as 200ms latency, 99.9% uptime, and handling 10 million users)."
+  - question: "Do I need distributed microservices from day one?"
+    answer: "No. Starting with a single server or modular monolith is usually faster and cheaper for early products. You add load balancers, caches, queues, and separate databases when real traffic, data size, or reliability requirements demand them."
+  - question: "What are the most important trade-offs in system design?"
+    answer: "Common trade-offs include latency vs consistency (fast cached reads vs strictly up-to-date data), cost vs redundancy (running extra servers for failover), and simplicity vs scalability."
+  - question: "How do system design interviews differ from real-world engineering?"
+    answer: "In an interview you have 45 minutes to clarify scope, estimate traffic, draw a clean architecture, and discuss bottlenecks. In real life you also measure production metrics, manage budgets, migrate live data safely, and evolve the system over months."
+draft: false
+---
+
+<Callout type="info">
+  <strong>In short:</strong> System design is deciding how your application&apos;s pieces—clients, servers, caches, databases, and queues—fit together so your product stays fast, reliable, and affordable as traffic grows.
+</Callout>
+
+## The Question Every Builder Hits
+
+Imagine you build a photo-sharing app over a weekend. For your first **10 friends**, everything runs on one small virtual machine: a backend API, a database, and a folder on disk for uploaded photos. Pages load instantly.
+
+Now imagine your app goes viral and hits **10 million users**. What breaks first?
+
+![Photo-sharing app evolution from 10 users on a single server to 10 million users on a distributed architecture](/images/system-design/what-is-system-design-evolution.svg)
+
+1. **Disk fills up:** Storing millions of photos on one server&apos;s local disk runs out of space and makes backups slow.
+2. **Database slows down:** Every home-feed refresh queries the same single database, saturating CPU and connections.
+3. **One crash kills everything:** If that single VM reboots or crashes, the entire app goes offline.
+
+System design is how you reason through those bottlenecks **before** they take your app down.
+
+---
+
+## Functional vs. Non-Functional Requirements
+
+Every design starts by separating **what** the system does from **how well** it must behave:
+
+| Type | Question It Answers | Photo-Sharing App Examples |
+| --- | --- | --- |
+| **Functional** | What features must work? | Upload a photo, follow users, view a home feed |
+| **Non-functional** | How fast, reliable, and scalable? | Feed loads under `300ms`, `99.9%` uptime, `10M` daily users |
+
+Beginners often jump straight into drawing databases. Senior engineers always ask about **traffic, read/write ratio, and reliability targets** first—because a read-heavy app (100 reads per 1 write) needs a very different design from a write-heavy logging pipeline.
+
+---
+
+## The 5 Core Building Blocks
+
+Almost every system you will design in this course is built from five foundational pieces:
+
+![Diagram of core web system design building blocks: Client to Load Balancer to App Servers, branching to Cache and Database](/images/system-design/what-is-system-design-blocks.svg)
+
+1. **Client:** The browser or mobile app sending HTTPS requests.
+2. **Load Balancer:** Sits in front of your servers, spreads traffic across healthy machines, and skips crashed ones.
+3. **App Servers:** Stateless compute nodes running your API and business logic.
+4. **Cache (e.g., Redis):** Fast in-memory storage that serves repeated hot reads in sub-millisecond time instead of hitting the database.
+5. **Database (SQL or NoSQL):** Durable storage on disk that acts as the source of truth.
+
+As traffic grows, you layer on **CDNs** (for static files and media near users) and **Message Queues** (for background jobs like resizing photos or sending emails asynchronously).
+
+---
+
+## System Design Is Always About Trade-Offs
+
+There is no single "best" architecture—every choice trades one benefit for another:
+
+- **Speed vs. Freshness:** Caching a user&apos;s feed makes it blazing fast, but new posts might take a few seconds to appear.
+- **Reliability vs. Cost:** Running redundant servers across multiple zones keeps you online during hardware failures, but doubles your infrastructure bill.
+- **Simplicity vs. Scale:** A single server is easy to debug; a distributed system scales further but introduces network failures and harder deployments.
+
+---
+
+## Interviews vs. Real Production Work
+
+| Dimension | System Design Interview (45 min) | Real Production Engineering |
+| --- | --- | --- |
+| **Scope** | Clarify requirements, pick key bottlenecks | Evolve an existing live codebase safely |
+| **Numbers** | Back-of-the-envelope QPS &amp; storage estimates | Real dashboards, logs, and cloud bills |
+| **Success** | Clear trade-offs &amp; clean architecture diagram | Zero-downtime migrations &amp; low on-call pages |
+
+---
+
+## 30-Second Interview Answer
+
+> *"System design is the practice of choosing components—like load balancers, stateless servers, caches, databases, and queues—to satisfy both functional features and non-functional constraints like latency, availability, and scale. Every decision is a trade-off between cost, simplicity, consistency, and performance."*

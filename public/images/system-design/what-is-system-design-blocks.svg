@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460">
+  <rect width="960" height="460" rx="18" fill="#0A0A0A"/>
+  <rect x="20" y="20" width="920" height="420" rx="14" fill="#111315" stroke="#262A2F" stroke-width="1.5"/>
+  <text x="48" y="60" fill="#37C080" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">CORE BUILDING BLOCKS</text>
+  <text x="48" y="88" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="22" font-weight="700">How Every Modern Web System Fits Together</text>
+
+  <!-- Client -->
+  <rect x="48" y="165" width="145" height="110" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+  <text x="120" y="205" text-anchor="middle" fill="#37C080" font-family="monospace" font-size="13" font-weight="700">01. CLIENT</text>
+  <text x="120" y="232" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">Browser / App</text>
+  <text x="120" y="255" text-anchor="middle" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">Sends HTTPS req</text>
+
+  <!-- Arrow 1 -->
+  <line x1="193" y1="220" x2="233" y2="220" stroke="#37C080" stroke-width="2.5"/>
+  <polygon points="233,214 245,220 233,226" fill="#37C080"/>
+
+  <!-- Load Balancer -->
+  <rect x="245" y="165" width="165" height="110" rx="12" fill="#12211A" stroke="#37C080" stroke-width="1.5"/>
+  <text x="327" y="205" text-anchor="middle" fill="#37C080" font-family="monospace" font-size="13" font-weight="700">02. ENTRY</text>
+  <text x="327" y="232" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">Load Balancer</text>
+  <text x="327" y="255" text-anchor="middle" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">Routes &amp; health checks</text>
+
+  <!-- Arrow 2 -->
+  <line x1="410" y1="220" x2="450" y2="220" stroke="#37C080" stroke-width="2.5"/>
+  <polygon points="450,214 462,220 450,226" fill="#37C080"/>
+
+  <!-- App Server -->
+  <rect x="462" y="165" width="165" height="110" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+  <text x="544" y="205" text-anchor="middle" fill="#37C080" font-family="monospace" font-size="13" font-weight="700">03. COMPUTE</text>
+  <text x="544" y="232" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">App Servers</text>
+  <text x="544" y="255" text-anchor="middle" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">Business logic &amp; APIs</text>
+
+  <!-- Arrows to Cache & DB -->
+  <line x1="627" y1="195" x2="682" y2="155" stroke="#37C080" stroke-width="2"/>
+  <polygon points="679,149 692,148 685,160" fill="#37C080"/>
+
+  <line x1="627" y1="245" x2="682" y2="290" stroke="#F5B84B" stroke-width="2"/>
+  <polygon points="685,284 692,296 679,294" fill="#F5B84B"/>
+
+  <!-- Cache -->
+  <rect x="692" y="108" width="210" height="92" rx="12" fill="#12211A" stroke="#37C080" stroke-width="1.5"/>
+  <text x="797" y="138" text-anchor="middle" fill="#37C080" font-family="monospace" font-size="12" font-weight="700">04. FAST MEMORY</text>
+  <text x="797" y="162" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">Cache (Redis)</text>
+  <text x="797" y="183" text-anchor="middle" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">Sub-ms hot reads</text>
+
+  <!-- Database -->
+  <rect x="692" y="246" width="210" height="92" rx="12" fill="#1C170D" stroke="#F5B84B" stroke-width="1.5"/>
+  <text x="797" y="276" text-anchor="middle" fill="#F5B84B" font-family="monospace" font-size="12" font-weight="700">05. PERSISTENT STORE</text>
+  <text x="797" y="300" text-anchor="middle" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700">Database (SQL / NoSQL)</text>
+  <text x="797" y="321" text-anchor="middle" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="12">Durable source of truth</text>
+
+  <!-- Footer -->
+  <text x="48" y="405" fill="#94A3B8" font-family="Inter, Arial, sans-serif" font-size="13">System design is choosing how these blocks connect, scale, and fail safely under real traffic.</text>
+</svg>
