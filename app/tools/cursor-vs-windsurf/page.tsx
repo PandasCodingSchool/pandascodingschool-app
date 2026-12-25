@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: `${siteConfig.url}/tools/cursor-vs-windsurf` },
   openGraph: {
+    siteName: siteConfig.name,
     title: `${title} | ${siteConfig.name}`,
     description,
     url: `${siteConfig.url}/tools/cursor-vs-windsurf`,

@@ -114,6 +114,8 @@ class NewsRecord(BaseModel):
     related: list[dict[str, str]] = Field(default_factory=list)
     description: str | None = None
     excerpt: str | None = None
+    seoTitle: str | None = None
+    answer: str | None = None
     tldr: str | None = None
     what_happened: str | None = None
     why_it_matters: str | None = None

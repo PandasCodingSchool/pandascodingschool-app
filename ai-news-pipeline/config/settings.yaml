@@ -56,6 +56,8 @@ scoring:
     deal: 0.6
   developer_keywords: [api, sdk, open-source, open-weight, model, coding, developer, github, framework, benchmark, agent, inference, cli, library]
   consumer_keywords: [layoffs, lawsuit, stock, shares, celebrity, "smartphone review", consumer]
+  trending_tags: ["ai agent*", mcp, claude, openai, "copilot*", open-weight, rag, devops, docker, kubernetes, "scrap*", playwright, llm, coding]
+  trending_bonus: 8
 
 incidents:
   enabled: true
@@ -161,6 +163,19 @@ social:
     funding: "Shows where the money in AI is going."
   cta: "Full breakdown on the site, link in bio"
 
+reel:
+  fps: 30
+  hook_duration: 3.0
+  facts_duration: 4.0
+  takeaway_duration: 4.0
+  outro_duration: 3.5
+  fade_duration: 0.25
+  max_duration_warn: 45.0
+  clip:
+    scale: 0.85
+    offset_y: 100
+    mask_top: 110
+
 llm:
   enabled: false
   provider: ollama                     # ollama | openai_compatible
@@ -170,3 +185,16 @@ llm:
   temperature: 0.2
   max_input_chars: 12000
   tasks: [summary_short, tldr, what_happened, why_it_matters]
+
+seo:
+  title_max: 60
+  title_suffix: " | Panda Coding School"
+  answer_min_chars: 120
+  answer_max_chars: 300
+  description_min_chars: 140
+  description_max_chars: 155
+  intent_words:
+    release: ["release date", "pricing", "features", "parameters", "open weights", "countries"]
+    tool: ["usage limits", "pricing", "how to use", "SDK"]
+    research: ["explained", "vs"]
+    incident: ["what happened", "status", "root cause"]

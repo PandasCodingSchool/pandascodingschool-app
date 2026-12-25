@@ -61,6 +61,8 @@ def build_context(record: dict[str, Any], posts: PostsSettings) -> dict[str, Any
     is_incident = ctx["item_type"] == "incident"
     ctx["description"] = truncate(record.get("description") or summary, posts.description_max_chars)
     ctx["excerpt"] = truncate(record.get("excerpt") or record["title"], posts.excerpt_max_chars)
+    ctx["seoTitle"] = record.get("seoTitle") or ""
+    ctx["answer"] = record.get("answer") or "TODO: write a 2-sentence answer from the facts below"
     ctx["tldr"] = record.get("tldr") or (TODO_INCIDENT_TLDR if is_incident else TODO_TLDR)
     if is_incident:
         ctx["what_happened"] = (

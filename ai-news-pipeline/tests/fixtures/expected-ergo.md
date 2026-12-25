@@ -2,6 +2,7 @@
 title: "Amazon launches Ergo, its first open-weight AI model"
 description: "Amazon released Ergo, a 1.1T-parameter open-weight model for coding and agents, priced at $1/$3 per million tokens on Bedrock."
 excerpt: "Amazon launches Ergo, its first open-weight AI model"
+answer: "TODO: write a 2-sentence answer from the facts below"
 date: "2026-12-01"
 category: "AI News"
 type: "release"

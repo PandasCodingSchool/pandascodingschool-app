@@ -1,16 +1,18 @@
 import type { NavItem } from "@/types";
+import { SITE_HOST, SITE_URL } from "@/lib/site-url";
 
 export const siteConfig = {
   name: "Panda Coding School",
   description:
     "Practical AI engineering, tools, experiments, and startup architectures. Learn to build with AI.",
-  url: "https://pandascodingschool.com",
+  url: SITE_URL,
+  host: SITE_HOST,
   author: "Panda Coding School",
   // Short and misspelled ways people search for the brand. Used in structured data.
   alternateNames: ["Panda Coding", "Panda Coders", "PandaCoding"],
-  homeTitle: "Panda Coding School: Learn to Build AI Systems That Ship",
+  homeTitle: "Panda Coding School: Learn AI Engineering & System Design",
   homeDescription:
-    "Panda Coding School offers practical AI engineering tutorials, browser coding challenges, AI tool reviews, and system design guides for builders.",
+    "Panda Coding School teaches AI engineering with practical tutorials, a beginner system design course, and coding challenges you run in your browser.",
   keywords: [
     "AI coding",
     "AI engineering",

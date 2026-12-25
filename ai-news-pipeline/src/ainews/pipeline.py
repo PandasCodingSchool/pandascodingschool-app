@@ -23,6 +23,7 @@ from .models import NewsRecord, RawItem, Story
 from .related import find_related
 from .render import RenderError, has_todo, render_record
 from .score import is_incident, rank_stories, score_story
+from .seo import build_answer, build_description, build_seo_titles
 from .social import write_social_bundle
 from .text import first_sentences, slugify, truncate
 
@@ -135,6 +136,30 @@ def build_post(
         except LLMError as exc:
             log.warning("%s: LLM step skipped: %s", slug, exc)
 
+    facts_text = " ".join(
+        list(record.get("key_facts") or [])
+        + [f"{r.get('label', '')}: {r.get('value', '')}" for r in (record.get("table_rows") or [])]
+    )
+    answer, answer_is_todo = build_answer(
+        record,
+        min_chars=settings.seo.answer_min_chars,
+        max_chars=settings.seo.answer_max_chars,
+    )
+    seo_title, alt_titles = build_seo_titles(
+        record["title"],
+        record["item_type"],
+        facts_text,
+        settings.seo,
+    )
+    record["answer"] = answer
+    record["seoTitle"] = seo_title
+    record["description"] = build_description(
+        record,
+        min_chars=settings.seo.description_min_chars,
+        max_chars=settings.seo.description_max_chars,
+    )
+    record["flags"]["needs_edit"] = answer_is_todo
+    record["flags"]["alt_titles"] = alt_titles
     record["flags"]["rewrite_needed"] = not record.get("what_happened")
     markdown = render_record(record, settings.posts)
     facts_debug = [{"kind": f.kind, "text": f.text, "matched": f.raw, "sentence": f.sentence} for f in facts]
@@ -183,9 +208,11 @@ def _make_manual_story(
     return story
 
 
-def _write_post_files(out_dir: Path, post: Post) -> None:
+def _write_post_files(out_dir: Path, post: Post) -> Path:
     slug = post.record["slug"]
-    (out_dir / "posts" / f"{slug}.md").write_text(post.markdown, encoding="utf-8")
+    topic_dir = out_dir / slug
+    topic_dir.mkdir(parents=True, exist_ok=True)
+    (topic_dir / "post.md").write_text(post.markdown, encoding="utf-8")
     work = {
         "record": post.record,
         "score_breakdown": post.story.breakdown,
@@ -193,9 +220,15 @@ def _write_post_files(out_dir: Path, post: Post) -> None:
         "extraction_errors": post.extraction.errors,
         "facts_debug": post.facts_debug,
     }
-    (out_dir / "work" / f"{slug}.json").write_text(
+    (topic_dir / "work.json").write_text(
         json.dumps(work, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    alt_titles = (post.record.get("flags") or {}).get("alt_titles") or []
+    if alt_titles:
+        (topic_dir / f"{slug}.titles.txt").write_text(
+            "\n".join(alt_titles) + "\n", encoding="utf-8"
+        )
+    return topic_dir
 
 
 def add_url(
@@ -221,16 +254,17 @@ def add_url(
     story = _make_manual_story(url, final_title, lane, settings, now)
     root = output_root or (ROOT / settings.run.output_dir)
     out_dir = root / run_date.isoformat()
-    (out_dir / "posts").mkdir(parents=True, exist_ok=True)
-    (out_dir / "work").mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    used = {p.stem for p in (out_dir / "posts").glob("*.md")}
+    used = {p.name for p in out_dir.iterdir() if p.is_dir() and (p / "post.md").is_file()}
+    if (out_dir / "posts").is_dir():
+        used |= {p.stem for p in (out_dir / "posts").glob("*.md")}
     slug = _unique_slug(story.slug, used)
     post = build_post(story, settings, fetcher, site_pages or [], llm_client, slug, extraction=extraction)
-    _write_post_files(out_dir, post)
+    topic_dir = _write_post_files(out_dir, post)
     if settings.social.enabled:
         try:
-            write_social_bundle(post.record, settings, out_dir / "social" / slug, images=social_images)
+            write_social_bundle(post.record, settings, topic_dir, images=social_images)
         except Exception as exc:  # noqa: BLE001
             log.error("social %s: %s", slug, exc)
 
@@ -361,21 +395,17 @@ def _write_output(
     out_dir = root / run_date.isoformat()
     if out_dir.exists():
         shutil.rmtree(out_dir)
-    (out_dir / "posts").mkdir(parents=True)
-    (out_dir / "work").mkdir()
+    out_dir.mkdir(parents=True)
 
     for post in result.posts:
-        _write_post_files(out_dir, post)
-
-    if settings.social.enabled:
-        (out_dir / "social").mkdir()
-        for post in result.posts:
+        topic_dir = _write_post_files(out_dir, post)
+        if settings.social.enabled:
             slug = post.record["slug"]
             try:
                 write_social_bundle(
                     post.record,
                     settings,
-                    out_dir / "social" / slug,
+                    topic_dir,
                     images=social_images,
                 )
             except Exception as exc:  # noqa: BLE001 — never lose the article if social fails

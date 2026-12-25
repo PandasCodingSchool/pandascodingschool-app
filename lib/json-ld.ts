@@ -1,4 +1,5 @@
 import { siteConfig } from "@/lib/config";
+import { SITE_URL } from "@/lib/site-url";
 import type {
   BlogPost,
   Challenge,
@@ -8,21 +9,31 @@ import type {
   Tool,
 } from "@/types";
 
-// Organization schema for the entire site
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+
+// Organization schema (rendered on the homepage via the root layout)
 export function getOrganizationJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": ORGANIZATION_ID,
     name: siteConfig.name,
     alternateName: siteConfig.alternateNames,
     description: siteConfig.description,
-    url: siteConfig.url,
-    logo: `${siteConfig.url}/logo.png`,
+    url: SITE_URL,
+    // /public/logo.png is 759x759 (square, >= 112x112)
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE_URL}/logo.png`,
+      width: 759,
+      height: 759,
+    },
+    // TODO: add https://x.com/pandacodingschool here ONLY after confirming the
+    // profile exists. It is intentionally omitted from sameAs until verified.
     sameAs: [
       siteConfig.links.linkedin,
       siteConfig.links.github,
       siteConfig.links.instagram,
-      siteConfig.links.twitter,
     ].filter(Boolean),
   };
 }
@@ -166,19 +177,21 @@ export function getWebsiteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
     name: siteConfig.name,
-    alternateName: siteConfig.alternateNames,
+    alternateName: ["Panda Coding", "Panda Coding School"],
     description: siteConfig.description,
-    url: siteConfig.url,
+    url: SITE_URL,
+    // /blog supports ?q= (see app/blog/page.tsx), so this SearchAction is real.
     potentialAction: {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${siteConfig.url}/blog?q={search_term_string}`,
+        urlTemplate: `${SITE_URL}/blog?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
-    publisher: getOrganizationJsonLd(),
+    publisher: { "@id": ORGANIZATION_ID },
   };
 }
 

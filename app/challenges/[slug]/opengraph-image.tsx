@@ -24,6 +24,6 @@ export default async function Image({
     category: "Coding Challenge",
     footerLeft: challenge
       ? `${challenge.difficulty} · ${LANGUAGES[challenge.language]}`
-      : "pandascodingschool.com",
+      : siteConfig.host,
   });
 }

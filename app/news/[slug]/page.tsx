@@ -86,7 +86,10 @@ export default async function NewsArticlePage({
 
   if (!post) notFound();
 
-  const content = await renderMDX(post.content);
+  const [content, answerContent] = await Promise.all([
+    renderMDX(post.content),
+    post.answer ? renderMDX(post.answer) : Promise.resolve(null),
+  ]);
 
   const breadcrumbItems = [
     { name: "Home", url: "/" },
@@ -187,6 +190,23 @@ export default async function NewsArticlePage({
       </header>
 
       <Separator className="mb-10" />
+
+      {answerContent && (
+        <section
+          aria-labelledby="news-at-a-glance"
+          className="mb-10 rounded-xl border border-primary/30 bg-primary/5 p-6"
+        >
+          <p
+            id="news-at-a-glance"
+            className="mb-3 text-xs font-semibold uppercase tracking-wide text-primary"
+          >
+            At a glance
+          </p>
+          <div className="prose-custom text-sm [&>ul]:mb-0 [&>p:last-child]:mb-0">
+            {answerContent}
+          </div>
+        </section>
+      )}
 
       <div className="prose-custom">{content}</div>
 

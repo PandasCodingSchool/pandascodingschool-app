@@ -1,7 +1,12 @@
 ---
 title: "OpenAI Skydive: Real-Time Mac Computer Use, Limits & Speed"
-description: "OpenAI Skydive brings live video-streamed computer use to ChatGPT on macOS at 17× to 26× faster response times. See OSWorld speeds, plans, and limits."
+seoTitle: "OpenAI Skydive Usage Limits: Weekly Hours by Plan"
+description: "OpenAI Skydive shares your ChatGPT and Codex weekly limit: 5 hrs on Pro 100, 10 on Pro 200, 25 on Pro 500 (2.7 on Fastest), 5 on Business Premium."
 excerpt: "OpenAI replaces screenshot loops with live desktop video on macOS—here are the OSWorld speeds, plans, and limits."
+answer: |
+  - Skydive has no separate add-on fee. It draws from your shared ChatGPT and Codex weekly usage allowance while it is listening or acting.
+  - Maximum weekly Skydive time if you spend your whole allowance on it: Pro 100 (Default) 5 hours, Pro 200 (Default) 10 hours, Pro 500 (Default) 25 hours, Pro 500 (Fastest) 2.7 hours, Business Premium (Default) 5 hours.
+  - It runs in the ChatGPT desktop app for macOS for Pro users outside the EEA, UK and Switzerland, and for Business Premium users worldwide.
 date: "2026-12-14"
 updated: "2026-12-16"
 category: "AI News"

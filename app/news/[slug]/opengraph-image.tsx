@@ -21,6 +21,6 @@ export default async function Image({
   return renderBrandOgImage({
     title: post?.title ?? siteConfig.name,
     category: post?.category ?? "AI News",
-    footerLeft: post ? `${post.readingTime} · AI News` : "pandascodingschool.com",
+    footerLeft: post ? `${post.readingTime} · AI News` : siteConfig.host,
   });
 }

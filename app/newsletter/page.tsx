@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: `${siteConfig.url}/newsletter` },
   description: newsletterDesc,
   openGraph: {
+    siteName: siteConfig.name,
     title: `${newsletterTitle} | ${siteConfig.name}`,
     description: newsletterDesc,
     url: `${siteConfig.url}/newsletter`,

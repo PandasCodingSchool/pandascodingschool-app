@@ -4,8 +4,12 @@
    Filters: yq = safe inside "double quotes" in YAML, cell = safe inside a table cell. -#}
 ---
 title: "{{ title | yq }}"
+{% if seoTitle %}
+seoTitle: "{{ seoTitle | yq }}"
+{% endif %}
 description: "{{ description | yq }}"
 excerpt: "{{ excerpt | yq }}"
+answer: "{{ answer | yq }}"
 date: "{{ date }}"
 category: "AI News"
 type: "{{ item_type }}"

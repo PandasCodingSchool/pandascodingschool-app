@@ -22,7 +22,7 @@ function getLogoDataUri(): string | null {
 export function renderBrandOgImage({
   title,
   category,
-  footerLeft = "pandascodingschool.com",
+  footerLeft = siteConfig.host,
 }: {
   title: string;
   category: string;

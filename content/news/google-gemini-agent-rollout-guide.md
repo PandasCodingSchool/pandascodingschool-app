@@ -1,7 +1,13 @@
 ---
 title: "Google Gemini Agent Rollout: Features, Countries, and Limits"
-description: "Google launched its new Gemini agent tab in the U.S., Canada, Australia, and South Korea with Gmail, Drive, UCP ordering, and background execution."
+seoTitle: "Google Gemini Agent Rollout: Countries & Date (Dec 2026)"
+description: "Google's Gemini agent launched Dec 14, 2026 in the U.S., Canada, Australia and South Korea. More countries are planned next year, with no dates yet."
 excerpt: "One persistent thread across Gmail, Calendar, Drive, and phone calls—plus how it differs from Google's other agents."
+answer: |
+  - Google began rolling out the Gemini agent, a dedicated Agent tab, on December 14, 2026.
+  - It launched in four countries: Australia, Canada, South Korea and the United States, on Android, iOS, web, macOS and Windows.
+  - Google says more regions are planned for next year, but no country list or dates have been published.
+  - The sources do not specify separate pricing, usage caps or a developer SDK for the Agent tab.
 date: "2026-12-14"
 updated: "2026-12-15"
 category: "AI News"

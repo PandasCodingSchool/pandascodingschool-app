@@ -21,6 +21,6 @@ export default async function Image({
   return renderBrandOgImage({
     title: tool ? `${tool.name} Review` : siteConfig.name,
     category: tool?.category ?? "AI Tools",
-    footerLeft: tool ? `Pricing: ${tool.pricing}` : "pandascodingschool.com",
+    footerLeft: tool ? `Pricing: ${tool.pricing}` : siteConfig.host,
   });
 }
