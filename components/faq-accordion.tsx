@@ -28,22 +28,24 @@ export function FaqAccordion({ faqs }: FaqAccordionProps) {
               isOpen ? "border-primary/40 bg-card" : "border-border/60 bg-card",
             )}
           >
-            <button
-              type="button"
-              onClick={() => setOpenIndex(isOpen ? null : index)}
-              aria-expanded={isOpen}
-              className="flex w-full items-center justify-between gap-4 p-5 text-left"
-            >
-              <span className="text-base font-semibold text-foreground">
-                {faq.question}
-              </span>
-              <ChevronDown
-                className={cn(
-                  "h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200",
-                  isOpen && "rotate-180 text-primary",
-                )}
-              />
-            </button>
+            <h3 className="m-0">
+              <button
+                type="button"
+                onClick={() => setOpenIndex(isOpen ? null : index)}
+                aria-expanded={isOpen}
+                className="flex w-full items-center justify-between gap-4 p-5 text-left"
+              >
+                <span className="text-base font-semibold text-foreground">
+                  {faq.question}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200",
+                    isOpen && "rotate-180 text-primary",
+                  )}
+                />
+              </button>
+            </h3>
             <div
               className={cn(
                 "grid transition-all duration-200 ease-out",

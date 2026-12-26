@@ -1,13 +1,271 @@
 ---
-title: "Kubernetes and AI: Coming Soon"
-date: "2026-07-24"
-excerpt: "Stay tuned for this part of our DevOps & AI series."
+title: "Learn Kubernetes for DevOps in 2026: Beginner Guide (With AI Workflows)"
+seoTitle: "Kubernetes for DevOps (2026 Guide)"
+date: "2026-12-27"
+updated: "2026-12-27"
+excerpt: "Learn Kubernetes for DevOps: pods, deployments, services, kubectl and troubleshooting, plus how to review AI-written manifests before they hit production."
 author: "Panda Coding School"
 category: "DevOps & AI"
-tags: ["kubernetes", "ai", "series"]
-draft: true
+tags: ["kubernetes", "devops", "kubectl", "containers", "ai-workflows", "k8sgpt", "kubectl-ai", "series"]
+draft: false
+faqs:
+  - question: "What is Kubernetes used for?"
+    answer: "Kubernetes runs and manages containers across a group of machines. It starts them, restarts them when they fail, spreads traffic between them and rolls out new versions without downtime."
+  - question: "Do I need Docker before Kubernetes?"
+    answer: "You need to understand images and containers first. Kubernetes runs containers, so the Docker guide comes first. You do not need Docker installed on the nodes themselves, because Kubernetes uses a container runtime."
+  - question: "What is the difference between a Pod, a Deployment and a Service?"
+    answer: "A Pod runs your containers. A Deployment keeps the right number of Pods running and handles updates. A Service gives those Pods one stable address and spreads traffic across them."
+  - question: "Is learning Kubernetes still worth it with AI tools?"
+    answer: "Yes. AI can draft manifests and explain errors, but you still need to judge whether a manifest is safe, correctly sized and matched to your environment. People who understand the objects can review AI output. People who do not will ship its mistakes."
+  - question: "Can I let an AI assistant run kubectl on my cluster?"
+    answer: "Treat it like a new teammate with limited access. Start on a test cluster, keep confirmation prompts on for anything that changes resources, give it read-only permissions where possible, and check which data is sent to the model."
 ---
 
-# Coming Soon
+*Part 3 of the DevOps & AI Series. Start with [Learn Linux for DevOps](/blog/learn-linux-for-devops) and [Learn Docker for DevOps](/blog/docker-ai-series) if you have not read them yet. The series hub is [Is AI Replacing DevOps Engineers?](/blog/is-ai-replacing-devops-engineers)*
 
-This article is currently being written. Check back soon!
+Docker gets one container running on one machine. Production needs more: many containers, many machines, restarts when something crashes, and updates without downtime.
+
+That is the job of Kubernetes. You describe what you want ("run three copies of this image and keep them healthy"), and Kubernetes keeps working until reality matches your description.
+
+This guide covers the parts you need in your first weeks, and how to use AI assistants on a cluster without letting them break it.
+
+## Is Learning Kubernetes Still Worth It With AI?
+
+Yes. An assistant can write a Deployment manifest in seconds. It cannot see your traffic, your budget, or your security rules.
+
+AI-written manifests tend to hit the same traps:
+
+- **The `latest` image tag.** You cannot tell what is running or roll back cleanly.
+- **No resource requests or limits.** One noisy Pod can starve the node.
+- **No health probes.** Kubernetes sends traffic to Pods that are not ready.
+- **Running as root.** A container escape becomes much more dangerous.
+- **Secrets pasted into plain YAML.** They end up in Git.
+
+AI speeds up the first draft. **Your fundamentals catch the production traps.**
+
+## What Kubernetes Actually Does
+
+Kubernetes is built around **desired state**. You tell the API what should exist. Controllers compare that with what is actually running and fix any difference, again and again.
+
+```text
+  You: "3 replicas of web:1.4.2"
+          |
+          v
+  +------------------ Control plane ------------------+
+  |  API server  <->  etcd (stored desired state)     |
+  |  Scheduler (picks a node)   Controllers (fix gaps) |
+  +----------------------------------------------------+
+          |
+          v
+  +-- Node 1 --+   +-- Node 2 --+   +-- Node 3 --+
+  | kubelet    |   | kubelet    |   | kubelet    |
+  | Pod  Pod   |   | Pod        |   | Pod        |
+  +------------+   +------------+   +------------+
+```
+
+If a Pod dies, a controller notices there are only two of three and creates another. You do not restart anything by hand.
+
+## The Cluster: Control Plane and Nodes
+
+A cluster has a **control plane** that makes decisions and **nodes** that run your containers. The official Kubernetes documentation describes the main components like this:
+
+| Component | Where | What it does |
+|---|---|---|
+| `kube-apiserver` | Control plane | Exposes the Kubernetes HTTP API. Everything talks to it. |
+| `etcd` | Control plane | Consistent, highly available key-value store for all API server data. |
+| `kube-scheduler` | Control plane | Finds Pods not yet bound to a node and assigns each to a suitable one. |
+| `kube-controller-manager` | Control plane | Runs the controllers that implement Kubernetes API behavior. |
+| `kubelet` | Node | Makes sure Pods and their containers are running. |
+| `kube-proxy` (optional) | Node | Maintains network rules on nodes to implement Services. |
+| Container runtime | Node | The software that actually runs the containers. |
+
+You rarely touch these directly on a managed service such as EKS, GKE or AKS, but you need the map when something breaks.
+
+## The Four Objects You Need First
+
+1. **Pod:** the smallest unit you can deploy. It wraps one or more containers. Pods are disposable. They get replaced, not repaired.
+2. **Deployment:** manages a set of identical Pods. It handles scaling, rolling updates and rollbacks.
+3. **Service:** a stable address in front of changing Pods. It spreads traffic across healthy ones, which is the same idea as a [load balancer](/system-design/what-is-a-load-balancer).
+4. **ConfigMap and Secret:** settings and credentials kept outside the image, so the same image runs in every environment.
+
+**Ingress** sits on top and routes outside HTTP traffic to Services. Learn the first four before you touch it.
+
+## Your First Deployment (Step by Step)
+
+Save this as `web.yaml`. The image name is a placeholder, so use your own image from the Docker guide.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/example/web:1.4.2
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              memory: "256Mi"
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 8080
+```
+
+**Notice why:**
+
+- `selector.matchLabels` must match the Pod template's `labels`. If they differ, the Deployment manages nothing.
+- The pinned tag `1.4.2` makes every rollout and rollback predictable.
+- The **readiness probe** decides when a Pod receives traffic. The **liveness probe** decides when it is restarted.
+- `requests` tell the scheduler how much room a Pod needs. The memory `limit` stops a leak from eating the node.
+- The Service's `selector` finds Pods by label, and `targetPort` is the port the container listens on.
+
+Apply it and watch it come up:
+
+```bash
+kubectl apply -f web.yaml
+kubectl rollout status deployment/web
+kubectl get pods -l app=web
+```
+
+## Essential kubectl Commands
+
+```bash
+kubectl get pods -A                       # all Pods, all namespaces
+kubectl get deploy,svc                    # Deployments and Services
+kubectl describe pod <pod>                # details and recent events
+kubectl logs <pod>                        # container logs
+kubectl logs <pod> --previous             # logs from the crashed container
+kubectl exec -it <pod> -- sh              # shell inside a Pod
+kubectl scale deployment/web --replicas=5 # change the replica count
+kubectl rollout undo deployment/web       # roll back the last update
+kubectl diff -f web.yaml                  # what would change
+kubectl apply -f web.yaml --dry-run=server # validate against the API
+```
+
+Make `kubectl diff` and `--dry-run=server` a habit. They show you the effect of a change before you make it.
+
+## Troubleshooting Cheat Sheet
+
+Most problems show up in `kubectl get pods`. Start there, then run `kubectl describe pod <pod>` and read the **Events** at the bottom.
+
+| Symptom | Usual cause | First command |
+|---|---|---|
+| `Pending` | No node has enough CPU or memory, or a volume is not bound | `kubectl describe pod <pod>` |
+| `ImagePullBackOff` | Wrong image name or tag, or missing registry credentials | `kubectl describe pod <pod>` |
+| `CrashLoopBackOff` | The container starts, then exits again and again | `kubectl logs <pod> --previous` |
+| `OOMKilled` | The container went over its memory limit | `kubectl describe pod <pod>` |
+| Service returns nothing | The Service selector matches no Pods | `kubectl get endpoints web` |
+
+For the last row: if `kubectl get endpoints web` shows no addresses, the labels on your Pods do not match the Service selector, or the Pods are not ready yet.
+
+Reading logs at scale is its own skill. Try the [Find the Noisiest Services](/challenges/count-service-errors) challenge to practice it.
+
+## How AI Changes Kubernetes Workflows (And What to Audit)
+
+Assistants are good at scaffolding manifests, explaining an error message, and translating a plain-English request into a `kubectl` command. They are weak at knowing your environment. Use this checklist on every AI-written manifest.
+
+| What AI often produces | What production needs |
+|---|---|
+| `image: web:latest` | A pinned tag or digest |
+| No `resources` block | CPU and memory requests, and a memory limit |
+| No probes | Readiness and liveness probes that match the app |
+| Root user, default `securityContext` | `runAsNonRoot`, no privilege escalation |
+| Passwords in `env:` or a ConfigMap | A Secret, or an external secrets manager |
+| A broad Role, or `cluster-admin`, to "make the error go away" | The smallest permissions the workload needs |
+
+### AI tools that talk to your cluster
+
+Two open-source tools are worth knowing. Read the safety notes before you point either at a real cluster.
+
+**kubectl-ai** turns natural-language requests into Kubernetes operations. Its README says it is not an officially supported Google product. It supports several model providers, including Gemini, OpenAI, Azure OpenAI, AWS Bedrock and local models through Ollama.
+
+```bash
+# Check the project README for the current install options (Krew, release binaries, script)
+kubectl krew install ai
+
+export GEMINI_API_KEY=your_api_key_here
+kubectl-ai "check logs for the nginx app in the hello namespace"
+```
+
+Keep its confirmation prompt for commands that change resources switched on. Its README also warns that the `streamable-http` MCP endpoint is unauthenticated by default, so anyone who can reach the port can run `kubectl` and `bash`. Do not expose it beyond localhost without enabling authentication.
+
+**K8sGPT** scans a cluster for problems and can ask an AI backend to explain them.
+
+```bash
+brew install k8sgpt
+k8sgpt auth add          # configure an AI backend
+k8sgpt analyze --explain --filter=Pod --namespace=default --anonymize
+```
+
+The `--anonymize` flag masks resource names before data is sent to the AI backend. Read the README closely, because masking does not cover every resource type. At the time of writing it does not apply to Pods, logs or events, so cluster data can still leave your environment. For a production cluster, check what is sent, or use a local model.
+
+### A safe working loop
+
+1. Ask the assistant for a draft manifest.
+2. Run `kubectl diff` and `kubectl apply --dry-run=server`.
+3. Check the table above, line by line.
+4. Apply to a test namespace first.
+5. Watch `kubectl rollout status`, and keep `kubectl rollout undo` ready.
+
+### High-signal prompts you can reuse
+
+**Generate:** "Write a Kubernetes Deployment and Service for a Node.js app on port 8080. Pin the image tag, add readiness and liveness probes, set CPU and memory requests and a memory limit, run as non-root, and explain each choice."
+
+**Audit:** "Review this manifest for production risks. Check image tags, resource limits, probes, security context, secrets handling and RBAC. List each problem with a fix. Do not change anything I did not ask about."
+
+**Debug:** "This Pod is in CrashLoopBackOff. Here are `kubectl describe pod` and `kubectl logs --previous` output. List the three most likely causes, ranked, and the exact command to confirm each."
+
+Always read the answer before you run anything it suggests.
+
+## Next Steps
+
+- **Previous:** [Learn Docker for DevOps](/blog/docker-ai-series)
+- **Series hub:** [Is AI Replacing DevOps Engineers?](/blog/is-ai-replacing-devops-engineers)
+- **Up next:** [Terraform and Infrastructure as Code with AI](/blog/iac-ai-series)
+- **Practice:** build a small cluster locally, deploy the example above, break it on purpose (wrong image tag, tiny memory limit) and fix it from the Events.
+- **Go deeper on traffic:** read how a [load balancer](/system-design/what-is-a-load-balancer) works, since a Service does the same job inside the cluster.
+
+## Further Reading
+
+- [Kubernetes Components (official docs)](https://kubernetes.io/docs/concepts/overview/components/)
+- [kubectl-ai on GitHub](https://github.com/GoogleCloudPlatform/kubectl-ai)
+- [K8sGPT on GitHub](https://github.com/k8sgpt-ai/k8sgpt)
