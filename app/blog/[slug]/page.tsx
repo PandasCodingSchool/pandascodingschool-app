@@ -14,7 +14,12 @@ import { AuthorBio } from "@/components/author-bio";
 import { ArticleChallenges } from "@/components/article-challenges";
 import { Comments } from "@/components/comments";
 import { FaqAccordion } from "@/components/faq-accordion";
-import { getBlogPost, getAllBlogPosts, getRelatedPosts } from "@/lib/content";
+import {
+  getBlogPost,
+  getAllBlogPosts,
+  getRelatedPosts,
+  isPlaceholderBlogPost,
+} from "@/lib/content";
 import {
   extractTocHeadings,
   parseReadingMinutes,
@@ -57,10 +62,15 @@ export async function generateMetadata({
     post.excerpt,
     `Practical ${post.category} guide by ${siteConfig.name}.`
   );
+  const isPlaceholder = isPlaceholderBlogPost(
+    { status: post.status, draft: post.draft },
+    post.content
+  );
 
   return {
     title,
     description,
+    ...(isPlaceholder ? { robots: { index: false, follow: true } } : {}),
     authors: [{ name: post.author }],
     creator: post.author,
     publisher: siteConfig.name,

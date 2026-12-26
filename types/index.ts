@@ -15,6 +15,7 @@ export interface BlogPost {
   category: string;
   image?: string;
   draft?: boolean;
+  status?: string;
   readingTime: string;
   faqs?: FAQItem[];
   content: string;

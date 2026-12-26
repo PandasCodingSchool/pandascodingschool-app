@@ -1,13 +1,270 @@
 ---
-title: "IaC and AI: Coming Soon"
-date: "2026-07-31"
-excerpt: "Stay tuned for this part of our DevOps & AI series."
+title: "Learn Infrastructure as Code with Terraform in 2026 (With AI Workflows)"
+seoTitle: "Terraform & IaC with AI (2026 Guide)"
+date: "2026-12-28"
+updated: "2026-12-28"
+excerpt: "Learn Infrastructure as Code with Terraform: plan, apply, state and modules, plus how to review AI-generated Terraform so it is safe to ship."
 author: "Panda Coding School"
 category: "DevOps & AI"
-tags: ["iac", "ai", "series", "terraform"]
-draft: true
+tags: ["terraform", "infrastructure-as-code", "iac", "devops", "ai-workflows", "opentofu", "policy-as-code", "series"]
+draft: false
+faqs:
+  - question: "What is Infrastructure as Code?"
+    answer: "It is the practice of defining servers, networks and other infrastructure in text files instead of clicking through a console. The files live in version control, so changes can be reviewed, repeated and reversed."
+  - question: "Terraform or OpenTofu: which should I learn?"
+    answer: "They share the same workflow and very similar configuration, so what you learn transfers. Pick whichever your team uses. If you are learning alone, either is fine."
+  - question: "What is Terraform state, and why does it matter?"
+    answer: "State is Terraform's record of the resources it manages. It lets Terraform work out what to create, change or delete. Store it in a remote, locked backend for team use, and never commit it to Git, because it can hold sensitive values."
+  - question: "Is learning Infrastructure as Code still worth it with AI?"
+    answer: "Yes. AI can draft configuration quickly, but someone has to read the plan, spot an open security group or a destructive replacement, and decide whether to apply. That judgment is the skill that matters."
+  - question: "Is it safe to let AI run terraform apply?"
+    answer: "Not without controls. Give an agent credentials that can plan but not apply, run automated checks and policy as code on every plan, and require a human to approve the exact plan before it is applied."
 ---
 
-# Coming Soon
+*Part 4 of the DevOps & AI Series. It builds on [Learn Linux for DevOps](/blog/learn-linux-for-devops), [Learn Docker for DevOps](/blog/docker-ai-series) and [Learn Kubernetes for DevOps](/blog/kubernetes-ai-series). The series hub is [Is AI Replacing DevOps Engineers?](/blog/is-ai-replacing-devops-engineers)*
 
-This article is currently being written. Check back soon!
+Clicking through a cloud console works for one server. It does not work for twenty, and it cannot be reviewed, repeated or rolled back.
+
+**Infrastructure as Code (IaC)** fixes that. You describe your servers, networks and databases in text files, keep them in Git, and let a tool make the cloud match the files. Terraform is one of the most widely used tools for this. OpenTofu is an open-source fork that follows the same workflow.
+
+This guide covers the core ideas and commands, and then the part that matters most in 2026: how to use AI to write infrastructure code without giving it the keys to production.
+
+## Is Learning Infrastructure as Code Still Worth It With AI?
+
+Yes, and arguably more than before. An assistant can write a Terraform file in seconds. The hard part has moved from writing to checking.
+
+HashiCorp made this point in an August 2026 post on AI-driven infrastructure. It says the constraint "has moved from authoring to verification and approval," and puts the principle in one line: "The agent can propose. It should not decide."
+
+That matches what goes wrong in practice. A wrong blog post wastes ten minutes. A wrong infrastructure change can delete a database or open it to the internet.
+
+## What IaC Actually Does
+
+IaC is **declarative**. You describe the end state, not the steps. Terraform compares that with what exists and works out the difference.
+
+```text
+  .tf files (what you want)
+        |
+        v
+  terraform plan  ------>  shows what WILL change
+        |
+        v   you review it
+  terraform apply ------>  makes the cloud match
+        |
+        v
+  state (what Terraform believes exists)
+```
+
+Three ideas to hold on to:
+
+- **Provider:** a plugin that talks to a platform, such as AWS, Google Cloud or Azure.
+- **Resource:** one thing you want to exist, such as a bucket or a virtual machine.
+- **State:** Terraform's record of what it created. It is how Terraform knows what to update or delete.
+
+## The Core Workflow
+
+```bash
+terraform init       # download providers and set up the backend
+terraform fmt        # format the code
+terraform validate   # check syntax and basic correctness
+terraform plan       # preview the changes
+terraform apply      # make the changes
+terraform destroy    # remove everything this configuration manages
+```
+
+OpenTofu uses the same commands with `tofu` in place of `terraform`.
+
+The one to respect is `plan`. **Read it every time.** `apply` should never be the first time you see what will happen.
+
+## Your First Configuration (Step by Step)
+
+Create `main.tf`:
+
+```hcl
+terraform {
+  required_version = ">= 1.6"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0" # pin the major version you have tested
+    }
+  }
+}
+
+provider "aws" {
+  region = var.region
+}
+
+variable "region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "bucket_name" {
+  type        = string
+  description = "Globally unique S3 bucket name"
+}
+
+resource "aws_s3_bucket" "assets" {
+  bucket = var.bucket_name
+
+  tags = {
+    Project = "demo"
+    Owner   = "platform-team"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "assets" {
+  bucket                  = aws_s3_bucket.assets.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+```
+
+**Notice why:**
+
+- The provider version is **pinned**, so a new release cannot silently change behavior.
+- The region and bucket name are **variables**, not hardcoded strings.
+- `aws_s3_bucket.assets.id` is a **reference**. Terraform sees the dependency and creates the bucket first.
+- The public access block closes off public access by default. Open it deliberately, not by accident.
+
+Run it:
+
+```bash
+terraform init
+terraform plan -var="bucket_name=my-unique-demo-bucket-12345"
+```
+
+## How to Read a Plan
+
+A plan marks each change with a symbol:
+
+| Symbol | Meaning |
+|---|---|
+| `+` | Will be created |
+| `~` | Will be updated in place |
+| `-` | Will be destroyed |
+| `-/+` | Will be destroyed and created again ("must be replaced") |
+
+Pay the most attention to `-` and `-/+`. A replacement on a database or a disk is how data gets lost. The summary line, "Plan: X to add, Y to change, Z to destroy," should match what you meant to do. If it does not, stop.
+
+## State: The Part Beginners Get Wrong
+
+By default, Terraform keeps state in a local file. That is fine for learning and wrong for a team.
+
+- **Use a remote backend with locking,** so two people cannot apply at the same time.
+- **Never commit state to Git.** State can contain sensitive values.
+- **Do not edit it by hand.** Use `terraform state` and `terraform import` commands instead.
+- **Expect drift.** If someone changes a resource in the console, the next `plan` shows the difference. Decide whether to update the code or revert the resource.
+
+## Modules and Environments
+
+A **module** is a reusable group of resources, like a function. Write one good module for "a web service with a load balancer and a database," and call it for dev, staging and production with different variables. Keep environments separate, with their own state, so a mistake in dev cannot touch production.
+
+## How AI Changes Terraform Workflows (And What to Audit)
+
+AI assistants are good at boilerplate, at translating a diagram or a console setup into HCL, and at explaining an error. Reviewers of AI-generated Terraform describe the same failure patterns.
+
+| What AI often produces | What to check |
+|---|---|
+| An argument that does not exist in your provider version | `terraform validate` usually catches it. Check behavior across provider versions too. |
+| Old patterns from outdated examples | Compare with the current provider documentation. |
+| A renamed resource with no `moved` block | The plan shows destroy and create instead of a rename. |
+| A wildcard IAM action or resource added to fix a permission error | Replace it with the smallest permission needed. |
+| Region, account ID or AMI inlined in the code | Use variables or data sources. |
+| An invented CIDR range or instance size | Confirm each value against your design. |
+
+Here is the kind of "fix" an assistant might offer for a connection error, and why it is wrong:
+
+```hcl
+# Quick fix suggested by an assistant: SSH open to the whole internet
+# (assumes an aws_security_group.app defined elsewhere)
+resource "aws_security_group_rule" "ssh" {
+  type              = "ingress"
+  from_port         = 22
+  to_port           = 22
+  protocol          = "tcp"
+  cidr_blocks       = ["0.0.0.0/0"]
+  security_group_id = aws_security_group.app.id
+}
+```
+
+```hcl
+# Safer: only your office or VPN range
+variable "admin_cidr" {
+  type        = string
+  description = "CIDR allowed to SSH (for example your VPN)"
+}
+
+resource "aws_security_group_rule" "ssh" {
+  type              = "ingress"
+  from_port         = 22
+  to_port           = 22
+  protocol          = "tcp"
+  cidr_blocks       = [var.admin_cidr]
+  security_group_id = aws_security_group.app.id
+}
+```
+
+And a refactor that looks harmless in the diff:
+
+```hcl
+# Renaming aws_instance.web to aws_instance.app would normally mean destroy and create.
+# A moved block tells Terraform it is the same resource.
+moved {
+  from = aws_instance.web
+  to   = aws_instance.app
+}
+```
+
+### Put guardrails around the agent
+
+Do not rely on reading code alone. Build a pipeline in which the AI is the least trusted step.
+
+```text
+  AI draft
+     |
+  fmt + validate
+     |
+  lint (tflint) + security scan (Checkov or Trivy)
+     |
+  terraform plan  (saved)
+     |
+  policy as code  (no 0.0.0.0/0, no IAM wildcards, required tags)
+     |
+  human approval of that exact plan
+     |
+  apply
+```
+
+- **Review the plan, not only the diff.** A small code change can produce a large plan.
+- **Let automation go first.** Formatters, validators, linters and scanners should pass before a person spends time reviewing.
+- **Turn repeated human catches into rules.** For example: no security group open to `0.0.0.0/0`, required tags on every resource, no IAM wildcards.
+- **Separate who writes from who approves.** Give the agent credentials that can plan but not apply, and tie approval to a specific saved plan.
+- **Watch for unexpected lockfile or module-source changes.** Planning can run code from providers and data sources, so treat these as blockers until explained.
+
+HashiCorp describes the same split: policy as code runs between plan and apply, with mandatory policies that stop a run and advisory ones that only warn. Its summary is that the agent proposes, and the platform's independent checks govern.
+
+### High-signal prompts you can reuse
+
+**Generate:** "Write Terraform for an S3 bucket with public access blocked, versioning on and encryption enabled. Use variables for region and name, pin the AWS provider version, and tag every resource. Explain any value you chose."
+
+**Audit:** "Review this Terraform for security and reliability problems. Check IAM wildcards, open security groups, hardcoded values, missing tags, missing `moved` blocks and anything that would be destroyed and recreated. List each issue with a fix."
+
+**Explain a plan:** "Here is the output of `terraform plan`. Summarise what will change in plain English. Highlight every resource that will be destroyed or replaced and say what could be lost."
+
+As always, the model's answer is a suggestion. Run the checks before you trust it.
+
+## Next Steps
+
+- **Previous:** [Learn Kubernetes for DevOps](/blog/kubernetes-ai-series)
+- **Series hub:** [Is AI Replacing DevOps Engineers?](/blog/is-ai-replacing-devops-engineers)
+- **Practice:** create the bucket above in a sandbox account, change the tags and read the plan, then rename the resource with and without a `moved` block and compare the plans. Always run `terraform destroy` on a demo.
+- **Related reading:** see how [Docker](/blog/docker-ai-series) packages your app, then how [Kubernetes](/blog/kubernetes-ai-series) runs it. Terraform is what creates the cluster and network under both.
+
+## Further Reading
+
+- [HCP Terraform is the control plane for AI-driven infrastructure (HashiCorp, Aug 2026)](https://hashicorp.com/blog/hcp-terraform-is-the-control-plane-for-ai-driven-infrastructure)
+- [How to review AI-generated Terraform code (Scalr)](https://scalr.com/learning-center/how-to-review-ai-generated-terraform-code)

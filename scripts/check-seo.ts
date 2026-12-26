@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import matter from "gray-matter";
 import { SITE_URL, WWW_HOST } from "../lib/site-url";
 
 const APP_OUT = path.join(process.cwd(), ".next", "server", "app");
@@ -185,6 +186,58 @@ function checkSitemapAndRobots(failures: { route: string; issues: string[] }[]):
   }
 }
 
+const MIN_INDEXABLE_BLOG_WORDS = 150;
+
+function countBodyWords(content: string): number {
+  const plain = content
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`[^`]*`/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[#*_~>|]/g, " ")
+    .trim();
+  return plain ? plain.split(/\s+/).length : 0;
+}
+
+function checkPlaceholderPosts(failures: { route: string; issues: string[] }[]): void {
+  const blogDir = path.join(process.cwd(), "content", "blog");
+  if (!fs.existsSync(blogDir)) return;
+
+  const sitemapPath = path.join(APP_OUT, "sitemap.xml.body");
+  const sitemapXml = fs.existsSync(sitemapPath) ? fs.readFileSync(sitemapPath, "utf-8") : "";
+
+  const files = fs.readdirSync(blogDir).filter((f) => f.endsWith(".mdx")).sort();
+  for (const filename of files) {
+    const slug = filename.replace(/\.mdx$/, "");
+    const raw = fs.readFileSync(path.join(blogDir, filename), "utf-8");
+    const { data, content } = matter(raw);
+    const words = countBodyWords(content);
+    const isComingSoon =
+      typeof data.status === "string" && data.status.toLowerCase() === "coming-soon";
+    const isThin = words < MIN_INDEXABLE_BLOG_WORDS;
+    if (!isComingSoon && !isThin) continue;
+
+    const reason = isComingSoon
+      ? 'status is "coming-soon"'
+      : `only ${words} body words (< ${MIN_INDEXABLE_BLOG_WORDS})`;
+    const issues: string[] = [];
+    const url = `${SITE_URL}/blog/${slug}`;
+    if (sitemapXml.includes(`<loc>${url}</loc>`)) {
+      issues.push(`placeholder/thin post (${reason}) must not be in sitemap.xml`);
+    }
+
+    const htmlPath = path.join(APP_OUT, "blog", `${slug}.html`);
+    if (fs.existsSync(htmlPath)) {
+      const html = fs.readFileSync(htmlPath, "utf-8");
+      const robots = getMeta(html, "name", "robots") ?? "";
+      if (!/noindex/i.test(robots)) {
+        issues.push(`placeholder/thin post (${reason}) lacks robots noindex`);
+      }
+    }
+
+    if (issues.length > 0) failures.push({ route: `/blog/${slug}`, issues });
+  }
+}
+
 function main(): void {
   if (!fs.existsSync(APP_OUT)) {
     console.error("Missing .next/server/app — run `pnpm run build` first.");
@@ -246,6 +299,7 @@ function main(): void {
   }
 
   checkSitemapAndRobots(failures);
+  checkPlaceholderPosts(failures);
 
   console.log(`Checked ${htmlFiles.length} built HTML pages + sitemap.xml + robots.txt.`);
   if (failures.length > 0) {

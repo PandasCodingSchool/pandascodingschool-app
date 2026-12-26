@@ -25,6 +25,29 @@ function ensureDir(dir: string) {
   }
 }
 
+const MIN_INDEXABLE_BLOG_WORDS = 150;
+
+export function countBodyWords(content: string): number {
+  const plain = content
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`[^`]*`/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[#*_~>|]/g, " ")
+    .trim();
+  return plain ? plain.split(/\s+/).length : 0;
+}
+
+export function isPlaceholderBlogPost(
+  data: { status?: string; draft?: boolean },
+  content: string
+): boolean {
+  if (data.draft) return true;
+  if (typeof data.status === "string" && data.status.toLowerCase() === "coming-soon") {
+    return true;
+  }
+  return countBodyWords(content) < MIN_INDEXABLE_BLOG_WORDS;
+}
+
 export function getAllBlogPosts(): BlogPost[] {
   ensureDir(BLOG_DIR);
   const files = fs.readdirSync(BLOG_DIR).filter((f) => f.endsWith(".mdx"));
@@ -35,7 +58,7 @@ export function getAllBlogPosts(): BlogPost[] {
       const fileContent = fs.readFileSync(filePath, "utf-8");
       const { data, content } = matter(fileContent);
 
-      if (data.draft) return null;
+      if (isPlaceholderBlogPost(data, content)) return null;
 
       const slug = filename.replace(".mdx", "");
       const stats = readingTime(content);
@@ -52,6 +75,7 @@ export function getAllBlogPosts(): BlogPost[] {
         category: data.category || "Tutorials",
         image: data.image,
         draft: data.draft || false,
+        status: data.status,
         readingTime: stats.text,
         faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
         content,
@@ -86,6 +110,7 @@ export function getBlogPost(slug: string): BlogPost | null {
     category: data.category || "Tutorials",
     image: data.image,
     draft: data.draft || false,
+    status: data.status,
     readingTime: stats.text,
     faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
     content,
