@@ -151,7 +151,7 @@ export function HeroSection({
 
           {/* Mobile 3D Core placement (between headline and description/CTA on small screens) */}
           {isDesktop === false && (
-            <div className="relative my-6 h-[340px] w-full lg:hidden">
+            <div className="relative my-6 h-[400px] w-full lg:hidden">
               <NeuralCore3D
                 reducedMotion={reducedMotion}
                 compact
@@ -230,7 +230,7 @@ export function HeroSection({
         </div>
 
         {/* Right Column (~48%): Desktop Interactive 3D Neural Core + Floating Glass Cards */}
-        <div className="relative hidden h-[520px] w-full min-w-0 items-center justify-center lg:col-span-6 lg:flex xl:h-[560px]">
+        <div className="relative hidden h-[600px] w-full min-w-0 items-center justify-center lg:col-span-6 lg:flex xl:h-[640px]">
           {isDesktop === true && (
             <NeuralCore3D
               reducedMotion={reducedMotion}

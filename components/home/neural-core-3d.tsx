@@ -493,7 +493,7 @@ export function NeuralCore3D({
     >
       <Canvas
         dpr={[1, 1.75]}
-        camera={{ position: [0, 0, 5.35], fov: 42 }}
+        camera={{ position: [0, 0, 6.85], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         aria-label="Interactive 3D AI Neural Core visualization with clickable article pins"
         className="h-full w-full cursor-grab active:cursor-grabbing"
