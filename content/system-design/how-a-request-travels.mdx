@@ -1,0 +1,115 @@
+---
+title: "How a Request Travels: DNS, TCP, HTTP & HTTPS"
+seoTitle: "How a Request Travels: DNS & HTTPS"
+description: "Follow a single web request from browser to server: DNS lookup, TCP handshake, TLS encryption, HTTP methods, status codes, and where CDNs and LBs sit."
+excerpt: "What happens in the moment after you press Enter? Trace DNS, TCP, TLS/HTTPS, HTTP status codes, CDNs, and load balancers step by step."
+date: "2026-12-29"
+publishDate: "2026-12-29"
+updated: "2026-12-29"
+author: "Panda Coding School"
+difficulty: "Beginner"
+category: "System Design"
+tags:
+  [
+    "system-design",
+    "dns",
+    "http",
+    "https",
+    "networking",
+    "fundamentals",
+  ]
+image: "/images/system-design/how-a-request-travels.svg"
+imageAlt: "Diagram tracing a web request from Browser to DNS to TCP and TLS handshake to CDN and Load Balancer to App Server and Database."
+faqs:
+  - question: "What does DNS do when I open a website?"
+    answer: "DNS (Domain Name System) translates a human-readable domain name like pandascodingschool.com into the numeric IP address of the server hosting it, so your browser knows where to send packets."
+  - question: "What is the difference between HTTP and HTTPS?"
+    answer: "HTTP sends requests and responses as plain text. HTTPS wraps HTTP inside TLS encryption, verifying the server's identity with a certificate and protecting data from eavesdropping or tampering in transit."
+  - question: "Why does TCP need a handshake before sending HTTP data?"
+    answer: "The TCP three-way handshake (SYN, SYN-ACK, ACK) confirms both the client and server are ready, agree on sequence numbers, and can reliably deliver packets in order without losing data."
+  - question: "What are the most important HTTP status codes to know?"
+    answer: "200 OK means success, 301/302 indicate redirects, 400/401/403/404 are client errors (bad request, unauthenticated, forbidden, not found), and 500/502/503/504 are server-side failures."
+  - question: "Where do a CDN and a Load Balancer sit on the request path?"
+    answer: "The CDN edge sits closest to the user and answers static or cached requests immediately. Dynamic requests continue to the Load Balancer, which routes them across healthy application servers."
+draft: false
+---
+
+<Callout type="info">
+  <strong>In short:</strong> When you press Enter on a URL, your browser finds the server&apos;s IP with <strong>DNS</strong>, opens a reliable <strong>TCP</strong> connection, secures it with <strong>TLS (HTTPS)</strong>, sends an <strong>HTTP</strong> request through a <strong>CDN</strong> and <strong>Load Balancer</strong>, and renders the response.
+</Callout>
+
+## What Happens Right After You Press Enter
+
+Typing `https://pandascodingschool.com` feels instant, but behind that single click lies a carefully coordinated chain of lookups, handshakes, and routing decisions.
+
+![Diagram tracing a web request from Browser to DNS to TCP and TLS handshake to CDN and Load Balancer to App Server and Database](/images/system-design/how-a-request-travels.svg)
+
+Knowing this exact path is one of the highest-leverage skills in both interviews and real production debugging—because when a site feels slow or throws an error, the problem always lives at one specific hop.
+
+---
+
+## Step 1: DNS Lookup (Domain Name to IP Address)
+
+Computers route traffic using **IP addresses**, not domain names. DNS acts like the internet&apos;s phonebook:
+
+1. **Browser & OS Cache:** First, your device checks if it already looked up the domain recently.
+2. **Recursive Resolver:** Usually run by your ISP or a public resolver (like `1.1.1.1` or `8.8.8.8`).
+3. **Root → TLD (`.com`) → Authoritative Nameserver:** If uncached, the resolver walks this hierarchy to find the final IP address.
+4. **TTL Caching:** The answer is cached for its **TTL (Time to Live)** so future visits skip the full lookup.
+
+---
+
+## Step 2: TCP Connection & TLS Handshake
+
+Once your browser has the IP address, it needs a reliable, encrypted pipe:
+
+- **TCP 3-Way Handshake (`SYN` → `SYN-ACK` → `ACK`):** Establishes a reliable, ordered connection so dropped packets get retransmitted automatically.
+- **TLS Handshake (HTTPS):** Verifies the server&apos;s SSL/TLS certificate and negotiates shared encryption keys so no one on the network can read or modify your passwords, tokens, or responses.
+
+> **Latency tip:** Each handshake takes network round trips. That is why modern browsers reuse open connections (**Keep-Alive**, **HTTP/2**, and **HTTP/3 over QUIC**) and why placing servers closer via a [CDN](/system-design/what-is-a-cdn) cuts load times dramatically.
+
+---
+
+## Step 3: Sending the HTTP Request
+
+Over the encrypted pipe, your browser sends a plain-structured HTTP request containing:
+
+```http
+GET /system-design/how-a-request-travels HTTP/2
+Host: pandascodingschool.com
+Accept: text/html,application/json
+User-Agent: Mozilla/5.0 ...
+```
+
+The **HTTP method** tells the server what action you want:
+- `GET` — fetch a resource (read-only)
+- `POST` — create a new resource or submit data
+- `PUT` / `PATCH` — replace or partially update a resource
+- `DELETE` — remove a resource
+
+---
+
+## Step 4: CDN, Load Balancer, and Origin Server
+
+In production systems, your request rarely hits a single bare computer directly:
+
+1. **[CDN Edge Server](/system-design/what-is-a-cdn):** Answers cached assets (images, CSS, JS, fonts) near the user so the request finishes early.
+2. **[Load Balancer](/system-design/what-is-a-load-balancer):** Terminates TLS for dynamic traffic, runs health checks, and spreads requests across healthy backend servers.
+3. **App Server & Database:** Executes business logic, reads/writes data (or checks a cache like Redis), and returns the final HTTP response.
+
+---
+
+## Step 5: HTTP Status Codes You Should Know Cold
+
+| Range | Meaning | Common Codes |
+| --- | --- | --- |
+| **2xx** | Success | `200 OK`, `201 Created`, `204 No Content` |
+| **3xx** | Redirection | `301 Moved Permanently`, `302 Found`, `304 Not Modified` |
+| **4xx** | Client error | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `429 Too Many Requests` |
+| **5xx** | Server error | `500 Internal Server Error`, `502 Bad Gateway`, `503 Service Unavailable`, `504 Gateway Timeout` |
+
+---
+
+## 30-Second Interview Answer
+
+> *"When you open a URL, the browser resolves the domain to an IP address via DNS (checking caches before querying resolvers), opens a TCP connection, and performs a TLS handshake for HTTPS. It then sends an HTTP request to a CDN edge—which serves cached static files immediately—or onward to a load balancer that distributes dynamic requests across healthy app servers and databases. The response returns with an HTTP status code and payload that the browser renders."*

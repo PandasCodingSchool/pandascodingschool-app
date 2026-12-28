@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-labelledby="title">
+  <title id="title">How a web request travels from Browser through DNS, TLS/HTTPS, CDN, and Load Balancer to App Server and Database</title>
+  <rect width="1120" height="340" rx="20" fill="#0B1220"/>
+  <text x="560" y="46" text-anchor="middle" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="700">What Happens After You Press Enter</text>
+
+  <!-- Step 1: Browser -->
+  <rect x="40" y="106" width="145" height="96" rx="14" fill="#17243A" stroke="#38BDF8" stroke-width="2"/>
+  <text x="112" y="148" text-anchor="middle" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">1. Browser</text>
+  <text x="112" y="174" text-anchor="middle" fill="#A8B4C7" font-family="Inter, system-ui, sans-serif" font-size="12">URL entered</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="185" y1="154" x2="225" y2="154" stroke="#38BDF8" stroke-width="2.5"/>
+  <polygon points="225,148 237,154 225,160" fill="#38BDF8"/>
+
+  <!-- Step 2: DNS -->
+  <rect x="240" y="106" width="145" height="96" rx="14" fill="#17243A" stroke="#6366F1" stroke-width="2"/>
+  <text x="312" y="148" text-anchor="middle" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">2. DNS</text>
+  <text x="312" y="174" text-anchor="middle" fill="#A8B4C7" font-family="Inter, system-ui, sans-serif" font-size="12">Domain → IP</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="385" y1="154" x2="425" y2="154" stroke="#38BDF8" stroke-width="2.5"/>
+  <polygon points="425,148 437,154 425,160" fill="#38BDF8"/>
+
+  <!-- Step 3: TCP + TLS -->
+  <rect x="440" y="106" width="165" height="96" rx="14" fill="#17243A" stroke="#38BDF8" stroke-width="2"/>
+  <text x="522" y="148" text-anchor="middle" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">3. TCP + TLS</text>
+  <text x="522" y="174" text-anchor="middle" fill="#A8B4C7" font-family="Inter, system-ui, sans-serif" font-size="12">Secure handshake</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="605" y1="154" x2="645" y2="154" stroke="#37C080" stroke-width="2.5"/>
+  <polygon points="645,148 657,154 645,160" fill="#37C080"/>
+
+  <!-- Step 4: CDN / LB -->
+  <rect x="660" y="106" width="180" height="96" rx="14" fill="#112A22" stroke="#37C080" stroke-width="2"/>
+  <text x="750" y="148" text-anchor="middle" fill="#37C080" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">4. CDN → LB</text>
+  <text x="750" y="174" text-anchor="middle" fill="#A8B4C7" font-family="Inter, system-ui, sans-serif" font-size="12">Edge &amp; routing</text>
+
+  <!-- Arrow 4->5 -->
+  <line x1="840" y1="154" x2="880" y2="154" stroke="#37C080" stroke-width="2.5"/>
+  <polygon points="880,148 892,154 880,160" fill="#37C080"/>
+
+  <!-- Step 5: Origin + DB -->
+  <rect x="895" y="106" width="185" height="96" rx="14" fill="#17243A" stroke="#38BDF8" stroke-width="2"/>
+  <text x="987" y="148" text-anchor="middle" fill="#F8FAFC" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="700">5. App &amp; DB</text>
+  <text x="987" y="174" text-anchor="middle" fill="#A8B4C7" font-family="Inter, system-ui, sans-serif" font-size="12">HTTP response</text>
+
+  <!-- Return path -->
+  <path d="M 987 206 L 987 262 Q 987 274 975 274 L 124 274 Q 112 274 112 262 L 112 214" fill="none" stroke="#37C080" stroke-width="2.2" stroke-dasharray="8 6"/>
+  <polygon points="106,216 112,204 118,216" fill="#37C080"/>
+  <text x="560" y="302" text-anchor="middle" fill="#37C080" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600">6. Encrypted HTTP response (HTML, JSON, images) returns and renders in the browser</text>
+</svg>
