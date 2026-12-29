@@ -41,10 +41,10 @@ export function renderBrandOgImage({
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0A0A0A",
-          borderTop: "10px solid #37C080",
+          background: "#F5F4EF",
+          borderTop: "12px solid #FFC94F",
           padding: "64px 76px",
-          color: "#FFFFFF",
+          color: "#1A1916",
           fontFamily: "sans-serif",
         }}
       >
@@ -60,9 +60,9 @@ export function renderBrandOgImage({
             style={{
               display: "flex",
               alignItems: "center",
-              border: "2px solid #37C080",
-              background: "rgba(55, 192, 128, 0.14)",
-              color: "#37C080",
+              border: "2px solid #E7B43E",
+              background: "#FFC94F",
+              color: "#17150E",
               borderRadius: 999,
               padding: "10px 24px",
               fontSize: 26,
@@ -80,7 +80,7 @@ export function renderBrandOgImage({
               gap: 14,
               fontSize: 28,
               fontWeight: 700,
-              color: "#E5E7EB",
+              color: "#1A1916",
             }}
           >
             {logoSrc && (
@@ -105,7 +105,7 @@ export function renderBrandOgImage({
             fontWeight: 800,
             lineHeight: 1.16,
             letterSpacing: "-0.02em",
-            color: "#FFFFFF",
+            color: "#1A1916",
             maxHeight: 260,
             overflow: "hidden",
           }}
@@ -119,13 +119,13 @@ export function renderBrandOgImage({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "2px solid #1F2937",
+            borderTop: "2px solid #DEDBD2",
             paddingTop: 24,
             fontSize: 24,
-            color: "#9CA3AF",
+            color: "#44423C",
           }}
         >
-          <div style={{ display: "flex", color: "#37C080", fontWeight: 700 }}>
+          <div style={{ display: "flex", color: "#8A5A00", fontWeight: 700 }}>
             {footerLeft}
           </div>
           <div style={{ display: "flex" }}>@pandacodingschool</div>

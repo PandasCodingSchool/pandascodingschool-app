@@ -9,7 +9,6 @@ const EXPERIMENTS = [
   {
     id: "rag",
     label: "rag-chunker.ts",
-    title: "Overlap Chunking for RAG",
     cmd: "npx tsx rag-chunker.ts --overlap=64",
     code: `export function chunkText(text: string, size = 400, overlap = 64) {
   const chunks: string[] = [];
@@ -23,7 +22,6 @@ const EXPERIMENTS = [
   {
     id: "agent",
     label: "agent-guard.py",
-    title: "Bounded Autonomous Tool Loop",
     cmd: "python agent_guard.py --max-steps=5",
     code: `def run_agent_step(state, tools, max_steps=5):
     for step in range(max_steps):
@@ -37,7 +35,6 @@ const EXPERIMENTS = [
   {
     id: "rate",
     label: "rate-limiter.js",
-    title: "Sliding Window Limiter",
     cmd: "node --test rate-limiter.test.js",
     code: `function createRateLimiter(limit, windowMs, now) {
   const hits = new Map();
@@ -63,119 +60,114 @@ export function EngineeringExperiments({
   const featuredChallenges = challenges.slice(0, 3);
 
   return (
-    <section className="border-t border-border bg-[#EAF2FA] transition-colors dark:bg-[#111D30]">
-      <div className="mx-auto max-w-[1260px] px-6 py-20 sm:px-8 lg:py-24">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-5">
-            <p className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.16em] text-primary">
-              <Terminal className="h-3.5 w-3.5" />
-              Engineering Experiments
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              From experimentation to production.
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Test real engineering patterns directly in your browser—from RAG
-              chunkers and agent loops to distributed rate limiters.
-            </p>
-
-            {featuredChallenges.length > 0 && (
-              <div className="mt-6 space-y-2.5">
-                {featuredChallenges.map((c) => (
-                  <Link
-                    key={c.slug}
-                    href={`/challenges/${c.slug}`}
-                    className="flex items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-2xs transition-colors hover:border-primary/50 hover:bg-accent/50"
-                  >
-                    <span className="font-medium text-foreground">
-                      {c.title}
-                    </span>
-                    <span className="font-mono text-xs text-primary">
-                      {c.language} • {c.difficulty}
-                    </span>
-                  </Link>
-                ))}
+    <section className="paper-surface border-t border-border py-20 lg:py-24">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div
+          data-reveal=""
+          className="rounded-[24px] border border-border bg-card p-6 shadow-[var(--sh1)] sm:p-10"
+        >
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="min-w-0 lg:col-span-5">
+              <div className="flex items-center gap-2.5">
+                <span className="panda-num-badge">05</span>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                  <Terminal className="h-3.5 w-3.5" />
+                  HANDS-ON CHALLENGES
+                </span>
               </div>
-            )}
+              <h2 className="mt-4 text-[clamp(30px,4vw,48px)] font-extrabold leading-[1.02] tracking-[-0.04em] text-foreground">
+                From reading to running real code.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                Solve AI &amp; backend challenges directly in your browser—from RAG chunkers and agent guards to SQL &amp; rate limiters.
+              </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/challenges"
-                data-magnetic=""
-                data-cursor="button"
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                Try Coding Challenges
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/playground"
-                data-magnetic=""
-                data-cursor="button"
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-3 text-sm font-medium text-foreground transition-colors hover:border-primary/50"
-              >
-                Open Playground
-              </Link>
+              {featuredChallenges.length > 0 && (
+                <div className="mt-6 space-y-2">
+                  {featuredChallenges.map((c) => (
+                    <Link
+                      key={c.slug}
+                      href={`/challenges/${c.slug}`}
+                      className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm transition-colors hover:border-[#1A1916] hover:bg-[#FFF3D2] dark:hover:bg-[#2A2517]"
+                    >
+                      <span className="font-semibold text-foreground">{c.title}</span>
+                      <span className="font-mono text-xs font-semibold text-[var(--acc-text)]">
+                        {c.language} · {c.difficulty}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link
+                  href="/challenges"
+                  className="btn-panda-yellow inline-flex items-center gap-2 rounded-[11px] px-5 py-3 text-sm font-bold"
+                >
+                  Try Challenges
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/playground"
+                  className="btn-panda-ink inline-flex items-center gap-2 rounded-[11px] px-5 py-3 text-sm font-semibold"
+                >
+                  Open Playground
+                </Link>
+              </div>
             </div>
-          </div>
 
-          {/* Terminal Code Card */}
-          <div className="min-w-0 lg:col-span-7">
-            {/* Intentionally dark embedded developer terminal */}
-            <div className="overflow-hidden rounded-2xl border border-[#273449] bg-[#0B1220] text-[#F8FAFC] shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#273449] px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
-                  <div className="ml-2 flex flex-wrap gap-1">
+            {/* Dark Terminal Snippet Card */}
+            <div className="min-w-0 lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border-2 border-[#1A1916] bg-[#131317] text-[#ECEAE6] shadow-[var(--sh2)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#34333C] px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {EXPERIMENTS.map((exp, idx) => (
                       <button
                         key={exp.id}
                         type="button"
                         onClick={() => setActiveIdx(idx)}
-                        className={`rounded-md px-2.5 py-1 font-mono text-xs transition-colors ${
+                        className={`rounded-lg px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
                           idx === activeIdx
-                            ? "bg-[#38BDF8]/15 text-[#38BDF8]"
-                            : "text-[#A8B4C7] hover:text-[#F8FAFC]"
+                            ? "bg-[#FFC94F] text-[#17150E]"
+                            : "text-[#B3B0AC] hover:text-white"
                         }`}
                       >
                         {exp.label}
                       </button>
                     ))}
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRanId(current.id)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC94F] px-3.5 py-1 font-mono text-xs font-bold text-[#17150E] transition-transform hover:scale-105 active:scale-95"
+                  >
+                    <Play className="h-3 w-3 fill-current" />
+                    Run
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setRanId(current.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-3 py-1 font-mono text-xs font-medium text-[#38BDF8] transition hover:bg-[#38BDF8]/20"
-                >
-                  <Play className="h-3 w-3 fill-current" />
-                  Run
-                </button>
-              </div>
+                <div className="border-b border-[#34333C] bg-[#1B1B21] px-5 py-2 font-mono text-xs text-[#8E8A96]">
+                  $ {current.cmd}
+                </div>
 
-              <div className="border-b border-[#273449]/70 bg-[#111D30]/60 px-5 py-2 font-mono text-xs text-[#A8B4C7]">
-                $ {current.cmd}
-              </div>
+                <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-[#ECEAE6]">
+                  {current.code}
+                </pre>
 
-              <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-relaxed text-[#F8FAFC]">
-                {current.code}
-              </pre>
-
-              <div className="border-t border-[#273449] bg-[#111D30]/80 px-5 py-3 font-mono text-xs">
-                {ranId === current.id ? (
-                  <span className="text-[#38BDF8]">{current.output}</span>
-                ) : (
-                  <span className="text-[#A8B4C7]">
-                    Click &quot;Run&quot; to simulate execution or open full suite in{" "}
-                    <Link href="/challenges" className="text-[#38BDF8] underline">
-                      /challenges
-                    </Link>
-                    .
-                  </span>
-                )}
+                <div className="border-t border-[#34333C] bg-[#1B1B21] px-5 py-3 font-mono text-xs">
+                  {ranId === current.id ? (
+                    <span className="font-semibold text-[#4ADE80]">{current.output}</span>
+                  ) : (
+                    <span className="text-[#B3B0AC]">
+                      Click &quot;Run&quot; to test or open all problems in{" "}
+                      <Link href="/challenges" className="text-[#FFC94F] underline">
+                        /challenges
+                      </Link>
+                      .
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </div>

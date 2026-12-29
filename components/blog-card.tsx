@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import type { BlogPost } from "@/types";
+import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
 
 interface BlogCardProps {
   post: BlogPost;
@@ -10,42 +11,39 @@ interface BlogCardProps {
 
 export function BlogCard({ post, showDate = false }: BlogCardProps) {
   return (
-    <Link href={`/blog/${post.slug}`}>
-      <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-200 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5">
-        {/* Banner image */}
-        {post.image ? (
-          <div className="relative aspect-video w-full overflow-hidden bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={post.image}
-              alt={post.title}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
-            />
-          </div>
-        ) : (
-          <div className="relative aspect-video w-full overflow-hidden bg-linear-to-br from-primary/10 via-primary/5 to-background flex items-center justify-center">
-            <span className="text-4xl opacity-20">🐼</span>
-          </div>
-        )}
+    <Link href={`/blog/${post.slug}`} className="group block h-full">
+      <article className="panda-card flex h-full flex-col overflow-hidden rounded-[20px]">
+        {/* Animated thumbnail stage */}
+        <div className="relative aspect-video w-full overflow-hidden border-b border-border bg-[#131317]">
+          <AnimatedBlogThumbnail
+            slug={post.slug}
+            title={post.title}
+            category={post.category}
+            tags={post.tags}
+            className="transition-transform duration-500 group-hover:scale-[1.03]"
+          />
+        </div>
 
         {/* Content */}
         <div className="flex flex-1 flex-col p-5">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="text-xs">
+            <Badge
+              variant="secondary"
+              className="rounded-md bg-[#FFC94F]/20 px-2.5 py-0.5 text-xs font-semibold text-[#17150E] dark:text-[#FFC94F]"
+            >
               {post.category}
             </Badge>
-            <span className="text-xs text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               {post.readingTime}
             </span>
             {showDate && (
-              <span className="text-xs text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">
                 {format(new Date(post.date), "MMM d, yyyy")}
               </span>
             )}
           </div>
 
-          <h2 className="text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+          <h2 className="text-base font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary">
             {post.title}
           </h2>
 
@@ -55,7 +53,7 @@ export function BlogCard({ post, showDate = false }: BlogCardProps) {
 
           <div className="mt-4 flex flex-wrap gap-1.5">
             {post.tags.slice(0, 3).map((tag) => (
-              <span key={tag} className="text-xs text-muted-foreground">
+              <span key={tag} className="font-mono text-xs text-muted-foreground">
                 #{tag}
               </span>
             ))}

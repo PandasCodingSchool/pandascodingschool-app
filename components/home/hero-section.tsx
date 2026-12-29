@@ -1,89 +1,71 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion } from "framer-motion";
-import { ArrowRight, Cpu, Database, Sparkles, Workflow } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ArrowRight, BookOpen, Cpu, Layers, Send, Sparkles, Terminal } from "lucide-react";
 import type { GlobeArticleNode } from "@/types";
+import {
+  HeroPandaSprite,
+  PandaSprite,
+  type PandaVariant,
+} from "@/components/panda-mascot";
 
-const NeuralCore3D = dynamic(
-  () => import("./neural-core-3d").then((m) => m.NeuralCore3D),
+const DESK_PANDAS: Array<{
+  name: string;
+  role: string;
+  status: string;
+  dotColor: string;
+  variant: PandaVariant;
+  quip: string;
+}> = [
   {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="h-36 w-36 animate-pulse rounded-full border border-primary/30 bg-primary/5" />
-      </div>
-    ),
-  }
-);
-
-function CountUpStat({ target, suffix = "+" }: { target: number; suffix?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
-  const reducedMotion = useReducedMotion();
-  // Always initialize with `target` so SSR HTML, no-JS, and reduced-motion render the real count.
-  const [val, setVal] = useState(target);
-  const hasAnimated = useRef(false);
-
-  useEffect(() => {
-    if (!inView || reducedMotion || hasAnimated.current || target <= 0) {
-      setVal(target);
-      return;
-    }
-    hasAnimated.current = true;
-    const from = Math.max(1, Math.floor(target * 0.4));
-    let start: number | null = null;
-    const duration = 700;
-    let raf = 0;
-    const step = (ts: number) => {
-      if (start === null) start = ts;
-      const p = Math.min(1, (ts - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setVal(Math.round(from + (target - from) * eased));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, target, reducedMotion]);
-
-  return (
-    <span ref={ref}>
-      {val}
-      {suffix}
-    </span>
-  );
-}
-
-const FLOATING_CARDS = [
-  {
-    label: "AI AGENTS",
-    status: "ACTIVE",
-    icon: Workflow,
-    pos: "left-2 top-6 sm:left-4 sm:top-8",
-    delay: 0,
+    name: "Kai",
+    role: "System Design",
+    status: "Writing",
+    dotColor: "#178A46",
+    variant: "glasses",
+    quip: "Cache hits save origin servers!",
   },
   {
-    label: "RAG PIPELINE",
-    status: "RUNNING",
-    icon: Sparkles,
-    pos: "right-2 top-10 sm:right-4 sm:top-12",
-    delay: 0.6,
+    name: "Mochi",
+    role: "AI Agents",
+    status: "Shipping",
+    dotColor: "#178A46",
+    variant: "headphones",
+    quip: "Tool loop verified in 3 steps.",
   },
   {
-    label: "LLM INFERENCE",
-    status: "ONLINE",
-    icon: Cpu,
-    pos: "bottom-12 left-2 sm:bottom-14 sm:left-4",
-    delay: 1.1,
+    name: "Boba",
+    role: "DevOps & K8s",
+    status: "Deploying",
+    dotColor: "#2F7FB8",
+    variant: "coffee",
+    quip: "Never ship :latest to prod!",
   },
   {
-    label: "VECTOR DATABASE",
-    status: "CONNECTED",
-    icon: Database,
-    pos: "bottom-6 right-2 sm:bottom-8 sm:right-4",
-    delay: 1.6,
+    name: "Koda",
+    role: "AI Security",
+    status: "Auditing",
+    dotColor: "#D6903F",
+    variant: "cap",
+    quip: "Least privilege first.",
+  },
+  {
+    name: "Nori",
+    role: "Terraform IaC",
+    status: "Planning",
+    dotColor: "#178A46",
+    variant: "bamboo",
+    quip: "Always read terraform plan!",
+  },
+  {
+    name: "Taro",
+    role: "Challenges",
+    status: "Testing",
+    dotColor: "#2F7FB8",
+    variant: "laptop",
+    quip: "All test cases green!",
   },
 ];
 
@@ -98,189 +80,419 @@ export function HeroSection({
   topicCount: number;
   globeArticles?: GlobeArticleNode[];
 }) {
-  const reducedMotion = Boolean(useReducedMotion());
-  const [isDesktop, setIsDesktop] = useState<boolean | null>(null);
-  const [hasPinSelected, setHasPinSelected] = useState(false);
+  const router = useRouter();
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [askQuery, setAskQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"office" | "stats">("office");
 
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsDesktop(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const activeArticle =
+    globeArticles.length > 0
+      ? globeArticles[selectedIdx % globeArticles.length]
+      : null;
+
+  function handleAskSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const q = askQuery.trim();
+    router.push(q ? `/blog?q=${encodeURIComponent(q)}` : "/blog");
+  }
 
   return (
-    <section className="relative overflow-hidden border-b border-border bg-[#F5F8FC] transition-colors dark:bg-[#0B1220]">
-      {/* Subtle radial glow behind 3D Neural Core */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[-8%] top-[8%] h-[480px] w-[480px] rounded-full bg-[#38BDF8]/18 blur-[120px] dark:bg-[#38BDF8]/12"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[-10%] left-[25%] h-[360px] w-[360px] rounded-full bg-[#6366F1]/12 blur-[120px] dark:bg-[#6366F1]/10"
-      />
-
-      <div className="mx-auto grid max-w-[1260px] items-center gap-10 px-6 py-12 sm:px-8 lg:min-h-[calc(100vh-84px)] lg:grid-cols-12 lg:gap-8 lg:py-14">
-        {/* Left Column (~52%) */}
-        <div className="flex min-w-0 flex-col lg:col-span-6 lg:pr-4">
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex w-fit items-center gap-2.5 rounded-full border border-border bg-card/90 px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-[0.14em] text-muted-foreground shadow-2xs backdrop-blur-sm"
+    <section className="paper-surface relative border-b border-border pb-16 pt-8 sm:pt-12 lg:pb-24">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        {/* Top Achievement / Stats Strip (Server-rendered real counts) */}
+        <div className="mx-auto flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-2 shadow-[0_1px_2px_var(--shadow-soft)] transition-transform hover:-translate-y-0.5"
           >
-            <span className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_var(--glow-primary)]" />
-            ENGINEERING THE NEXT GENERATION OF AI
-          </motion.div>
-
-          <motion.h1
-            initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 text-[clamp(42px,5.6vw,84px)] font-bold leading-[1.02] tracking-[-0.04em] text-foreground"
-          >
-            <span className="mb-3 block font-mono text-[clamp(14px,1.3vw,18px)] font-semibold uppercase tracking-[0.14em] text-primary">
-              Panda Coding School
+            <span className="panda-num-badge">{articleCount}+</span>
+            <span className="font-mono text-xs font-semibold text-foreground">
+              Deep Dives
             </span>
-            Build AI systems
+          </Link>
+          <Link
+            href="/tools"
+            className="inline-flex items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-2 shadow-[0_1px_2px_var(--shadow-soft)] transition-transform hover:-translate-y-0.5"
+          >
+            <span className="panda-num-badge">{toolCount}+</span>
+            <span className="font-mono text-xs font-semibold text-foreground">
+              AI Tools
+            </span>
+          </Link>
+          <Link
+            href="/system-design"
+            className="inline-flex items-center gap-2.5 rounded-xl border border-border bg-card px-4 py-2 shadow-[0_1px_2px_var(--shadow-soft)] transition-transform hover:-translate-y-0.5"
+          >
+            <span className="panda-num-badge">{topicCount}+</span>
+            <span className="font-mono text-xs font-semibold text-foreground">
+              Tags &amp; Topics
+            </span>
+          </Link>
+        </div>
+
+        {/* Centered Massive Editorial Headline with Interactive Inline Panda Sprites */}
+        <div className="mx-auto mt-8 max-w-[1140px] text-center">
+          <h1 className="text-[clamp(36px,6.3vw,92px)] font-extrabold leading-[0.96] tracking-[-0.048em] text-foreground">
+            <span className="mb-4 block font-mono text-[12px] font-semibold uppercase tracking-[0.18em] text-[var(--acc-text)]">
+              Panda Coding School · AI &amp; Systems Workspace
+            </span>
+            Build
+            <HeroPandaSprite
+              variant="glasses"
+              quip="Read the architecture first!"
+              delay="0s"
+            />
+            AI Systems
             <br />
-            that <span className="text-primary">actually ship.</span>
-          </motion.h1>
+            That Actually
+            <HeroPandaSprite
+              variant="headphones"
+              quip="Containers + K8s ready."
+              delay="0.4s"
+            />
+            <HeroPandaSprite
+              variant="coffee"
+              quip="Zero hype. Pure code."
+              delay="0.8s"
+            />
+            <span className="panda-mark">Ship</span>
+          </h1>
 
-          {/* Mobile 3D Core placement (between headline and description/CTA on small screens) */}
-          {isDesktop === false && (
-            <div className="relative my-6 h-[400px] w-full lg:hidden">
-              <NeuralCore3D
-                reducedMotion={reducedMotion}
-                compact
-                articles={globeArticles}
-              />
-            </div>
-          )}
+          <p className="mx-auto mt-7 max-w-[720px] text-[clamp(17px,1.55vw,21px)] leading-relaxed tracking-[-0.012em] text-muted-foreground">
+            Master AI engineering, autonomous agents, Kubernetes, and system design
+            with interactive architecture explorers, browser challenges, and zero-fluff guides.
+          </p>
 
-          <motion.p
-            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg"
-          >
-            Explore AI engineering, autonomous agents, cloud infrastructure and
-            production systems through practical tutorials, real code and
-            engineering insights.
-          </motion.p>
-
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8 flex flex-wrap items-center gap-3.5"
-          >
+          {/* Tactile Primary & Secondary CTAs */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/blog"
-              data-magnetic=""
-              data-cursor="button"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground shadow-[0_6px_24px_var(--glow-primary)] transition-all hover:bg-[var(--primary-hover)]"
+              className="btn-panda-yellow inline-flex h-[52px] items-center gap-2 rounded-[12px] px-7 text-[15px] font-bold"
             >
-              Explore Engineering
+              Explore Deep Dives
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/tools"
-              data-magnetic=""
-              data-cursor="button"
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-card px-7 py-3.5 text-sm font-medium text-foreground shadow-2xs backdrop-blur-sm transition-colors hover:border-primary/50 hover:bg-accent hover:text-primary"
+              href="/system-design"
+              className="btn-panda-ink inline-flex h-[52px] items-center gap-2 rounded-[12px] px-7 text-[15px] font-semibold"
             >
-              Explore AI Tools
+              Start System Design Course
             </Link>
-          </motion.div>
+          </div>
 
-          <p className="mt-5 font-mono text-xs tracking-wide text-muted-foreground">
-            Real code. Real architectures. Real engineering.
-          </p>
-
-          {/* Compact Count-Up Stats */}
-          <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-border/80 pt-6">
-            <div>
-              <dt className="font-mono text-2xl font-bold text-foreground sm:text-3xl">
-                <CountUpStat target={articleCount} />
-              </dt>
-              <dd className="mt-1 text-xs text-muted-foreground">
-                Deep Dives
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-2xl font-bold text-foreground sm:text-3xl">
-                <CountUpStat target={toolCount} />
-              </dt>
-              <dd className="mt-1 text-xs text-muted-foreground">
-                AI Tools
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono text-2xl font-bold text-foreground sm:text-3xl">
-                <CountUpStat target={topicCount} />
-              </dt>
-              <dd className="mt-1 text-xs text-muted-foreground">
-                Tags
-              </dd>
-            </div>
-          </dl>
+          {/* Track Chips */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 font-mono text-[12px] text-[var(--text-muted)]">
+            {[
+              { label: "AI Agents", icon: Sparkles, href: "/blog" },
+              { label: "System Design", icon: Layers, href: "/system-design" },
+              { label: "K8s & Docker", icon: Cpu, href: "/devops/architecture-explorer" },
+              { label: "Challenges", icon: Terminal, href: "/challenges" },
+            ].map((chip) => {
+              const Icon = chip.icon;
+              return (
+                <Link
+                  key={chip.label}
+                  href={chip.href}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 transition-colors hover:border-foreground hover:text-foreground"
+                >
+                  <Icon className="h-3.5 w-3.5 text-[var(--acc-text)]" />
+                  {chip.label}
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Right Column (~48%): Desktop Interactive 3D Neural Core + Floating Glass Cards */}
-        <div className="relative hidden h-[600px] w-full min-w-0 items-center justify-center lg:col-span-6 lg:flex xl:h-[640px]">
-          {isDesktop === true && (
-            <NeuralCore3D
-              reducedMotion={reducedMotion}
-              compact={false}
-              articles={globeArticles}
-              onSelectionChange={setHasPinSelected}
-            />
-          )}
-
-          {FLOATING_CARDS.map((card) => {
-            const Icon = card.icon;
-            return (
-              <motion.div
-                key={card.label}
-                initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
-                animate={
-                  reducedMotion
-                    ? { opacity: hasPinSelected ? 0.25 : 1 }
-                    : {
-                        opacity: hasPinSelected ? 0.25 : 1,
-                        scale: 1,
-                        y: [0, -6, 0],
-                      }
-                }
-                transition={{
-                  opacity: { duration: 0.5, delay: 0.2 + card.delay * 0.15 },
-                  scale: { duration: 0.5, delay: 0.2 + card.delay * 0.15 },
-                  y: {
-                    duration: 4.2 + card.delay * 0.5,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  },
-                }}
-                className={`pointer-events-none absolute ${card.pos} hidden items-center gap-2.5 rounded-xl border border-border bg-card/90 px-3.5 py-2.5 shadow-[0_12px_32px_var(--shadow-soft)] backdrop-blur-md dark:border-white/10 dark:bg-[#17243A]/85 sm:flex`}
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
-                  <Icon className="h-3.5 w-3.5" />
+        {/* Interactive App Stage Window (Munder Difflin live app demo style) */}
+        <div className="mx-auto mt-12 max-w-[1100px] [perspective:1800px]">
+          <div className="overflow-hidden rounded-[20px] border border-[#CFCBC0] bg-card shadow-[var(--sh2)] dark:border-[#3A3832]">
+            {/* Window Header Chrome */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#F7F6F1] px-4 py-2.5 dark:bg-[#211F1C]">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-3 w-3 rounded-full bg-[#E5484D]" />
+                  <span className="h-3 w-3 rounded-full bg-[#FFC94F]" />
+                  <span className="h-3 w-3 rounded-full bg-[#3F8F5E]" />
+                </div>
+                <span className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-foreground">
+                  Panda Studio v2.0
                 </span>
-                <div className="leading-tight">
-                  <div className="font-mono text-[10px] font-semibold tracking-wider text-foreground">
-                    {card.label}
-                  </div>
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] text-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    {card.status}
+                <span className="hidden font-mono text-[11px] text-[var(--text-muted)] sm:inline">
+                  22 System Design Lessons · Live Explorer
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-lg border border-border bg-card p-0.5 font-mono text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("office")}
+                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                      viewMode === "office"
+                        ? "bg-[#FFC94F] text-[#17150E]"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    Panda Office
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("stats")}
+                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                      viewMode === "stats"
+                        ? "bg-[#FFC94F] text-[#17150E]"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    All Tracks
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Window Body: Left Agent/Article Sidebar + Right Pixel Coding Office */}
+            <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]">
+              {/* Sidebar */}
+              <div className="hidden border-r border-border bg-[#F7F6F1]/70 p-3 dark:bg-[#1B1A17] lg:flex lg:flex-col lg:justify-between">
+                <div>
+                  <p className="px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    Active Panda Desks ({Math.min(6, globeArticles.length)})
+                  </p>
+                  <div className="mt-1.5 space-y-1">
+                    {DESK_PANDAS.slice(0, Math.max(1, globeArticles.length)).map((panda, idx) => {
+                      const art = globeArticles[idx];
+                      const active = idx === selectedIdx;
+                      return (
+                        <button
+                          key={panda.name}
+                          type="button"
+                          onClick={() => setSelectedIdx(idx)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-all ${
+                            active
+                              ? "border-[#E7B43E] bg-[#FFF3D2] text-[#17150E] dark:bg-[#2A2517] dark:text-[#F2EFE7]"
+                              : "border-transparent hover:bg-card"
+                          }`}
+                        >
+                          <PandaSprite variant={panda.variant} className="h-7 w-6 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="truncate text-xs font-bold">{panda.name}</span>
+                              <span className="inline-flex items-center gap-1 font-mono text-[10px] opacity-80">
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full"
+                                  style={{ background: panda.dotColor }}
+                                />
+                                {panda.status}
+                              </span>
+                            </div>
+                            <p className="truncate font-mono text-[10px] opacity-75">
+                              {art ? art.category : panda.role}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              </motion.div>
-            );
-          })}
+
+                <Link
+                  href="/devops/architecture-explorer"
+                  className="mt-4 flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2 font-mono text-[11px] font-semibold text-foreground transition-colors hover:border-[#E7B43E]"
+                >
+                  <span>Open K8s Explorer</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[var(--acc-text)]" />
+                </Link>
+              </div>
+
+              {/* Main Office Stage */}
+              <div className="flex flex-col justify-between bg-[#ECEAE3] p-4 dark:bg-[#181714] sm:p-6">
+                {viewMode === "office" ? (
+                  <div className="rounded-2xl border border-[#1A1916] bg-[#F5F4EF] p-4 shadow-inner dark:border-[#3A3832] dark:bg-[#1D1C19] sm:p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-foreground">
+                        <span className="h-2 w-2 rounded-full bg-[#178A46]" />
+                        Click any Panda engineer to inspect their latest release
+                      </span>
+                      <span className="rounded-md bg-[#1A1916] px-2 py-0.5 font-pixel text-[8px] text-[#FFC94F]">
+                        LIVE STUDIO
+                      </span>
+                    </div>
+
+                    {/* 6 Panda Desks Grid */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {DESK_PANDAS.map((panda, idx) => {
+                        const art = globeArticles[idx % Math.max(1, globeArticles.length)];
+                        const isSelected = idx === selectedIdx;
+                        return (
+                          <button
+                            key={panda.name}
+                            type="button"
+                            onClick={() => setSelectedIdx(idx)}
+                            className={`group relative flex flex-col items-center rounded-xl border p-3 text-center transition-all ${
+                              isSelected
+                                ? "border-[#1A1916] bg-[#FFF3D2] shadow-sm dark:border-[#FFC94F] dark:bg-[#2A2517]"
+                                : "border-border bg-card hover:-translate-y-0.5 hover:border-[#1A1916]"
+                            }`}
+                          >
+                            {/* Status Chip */}
+                            <span className="mb-2 inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{ background: panda.dotColor }}
+                              />
+                              {panda.name} · {panda.role}
+                            </span>
+
+                            {/* Panda Sprite at Desk */}
+                            <div className="flex items-end gap-2 py-1">
+                              <PandaSprite
+                                variant={panda.variant}
+                                className="h-12 w-10 transition-transform duration-200 group-hover:-translate-y-1"
+                              />
+                              {/* Little Pixel Monitor on Desk */}
+                              <div className="h-8 w-11 rounded-md border-2 border-[#1A1916] bg-[#131317] p-1">
+                                <div className="h-1 w-6 rounded-xs bg-[#FFC94F]" />
+                                <div className="mt-1 h-1 w-4 rounded-xs bg-[#3F8F5E]" />
+                                <div className="mt-1 h-1 w-7 rounded-xs bg-[#4F9FD9]" />
+                              </div>
+                            </div>
+
+                            {/* Quip / Article preview tag */}
+                            <p className="mt-1.5 line-clamp-1 font-mono text-[10px] text-[var(--text-muted)]">
+                              {art ? art.title : panda.quip}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Selected Article Preview Card inside Office */}
+                    {activeArticle && (
+                      <div className="mt-4 flex flex-col justify-between gap-3 rounded-xl border border-[#1A1916] bg-card p-4 dark:border-[#3A3832] sm:flex-row sm:items-center">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 font-mono text-[11px]">
+                            <span className="rounded bg-[#FFC94F] px-2 py-0.5 font-bold text-[#17150E]">
+                              {activeArticle.category}
+                            </span>
+                            <span className="text-[var(--text-muted)]">
+                              {activeArticle.readingTime}
+                            </span>
+                          </div>
+                          <h2 className="mt-1.5 truncate text-base font-bold text-foreground">
+                            {activeArticle.title}
+                          </h2>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                            {activeArticle.excerpt}
+                          </p>
+                        </div>
+                        <Link
+                          href={activeArticle.href}
+                          className="btn-panda-yellow inline-flex shrink-0 items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold"
+                        >
+                          Open Article
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[
+                      {
+                        title: "System Design Course",
+                        desc: "22 beginner-friendly lessons covering DNS, Load Balancers, CDNs, Caching & Sharding.",
+                        href: "/system-design",
+                        tag: "COURSE",
+                      },
+                      {
+                        title: "Panda Architecture Explorer",
+                        desc: "Interactive Kubernetes & Docker topology playground with request flows.",
+                        href: "/devops/architecture-explorer",
+                        tag: "INTERACTIVE",
+                      },
+                      {
+                        title: "Coding Challenges",
+                        desc: "Solve AI, TypeScript, Python & SQL problems right in your browser.",
+                        href: "/challenges",
+                        tag: "HANDS-ON",
+                      },
+                      {
+                        title: "AI News Briefings",
+                        desc: "Daily developer-first AI engineering releases, benchmarks, and security coverage.",
+                        href: "/news",
+                        tag: "DAILY",
+                      },
+                    ].map((track) => (
+                      <Link
+                        key={track.href}
+                        href={track.href}
+                        className="panda-card flex flex-col justify-between rounded-xl p-5"
+                      >
+                        <div>
+                          <span className="panda-num-badge">{track.tag}</span>
+                          <h3 className="mt-3 text-lg font-bold text-foreground">{track.title}</h3>
+                          <p className="mt-1.5 text-sm text-muted-foreground">{track.desc}</p>
+                        </div>
+                        <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--acc-text)]">
+                          Open track <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                {/* Bottom Message Composer Bar */}
+                <form
+                  onSubmit={handleAskSubmit}
+                  className="mt-4 flex items-center gap-2 rounded-xl border border-border bg-card p-2 shadow-xs"
+                >
+                  <BookOpen className="ml-2 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    value={askQuery}
+                    onChange={(e) => setAskQuery(e.target.value)}
+                    placeholder="Ask Panda to search tutorials (e.g., Kubernetes, Kafka, CDN, LangGraph)..."
+                    aria-label="Search Panda Coding School tutorials"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="btn-panda-yellow inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold"
+                  >
+                    Search
+                    <Send className="h-3 w-3" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <p className="mt-3 text-center font-mono text-xs text-[var(--text-muted)]">
+            Interactive preview — click any Panda desk or use the bar above to jump straight into a guide.
+          </p>
+        </div>
+
+        {/* Wide Highlight Callout Card below Demo (matches Munder Difflin "Remote Office [NEW] [PRO]" card) */}
+        <div className="mx-auto mt-8 max-w-[1100px] rounded-[20px] border border-border bg-card p-5 shadow-[var(--sh1)] sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-lg font-bold tracking-tight text-foreground">
+              Panda Architecture Explorer
+            </span>
+            <span className="rounded-md bg-[#FFC94F] px-2 py-0.5 font-mono text-[11px] font-bold text-[#17150E]">
+              NEW
+            </span>
+            <span className="panda-num-badge">INTERACTIVE</span>
+            <p className="w-full text-sm text-muted-foreground sm:mt-0.5">
+              Click nodes, simulate pod replicas, and trace live Kubernetes &amp; Docker traffic flows visually.
+            </p>
+          </div>
+          <Link
+            href="/devops/architecture-explorer"
+            className="btn-panda-ink mt-4 inline-flex shrink-0 items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-semibold sm:mt-0"
+          >
+            Launch Explorer
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </div>
     </section>
