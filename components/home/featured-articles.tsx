@@ -1,171 +1,140 @@
-"use client";
-
 import Link from "next/link";
 import { format } from "date-fns";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { BlogPost } from "@/types";
+import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
 
 export function FeaturedArticles({ posts }: { posts: BlogPost[] }) {
-  const reducedMotion = useReducedMotion();
-
   if (posts.length === 0) return null;
 
   const [lead, ...rest] = posts;
   const secondary = rest.slice(0, 2);
 
   return (
-    <section className="relative border-t border-border bg-white transition-colors dark:bg-[#0B1220]">
-      <div className="mx-auto max-w-[1260px] px-6 py-20 sm:px-8 lg:py-24">
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+    <section className="relative bg-[#131317] py-20 text-[#ECEAE6] lg:py-24">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div
+          data-reveal=""
           className="mb-12 flex flex-wrap items-end justify-between gap-6"
         >
           <div className="max-w-2xl">
-            <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">
-              LATEST THINKING / 02
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex h-6 items-center justify-center rounded-md bg-[#FFC94F] px-2 font-pixel text-[9px] text-[#17150E]">
+                02
+              </span>
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#FFC94F]">
+                NIGHT SHIFT · FEATURED DEEP DIVES
+              </span>
+            </div>
+            <h2 className="mt-4 text-[clamp(34px,5vw,66px)] font-extrabold leading-[0.96] tracking-[-0.045em] text-[#ECEAE6]">
               Engineering insights worth your time.
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Practical breakdowns, technical experiments and lessons from
-              building modern software systems.
+            <p className="mt-4 text-[17px] leading-relaxed text-[#B3B0AC]">
+              Long-form architecture breakdowns, Kubernetes &amp; Terraform series, and real lessons from shipping production systems.
             </p>
           </div>
 
           <Link
             href="/blog"
-            data-cursor="button"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-primary"
+            className="btn-panda-yellow inline-flex h-[46px] items-center gap-2 rounded-[11px] px-5 text-sm font-bold"
           >
-            View all articles
-            <ArrowRight className="h-4 w-4 text-primary" />
+            View All Articles
+            <ArrowRight className="h-4 w-4" />
           </Link>
-        </motion.div>
+        </div>
 
-        {/* Editorial Magazine Layout: 1 Large Left + 2 Smaller Right */}
+        {/* 1 Large Dark Feature Card + 2 Stacked Dark Cards */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Large Featured Article */}
-          <motion.div
-            initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.14 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="min-w-0 lg:col-span-7"
+          <Link
+            href={`/blog/${lead.slug}`}
+            data-reveal=""
+            className="group flex flex-col overflow-hidden rounded-[22px] border border-[#34333C] bg-[#1B1B21] transition-all duration-300 hover:-translate-y-1 hover:border-[#FFC94F] lg:col-span-7"
           >
-            <Link
-              href={`/blog/${lead.slug}`}
-              data-cursor="Read"
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_2px_12px_var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_14px_32px_var(--glow-primary)]"
-            >
-              <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
-                {lead.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={lead.image}
-                    alt={lead.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/12 to-muted">
-                    <span className="font-mono text-xs uppercase tracking-widest text-primary/80">
-                      {lead.category}
-                    </span>
-                  </div>
-                )}
-              </div>
+            <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#34333C] bg-[#131317]">
+              <AnimatedBlogThumbnail
+                slug={lead.slug}
+                title={lead.title}
+                category={lead.category}
+                tags={lead.tags}
+                variant="hero"
+                surface="dark"
+                className="transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            </div>
 
-              <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
-                <div>
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted-foreground">
-                    <span className="rounded-full border border-primary/15 bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground">
-                      {lead.category}
-                    </span>
-                    <span>{format(new Date(lead.date), "MMM d, yyyy")}</span>
-                    <span>•</span>
-                    <span>{lead.readingTime}</span>
-                  </div>
-
-                  <h3 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-3xl">
-                    {lead.title}
-                  </h3>
-
-                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                    {lead.excerpt}
-                  </p>
+            <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+              <div>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[#8E8A96]">
+                  <span className="rounded-md bg-[#FFC94F] px-2.5 py-0.5 font-bold text-[#17150E]">
+                    {lead.category}
+                  </span>
+                  <span>{format(new Date(lead.date), "MMM d, yyyy")}</span>
+                  <span>·</span>
+                  <span>{lead.readingTime}</span>
                 </div>
 
-                <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-foreground group-hover:text-primary">
-                  Read article
-                  <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
-                </div>
-              </div>
-            </Link>
-          </motion.div>
+                <h3 className="mt-4 text-2xl font-bold leading-snug tracking-tight text-[#ECEAE6] transition-colors group-hover:text-[#FFC94F] sm:text-3xl">
+                  {lead.title}
+                </h3>
 
-          {/* Two Smaller Stacked Editorial Cards */}
-          <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+                <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#B3B0AC] sm:text-base">
+                  {lead.excerpt}
+                </p>
+              </div>
+
+              <div className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#FFC94F]">
+                Read deep dive
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </div>
+            </div>
+          </Link>
+
+          <div className="flex flex-col gap-6 lg:col-span-5">
             {secondary.map((post, idx) => (
-              <motion.div
+              <Link
                 key={post.slug}
-                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.14 }}
-                transition={{
-                  duration: 0.5,
-                  delay: (idx + 1) * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="flex-1"
+                href={`/blog/${post.slug}`}
+                data-reveal=""
+                style={{ "--rd": `${(idx + 1) * 80}ms` } as React.CSSProperties}
+                className="group flex flex-1 flex-col justify-between overflow-hidden rounded-[22px] border border-[#34333C] bg-[#1B1B21] transition-all duration-300 hover:-translate-y-1 hover:border-[#FFC94F]"
               >
-                <Link
-                  href={`/blog/${post.slug}`}
-                  data-cursor="Read"
-                  className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_2px_12px_var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:shadow-[0_12px_28px_var(--glow-primary)]"
-                >
-                  <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted">
-                    {post.image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={post.image}
-                        alt={post.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/12 to-muted">
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-primary/80">
-                          {post.category}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-                    <div>
-                      <span className="inline-block rounded-full border border-primary/15 bg-secondary px-2.5 py-0.5 font-mono text-[11px] font-medium text-accent-foreground">
+                <div className="relative h-[156px] w-full overflow-hidden border-b border-[#34333C] bg-[#131317]">
+                  <AnimatedBlogThumbnail
+                    slug={post.slug}
+                    title={post.title}
+                    category={post.category}
+                    tags={post.tags}
+                    compact
+                    surface="dark"
+                    className="transition-transform duration-500 group-hover:scale-[1.02]"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 font-mono text-xs text-[#8E8A96]">
+                      <span className="rounded-md border border-[#34333C] bg-[#24242B] px-2.5 py-0.5 font-semibold text-[#FFC94F]">
                         {post.category}
                       </span>
-                      <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
-                        {post.title}
-                      </h3>
+                      <span>
+                        {format(new Date(post.date), "MMM d")} · {post.readingTime}
+                      </span>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
-                      <span>
-                        {format(new Date(post.date), "MMM d, yyyy")} •{" "}
-                        {post.readingTime}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary transition-transform duration-200 group-hover:translate-x-1" />
-                    </div>
+                    <h3 className="mt-3 line-clamp-2 text-xl font-bold leading-snug text-[#ECEAE6] transition-colors group-hover:text-[#FFC94F]">
+                      {post.title}
+                    </h3>
+
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#B3B0AC]">
+                      {post.excerpt}
+                    </p>
                   </div>
-                </Link>
-              </motion.div>
+
+                  <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-[#FFC94F]">
+                    Read article
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </div>
+                </div>
+              </Link>
             ))}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HelpCircle } from "lucide-react";
+import Link from "next/link";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { HeroSection } from "@/components/home/hero-section";
 import { EngineeringDomains } from "@/components/home/engineering-domains";
@@ -145,27 +145,45 @@ export default function Home() {
 
       <EngineeringExperiments challenges={allChallenges} />
 
-      {/* FAQ Section */}
-      <section className="border-t border-border bg-white transition-colors dark:bg-[#0B1220]">
-        <div className="mx-auto max-w-4xl px-6 py-20 sm:px-8">
+      {/* Section 06: Sticky Left FAQ + Accordion Stack (Munder Difflin 5fr / 7fr layout) */}
+      <section className="paper-surface border-t border-border py-20 lg:py-24">
+        <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
           <script
             type="application/ld+json"
             dangerouslySetInnerHTML={{
               __html: JSON.stringify(getFAQJsonLd(faqs)),
             }}
           />
-          <div className="mb-10 text-center">
-            <div className="mb-4 inline-flex rounded-full border border-border bg-card p-3">
-              <HelpCircle className="h-5 w-5 text-primary" />
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="lg:sticky lg:top-28">
+                <div className="flex items-center gap-2.5">
+                  <span className="panda-num-badge">06</span>
+                  <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                    ANSWERS &amp; FAQ
+                  </span>
+                </div>
+                <h2 className="mt-4 text-[clamp(34px,4.5vw,56px)] font-extrabold leading-[0.98] tracking-[-0.045em] text-foreground">
+                  Questions builders ask us.
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                  Everything about our free tutorials, System Design course, interactive architecture explorers, and tool reviews.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-4 text-sm font-bold text-[var(--acc-text)]">
+                  <Link href="/system-design" className="underline underline-offset-4 hover:text-foreground">
+                    Browse System Design Course
+                  </Link>
+                  <Link href="/about" className="underline underline-offset-4 hover:text-foreground">
+                    About Panda Coding School
+                  </Link>
+                </div>
+              </div>
             </div>
-            <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Frequently Asked Questions
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              Everything you need to know about Panda Coding School
-            </p>
+
+            <div className="lg:col-span-7">
+              <FaqAccordion faqs={faqs} />
+            </div>
           </div>
-          <FaqAccordion faqs={faqs} />
         </div>
       </section>
 

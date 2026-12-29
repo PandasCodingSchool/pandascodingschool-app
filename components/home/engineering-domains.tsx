@@ -1,155 +1,151 @@
-"use client";
-
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
 import {
-  CloudDomainVisual,
-  NeuralDomainVisual,
-  SystemsDomainVisual,
-  ToolsDomainVisual,
-} from "./domain-visuals";
+  ArrowRight,
+  Bot,
+  Boxes,
+  Compass,
+  Cpu,
+  Layers,
+  Terminal,
+} from "lucide-react";
 
-const DOMAINS = [
+const TRACKS = [
   {
-    eyebrow: "AI ENGINEERING / 01",
-    title: "AI Engineering",
+    title: "AI Engineering & RAG",
     description:
-      "Build intelligent applications with LLMs, retrieval systems, autonomous agents and production-ready AI infrastructure.",
-    tags: ["LLMs", "RAG", "AI Agents", "Model Deployment"],
-    cta: "Explore AI Engineering",
+      "Build production LLM apps with retrieval pipelines, evaluations, structured outputs, and tool calling.",
     href: "/blog/category/tutorials",
-    large: true,
-    Visual: NeuralDomainVisual,
+    icon: Bot,
+    accent: false,
   },
   {
-    eyebrow: "DEVOPS & CLOUD / 02",
-    title: "DevOps & Cloud",
+    title: "DevOps, Docker & K8s",
     description:
-      "Build reliable deployment pipelines, automate infrastructure and operate scalable cloud-native systems.",
-    tags: ["Kubernetes", "Docker", "CI/CD", "Terraform", "Cloud"],
-    cta: "Explore DevOps",
+      "Write lean multi-stage Dockerfiles, ship safe Kubernetes manifests, and master Terraform IaC.",
     href: "/devops/architecture-explorer",
-    large: true,
-    Visual: CloudDomainVisual,
+    icon: Boxes,
+    accent: false,
   },
   {
-    eyebrow: "SYSTEMS / 03",
-    title: "System Design",
+    title: "Autonomous AI Agents",
     description:
-      "Understand distributed systems, CDNs, caching, microservices, databases and scalable system design.",
-    tags: ["CDNs", "Distributed Systems", "Caching", "Scalability"],
-    cta: "Explore System Design",
+      "Design stateful agent graphs with LangGraph, bounded step budgets, sandboxing, and human approval.",
+    href: "/blog",
+    icon: Cpu,
+    accent: false,
+  },
+  {
+    title: "Distributed Systems",
+    description:
+      "Learn event-driven architectures with Apache Kafka, message brokers, caching, and sharding.",
+    href: "/blog/category/architecture",
+    icon: Layers,
+    accent: false,
+  },
+  {
+    title: "Browser Coding Labs",
+    description:
+      "Practice real TypeScript, Python, JavaScript, and SQL problems right inside your browser.",
+    href: "/challenges",
+    icon: Terminal,
+    accent: false,
+  },
+  {
+    title: "22-Lesson System Design",
+    description:
+      "Step-by-step beginner roadmap from DNS and Load Balancers to CDNs, Caching, and Case Studies.",
     href: "/system-design",
-    large: false,
-    Visual: SystemsDomainVisual,
-  },
-  {
-    eyebrow: "TOOLS / 04",
-    title: "Developer Tools",
-    description:
-      "Discover AI coding assistants, automation platforms and tools that improve developer productivity.",
-    tags: ["AI Coding Tools", "Automation", "Open Source", "Productivity"],
-    cta: "Explore Developer Tools",
-    href: "/tools",
-    large: false,
-    Visual: ToolsDomainVisual,
+    icon: Compass,
+    accent: true,
   },
 ];
 
 export function EngineeringDomains() {
-  const reducedMotion = useReducedMotion();
-
   return (
-    <section className="relative bg-[#F1F5F9] text-[#101B2D] transition-colors dark:bg-[#111D30] dark:text-[#F8FAFC]">
-      <div className="mx-auto max-w-[1260px] px-6 py-20 sm:px-8 lg:py-24">
-        <motion.div
-          initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-12 max-w-2xl"
+    <section className="paper-surface relative border-b border-border py-20 lg:py-24">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <div
+          data-reveal=""
+          className="mb-12 flex flex-wrap items-end justify-between gap-6"
         >
-          <p className="font-mono text-xs font-semibold tracking-[0.18em] text-primary">
-            CORE DOMAINS / 01
-          </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
-            Explore the engineering behind modern software.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-            From intelligent AI systems to scalable cloud infrastructure,
-            explore the technologies shaping modern engineering.
-          </p>
-        </motion.div>
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2.5">
+              <span className="panda-num-badge">01</span>
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+                CORE ENGINEERING TRACKS
+              </span>
+            </div>
+            <h2 className="mt-4 text-[clamp(34px,5vw,66px)] font-extrabold leading-[0.96] tracking-[-0.045em] text-foreground">
+              Everything you need to build real systems.
+            </h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-muted-foreground">
+              Six practical learning tracks designed by builders—zero fluff, real configs, and interactive visuals.
+            </p>
+          </div>
 
-        {/* Asymmetrical 2-column Bento Grid */}
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12">
-          {DOMAINS.map((domain, idx) => {
-            const Visual = domain.Visual;
-            const colSpan =
-              idx === 0
-                ? "lg:col-span-7"
-                : idx === 1
-                  ? "lg:col-span-5"
-                  : idx === 2
-                    ? "lg:col-span-5"
-                    : "lg:col-span-7";
+          <Link
+            href="/blog"
+            className="btn-panda-yellow inline-flex h-[46px] items-center gap-2 rounded-[11px] px-5 text-sm font-bold"
+          >
+            Browse All Guides
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
 
+        {/* 3x2 Munder Difflin Style Grid (5 paper cards + 1 solid yellow accent card) */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {TRACKS.map((item, idx) => {
+            const Icon = item.icon;
             return (
-              <motion.div
-                key={domain.title}
-                initial={reducedMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.14 }}
-                transition={{
-                  duration: 0.5,
-                  delay: idx * 0.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className={`min-w-0 ${colSpan}`}
+              <Link
+                key={item.title}
+                href={item.href}
+                data-reveal=""
+                style={{ "--rd": `${idx * 65}ms` } as React.CSSProperties}
+                className={
+                  item.accent
+                    ? "group flex flex-col justify-between rounded-[20px] border border-[#E7B43E] bg-[#FFC94F] p-7 text-[#17150E] shadow-[var(--sh1)] transition-all duration-200 hover:-translate-y-1 hover:bg-[#FFD87A] hover:shadow-[var(--sh2)]"
+                    : "panda-card group flex flex-col justify-between rounded-[20px] p-7"
+                }
               >
-                <Link
-                  href={domain.href}
-                  data-tilt=""
-                  data-tilt-max="4"
-                  data-cursor="Explore"
-                  className={`group flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-[0_2px_12px_var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/50 hover:bg-accent/50 hover:shadow-[0_14px_36px_var(--glow-primary)] dark:hover:bg-[#17243A] sm:p-7 ${
-                    domain.large ? "min-h-[410px]" : "min-h-[300px]"
+                <div>
+                  <span
+                    className={
+                      item.accent
+                        ? "inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#17150E]/20 bg-[#17150E] text-[#FFC94F]"
+                        : "inline-flex h-12 w-12 items-center justify-center rounded-xl border border-[#1A1916] bg-[#FFC94F] text-[#17150E]"
+                    }
+                  >
+                    <Icon className="h-6 w-6" strokeWidth={2} />
+                  </span>
+
+                  <h3
+                    className={`mt-5 text-[22px] font-bold tracking-[-0.03em] ${
+                      item.accent ? "text-[#17150E]" : "text-foreground"
+                    }`}
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    className={`mt-2.5 text-sm leading-relaxed ${
+                      item.accent ? "text-[#17150E]/85" : "text-muted-foreground"
+                    }`}
+                  >
+                    {item.description}
+                  </p>
+                </div>
+
+                <div
+                  className={`mt-6 inline-flex items-center gap-1.5 text-sm font-bold ${
+                    item.accent
+                      ? "text-[#17150E]"
+                      : "text-[var(--acc-text)] group-hover:text-foreground"
                   }`}
                 >
-                  <div>
-                    <Visual />
-
-                    <div className="mt-6 font-mono text-[11px] font-semibold tracking-[0.16em] text-primary">
-                      {domain.eyebrow}
-                    </div>
-                    <h3 className="mt-2 text-2xl font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
-                      {domain.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-                      {domain.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-6 border-t border-border pt-4">
-                    <ul className="flex flex-wrap gap-1.5">
-                      {domain.tags.map((tag) => (
-                        <li
-                          key={tag}
-                          className="rounded-md border border-border bg-secondary/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
-                        >
-                          {tag}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
-                      {domain.cta}
-                      <ArrowRight className="h-4 w-4 text-primary transition-transform duration-200 group-hover:translate-x-1" />
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
+                  Open track
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                </div>
+              </Link>
             );
           })}
         </div>

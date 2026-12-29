@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Press_Start_2P } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { ReelonAnimations } from "@/components/reelon-animations";
+import { PandaChrome } from "@/components/panda-chrome";
 import { siteConfig } from "@/lib/config";
 import { Analytics } from "@vercel/analytics/next";
 import { getOrganizationJsonLd } from "@/lib/json-ld";
@@ -16,6 +16,12 @@ const inter = Inter({
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
+  subsets: ["latin"],
+});
+
+const pressStart2p = Press_Start_2P({
+  variable: "--font-pixel",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -75,10 +81,9 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${pressStart2p.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {/* Organization Structured Data (WebSite JSON-LD is rendered on the homepage only) */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -87,10 +92,11 @@ export default function RootLayout({
         />
         <ThemeProvider
           attribute={["class", "data-theme"]}
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
+          storageKey="panda-theme-v2"
         >
-          <ReelonAnimations />
+          <PandaChrome />
           <SiteHeader />
           <main className="relative z-10 flex-1 overflow-x-clip">{children}</main>
           <SiteFooter />

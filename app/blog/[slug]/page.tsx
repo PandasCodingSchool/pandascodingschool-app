@@ -14,6 +14,7 @@ import { AuthorBio } from "@/components/author-bio";
 import { ArticleChallenges } from "@/components/article-challenges";
 import { Comments } from "@/components/comments";
 import { FaqAccordion } from "@/components/faq-accordion";
+import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
 import {
   getBlogPost,
   getAllBlogPosts,
@@ -214,6 +215,16 @@ export default async function BlogPostPage({
 
         <div className="mt-5">
           <ArticleShare title={post.title} url={articleUrl} />
+        </div>
+
+        <div className="mt-8 aspect-[16/7] min-h-[210px] w-full overflow-hidden rounded-[22px] border border-border shadow-md">
+          <AnimatedBlogThumbnail
+            slug={post.slug}
+            title={post.title}
+            category={post.category}
+            tags={post.tags}
+            variant="hero"
+          />
         </div>
       </header>
 
