@@ -1,5 +1,7 @@
 import { siteConfig } from "@/lib/config";
 import { SITE_URL } from "@/lib/site-url";
+import { resolveOgImage } from "@/lib/seo";
+import type { ArchitectureDefinition } from "@/types/architecture";
 import type {
   BlogPost,
   Challenge,
@@ -72,17 +74,16 @@ export function getArticleJsonLd(
     articleSection: post.category,
   };
 
-  // Add image if available
-  if (post.image) {
-    jsonLd.image = {
-      "@type": "ImageObject",
-      url: post.image.startsWith("http")
-        ? post.image
-        : `${siteConfig.url}${post.image}`,
-      width: 1200,
-      height: 630,
-    };
-  }
+  const imageUrl = resolveOgImage(
+    post.image,
+    `${basePath}/${post.slug}/opengraph-image`
+  );
+  jsonLd.image = {
+    "@type": "ImageObject",
+    url: imageUrl,
+    width: 1200,
+    height: 630,
+  };
 
   return jsonLd;
 }
@@ -138,26 +139,24 @@ export function getToolJsonLd(tool: Tool) {
     review: {
       "@type": "Review",
       author: {
-        "@type": "Organization",
-        name: siteConfig.name,
-        url: siteConfig.url,
+        "@id": ORGANIZATION_ID,
       },
       reviewBody: tool.description || tool.excerpt,
+      ...(tool.rating > 0
+        ? {
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: tool.rating,
+              bestRating: tool.ratingOutOf || 5,
+              worstRating: 1,
+            },
+          }
+        : {}),
     },
   };
 
   if (tool.lastReviewed && !tool.lastReviewed.startsWith("TODO")) {
     jsonLd.dateModified = tool.lastReviewed;
-  }
-
-  if (tool.rating > 0) {
-    jsonLd.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: tool.rating,
-      bestRating: 5,
-      worstRating: 1,
-      ratingCount: 1,
-    };
   }
 
   if (tool.logo) {
@@ -224,8 +223,8 @@ export function getWebPageJsonLd(
     name: title,
     description,
     url: url.startsWith("http") ? url : `${siteConfig.url}${url}`,
-    dateModified: dateModified || new Date().toISOString(),
-    publisher: getOrganizationJsonLd(),
+    ...(dateModified ? { dateModified } : {}),
+    publisher: { "@id": ORGANIZATION_ID },
   };
 }
 
@@ -284,10 +283,22 @@ export function getChallengeJsonLd(challenge: Challenge) {
     programmingLanguage: challenge.language,
     url: `${siteConfig.url}/challenges/${challenge.slug}`,
     keywords: challenge.tags.join(", "),
-    provider: {
-      "@type": "Organization",
-      name: siteConfig.name,
-      url: siteConfig.url,
-    },
+    provider: { "@id": ORGANIZATION_ID },
+  };
+}
+
+// LearningResource schema for Architecture Explorer pages
+export function getArchitectureExplorerJsonLd(arch: ArchitectureDefinition) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    name: arch.title,
+    description: arch.description,
+    learningResourceType: "Interactive Architecture Diagram",
+    educationalLevel: arch.difficulty,
+    timeRequired: `PT${arch.estimatedMinutes}M`,
+    url: `${siteConfig.url}/devops/architecture-explorer/${arch.slug}`,
+    keywords: arch.tags.join(", "),
+    provider: { "@id": ORGANIZATION_ID },
   };
 }

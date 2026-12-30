@@ -1,11 +1,14 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/lib/config";
+import { getAllArchitectures } from "@/lib/architectures";
 import {
   getAllBlogPosts,
   getAllChallenges,
   getAllNewsPosts,
   getAllSystemDesignPosts,
+  getAllToolCategories,
   getAllTools,
+  getToolsByCategory,
 } from "@/lib/content";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -13,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const newsPosts = getAllNewsPosts();
   const systemDesignPosts = getAllSystemDesignPosts();
   const tools = getAllTools();
+  const architectures = getAllArchitectures();
 
   const toDate = (p: { date: string; updated?: string }) =>
     new Date(p.updated || p.date);
@@ -41,7 +45,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const toolEntries: MetadataRoute.Sitemap = tools.map((tool) => ({
     url: `${siteConfig.url}/tools/${tool.slug}`,
+    ...(tool.lastReviewed && !tool.lastReviewed.startsWith("TODO")
+      ? { lastModified: new Date(tool.lastReviewed) }
+      : {}),
   }));
+
+  // Include only indexable tool category hubs (>= 2 published tools)
+  const toolCategoryEntries: MetadataRoute.Sitemap = getAllToolCategories()
+    .filter((category) => getToolsByCategory(category).length >= 2)
+    .map((category) => ({
+      url: `${siteConfig.url}/tools/category/${category.toLowerCase().replace(/\s+/g, "-")}`,
+    }));
 
   const challengeEntries: MetadataRoute.Sitemap = getAllChallenges().map(
     (challenge) => ({
@@ -49,13 +63,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })
   );
 
+  const explorerEntries: MetadataRoute.Sitemap = architectures.map((arch) => ({
+    url: `${siteConfig.url}/devops/architecture-explorer/${arch.slug}`,
+  }));
+
   const staticPages: MetadataRoute.Sitemap = [
-    {
-      url: `${siteConfig.url}/challenges`,
-    },
-    {
-      url: `${siteConfig.url}/playground`,
-    },
     {
       url: siteConfig.url,
       lastModified: latest,
@@ -69,6 +81,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: latestOf(systemDesignPosts),
     },
     {
+      url: `${siteConfig.url}/devops/architecture-explorer`,
+    },
+    {
       url: `${siteConfig.url}/news`,
       lastModified: latest,
     },
@@ -79,6 +94,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteConfig.url}/tools/cursor-vs-windsurf`,
     },
     {
+      url: `${siteConfig.url}/challenges`,
+    },
+    {
+      url: `${siteConfig.url}/playground`,
+    },
+    {
+      url: `${siteConfig.url}/resources`,
+    },
+    {
       url: `${siteConfig.url}/about`,
     },
     {
@@ -87,17 +111,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: `${siteConfig.url}/privacy`,
     },
-    {
-      url: `${siteConfig.url}/resources`,
-    },
   ];
 
   return [
     ...staticPages,
+    ...explorerEntries,
     ...challengeEntries,
     ...blogEntries,
     ...systemDesignEntries,
     ...newsEntries,
     ...toolEntries,
+    ...toolCategoryEntries,
   ];
 }

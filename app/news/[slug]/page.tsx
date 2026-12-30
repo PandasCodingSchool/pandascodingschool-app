@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, Clock, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { FaqAccordion } from "@/components/faq-accordion";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { ReadingProgress } from "@/components/reading-progress";
 import { getAllNewsPosts, getNewsPost } from "@/lib/content";
@@ -90,6 +91,9 @@ export default async function NewsArticlePage({
     renderMDX(post.content),
     post.answer ? renderMDX(post.answer) : Promise.resolve(null),
   ]);
+  const hasFaqInBody = /\n##\s+(?:faq|frequently asked questions)\b/i.test(
+    post.content
+  );
 
   const breadcrumbItems = [
     { name: "Home", url: "/" },
@@ -209,6 +213,15 @@ export default async function NewsArticlePage({
       )}
 
       <div className="prose-custom">{content}</div>
+
+      {post.faqs && post.faqs.length > 0 && !hasFaqInBody && (
+        <section className="mt-12">
+          <h2 className="mb-5 text-2xl font-bold tracking-tight text-foreground">
+            Frequently Asked Questions
+          </h2>
+          <FaqAccordion faqs={post.faqs} />
+        </section>
+      )}
 
       <Separator className="my-12" />
 

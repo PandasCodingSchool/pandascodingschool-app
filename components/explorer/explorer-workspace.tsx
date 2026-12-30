@@ -627,9 +627,9 @@ export function ExplorerWorkspace({
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base font-bold text-foreground sm:text-lg">
+              <p className="text-base font-bold text-foreground sm:text-lg">
                 {architecture.title}
-              </h1>
+              </p>
               <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-primary">
                 {architecture.difficulty}
               </span>

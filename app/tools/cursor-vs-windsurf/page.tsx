@@ -4,13 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Star } from "lucide-react";
 import { getTool } from "@/lib/content";
 import { siteConfig } from "@/lib/config";
-import { fitMetaDescription } from "@/lib/seo";
 import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
-const title = "Cursor vs Windsurf Comparison";
-const description = fitMetaDescription(
-  "Side-by-side comparison of Cursor and Windsurf AI code editors: pricing, ratings, pros, cons, and use cases from our reviews."
-);
+const title = "Cursor vs Windsurf Matrix & Pricing";
+const description =
+  "Side-by-side Cursor vs Windsurf comparison matrix: verified pricing tiers, categories, pros, cons, best-for workflows, and review dates.";
 
 export const metadata: Metadata = {
   title,
@@ -81,7 +79,7 @@ export default function CursorVsWindsurfPage() {
         Cursor vs Windsurf
       </h1>
       <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-        Side-by-side comparison generated directly from our{" "}
+        Side-by-side spec sheet and pricing matrix generated directly from our{" "}
         <Link href="/tools/cursor" className="text-primary hover:underline">
           Cursor
         </Link>{" "}
@@ -89,7 +87,11 @@ export default function CursorVsWindsurfPage() {
         <Link href="/tools/windsurf" className="text-primary hover:underline">
           Windsurf
         </Link>{" "}
-        reviews.
+        reviews. Looking for workflow tradeoffs and feature breakdowns? Read our{" "}
+        <Link href="/blog/cursor-vs-windsurf" className="font-semibold text-primary hover:underline">
+          Cursor vs Windsurf workflow guide
+        </Link>
+        .
       </p>
 
       <div className="mt-8 overflow-x-auto rounded-xl border border-border bg-card">

@@ -1,7 +1,7 @@
 ---
 title: "Pi (earendil-works/pi): Minimal, Extensible AI Agent Toolkit"
 seoTitle: "Pi AI Agent Toolkit Guide"
-description: "Pi (earendil-works/pi) is an open-source MIT AI agent toolkit with a unified LLM API, coding agent CLI, TUI, TypeScript SDK, and container isolation patterns."
+description: "Pi (earendil-works/pi) is an open-source MIT AI agent toolkit with a unified LLM API, coding agent CLI, TUI, SDK, and container isolation patterns."
 excerpt: "An extensible MIT-licensed AI agent harness featuring a unified LLM API, agent loop, TUI, coding agent CLI, and TypeScript SDK."
 date: "2026-12-25"
 category: "AI News"

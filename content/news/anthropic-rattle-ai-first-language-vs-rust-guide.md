@@ -14,6 +14,13 @@ sources:
   - name: "The Register"
     url: "https://theregister.com/devops/2026/12/21/anthropics-ai-first-language-rattles-suspicious-programmers/5318058"
 canonicalUrl: "https://pandascodingschool.com/news/anthropic-rattle-ai-first-language-vs-rust-guide"
+faqs:
+  - question: "Is Anthropic's Rattle faster than Rust?"
+    answer: "Rattle targets 10x faster debug builds than Rust, <100ms incremental rebuilds, and faster binaries in checked hot paths (like Vec::at without runtime bounds checks or a verified zlib ~1.5x faster than libdeflate in preliminary tests). However, it only targets x86-64 Linux and is an unmaintained research preview rather than a full general-purpose replacement."
+  - question: "Can I use Rattle in production to replace Rust?"
+    answer: "No. Anthropic explicitly warns that Rattle is an unmaintained research preview, is not security-audited, has known soundness holes, lacks cross-platform support and glibc, and should not be used in production or on untrusted code."
+  - question: "What is AnTT in Rattle?"
+    answer: "AnTT is Anthropic's custom Cartesian cubical type theory proof assistant bundled with Rattle. Developers or AI agents write requires and ensures contracts in AnTT, which Rattle verifies down to an executable x86-64 Linux model."
 ---
 
 ## TL;DR

@@ -3,7 +3,7 @@ title: "LangGraph Tutorial: Build a Stateful AI Agent in Python (Step by Step)"
 seoTitle: "LangGraph Tutorial: Stateful Agents"
 date: "2026-12-06"
 updated: "2026-12-06"
-excerpt: "A friendly LangGraph tutorial for beginners. Build a stateful AI agent in Python step by step: state, nodes, conditional edges, loops, memory and human approval, with code you can run."
+excerpt: "Step-by-step LangGraph Python tutorial: build a stateful AI agent with graph nodes, conditional edges, retry loops, memory checkpoints, and approval."
 author: "Panda Coding School"
 category: "Tutorials"
 tags:
@@ -50,7 +50,7 @@ Here's what we'll cover:
 
 ---
 
-# The Big Idea: An Agent Is a Flowchart With Memory
+## The Big Idea: An Agent Is a Flowchart With Memory
 
 Forget the jargon for a second. Think about how you'd draw an agent on a whiteboard:
 
@@ -72,7 +72,7 @@ The word **stateful** just means the notebook survives between steps, and, with 
 
 ---
 
-# Setup
+## Setup
 
 You'll need Python 3.10 or newer.
 
@@ -86,7 +86,7 @@ We'll add an LLM library later. For now, no API key needed.
 
 ---
 
-# Step 1: Your First Graph
+## Step 1: Your First Graph
 
 Let's build the smallest graph that does anything: one node that writes a "draft".
 
@@ -132,7 +132,7 @@ That's a complete graph. Everything else is variations on this shape.
 
 ---
 
-# Step 2: Branching and Looping
+## Step 2: Branching and Looping
 
 Here's where a graph starts to beat a straight chain. We'll add a critic, and a router that decides whether to loop back.
 
@@ -194,7 +194,7 @@ Doing this with a chain of function calls is possible, but you'd be hand-rolling
 
 ---
 
-# Step 3: Swap In a Real LLM
+## Step 3: Swap In a Real LLM
 
 Now let's replace the fake writer and critic with a real model. I'll use Anthropic's Claude through the LangChain integration, but any chat model works the same way.
 
@@ -242,7 +242,7 @@ A few honest notes from experience:
 
 ---
 
-# Step 4: Give It Memory With a Checkpointer
+## Step 4: Give It Memory With a Checkpointer
 
 So far each `invoke` starts from scratch. To make the agent remember, we compile the graph with a **checkpointer**, which saves the state after every step.
 
@@ -265,7 +265,7 @@ The `thread_id` is like a conversation ID. Use the same one and you're continuin
 
 ---
 
-# Step 5: Pause for a Human
+## Step 5: Pause for a Human
 
 This is my favourite feature, and the one that makes agents actually safe to deploy. Before anything gets published, sent or deleted, let a person say yes or no.
 
@@ -318,7 +318,7 @@ The first call stops at the approval step and returns. Hours later, even, if you
 
 ---
 
-# The Mistakes I'd Help You Skip
+## The Mistakes I'd Help You Skip
 
 **1. Putting everything in one giant node.** If a node does "search, summarize, decide, and format", you've rebuilt a script. Small nodes are easier to test, swap and debug.
 
@@ -332,7 +332,7 @@ The first call stops at the approval step and returns. Hours later, even, if you
 
 ---
 
-# LangGraph vs LangChain vs CrewAI
+## LangGraph vs LangChain vs CrewAI
 
 | | LangGraph | LangChain chains | CrewAI |
 | --- | --- | --- | --- |
@@ -345,7 +345,7 @@ None of these is "the best". Pick the one that matches how much control you need
 
 ---
 
-# Where to Go Next
+## Where to Go Next
 
 You now have the whole mental model: **state, nodes, edges, loops, memory and interrupts**. From here:
 

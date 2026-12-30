@@ -5,6 +5,7 @@ import {
   PLANNED_ARCHITECTURES,
 } from "@/lib/architectures";
 import { siteConfig } from "@/lib/config";
+import { getBreadcrumbJsonLd, getWebPageJsonLd } from "@/lib/json-ld";
 
 const archTitle = "Panda Architecture Explorer - Interactive Cloud Diagrams";
 const archDesc =
@@ -32,10 +33,30 @@ export const metadata: Metadata = {
 };
 
 export default function ArchitectureExplorerPage() {
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: "Home", url: "/" },
+    { name: "Architecture Explorer", url: "/devops/architecture-explorer" },
+  ]);
+  const webPageJsonLd = getWebPageJsonLd(
+    archTitle,
+    archDesc,
+    "/devops/architecture-explorer"
+  );
+
   return (
-    <ArchitectureCatalog
-      liveArchitectures={getAllArchitectures()}
-      plannedArchitectures={PLANNED_ARCHITECTURES}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }}
+      />
+      <ArchitectureCatalog
+        liveArchitectures={getAllArchitectures()}
+        plannedArchitectures={PLANNED_ARCHITECTURES}
+      />
+    </>
   );
 }

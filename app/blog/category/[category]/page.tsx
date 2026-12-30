@@ -27,8 +27,8 @@ export async function generateMetadata({
   const title = buildPageTitle(rawTitle);
   const fullTitle = getRenderedTitle(rawTitle);
   const description = fitMetaDescription(
-    `Browse all ${label} articles, tutorials, and practical engineering breakdowns published on ${siteConfig.name}.`,
-    "Practical code, architecture diagrams, and real-world lessons."
+    `Browse all ${label} articles, guides, and engineering tutorials on ${siteConfig.name}.`,
+    "Practical code examples and architecture notes."
   );
   const url = `${siteConfig.url}/blog/category/${decodedCategory}`;
   return {

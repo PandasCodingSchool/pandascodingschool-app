@@ -53,6 +53,7 @@ export function fitMetaDescription(
   }
   if (clean.length < 120 && fallbackContext) {
     const combined = `${clean.replace(/\.$/, "")}. ${fallbackContext.trim()}`;
+    if (combined.length <= 155) return combined;
     return fitMetaDescription(combined);
   }
   return clean;

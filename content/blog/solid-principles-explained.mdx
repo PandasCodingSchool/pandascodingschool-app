@@ -2,7 +2,7 @@
 title: "SOLID Principles Explained with JavaScript & TypeScript Examples"
 seoTitle: "SOLID Principles in JS & TypeScript"
 date: "2026-06-02"
-excerpt: "SOLID principles explained simply, with real-world analogies and TypeScript examples that also apply to JavaScript, Python and Java. Includes a cheat sheet and FAQ."
+excerpt: "SOLID principles explained with clear examples in TypeScript and JavaScript, covering SRP, OCP, LSP, ISP, DIP, a cheat sheet, and common mistakes."
 author: "Panda Coding School"
 category: "Tutorials"
 tags:
@@ -47,7 +47,7 @@ In this article, we'll break down each SOLID principle with simple explanations,
 
 ---
 
-# What is SOLID?
+## What is SOLID?
 
 SOLID is an acronym representing five software design principles:
 
@@ -65,9 +65,9 @@ Let's explore them one by one.
 
 ---
 
-# S — Single Responsibility Principle (SRP)
+## S — Single Responsibility Principle (SRP)
 
-## Definition
+### Definition
 
 A class should have only one reason to change.
 
@@ -75,7 +75,7 @@ In simple words:
 
 **One class should have one job.**
 
-## Bad Example
+### Bad Example
 
 Imagine a User class doing everything:
 
@@ -109,7 +109,7 @@ If reporting changes, we must modify this class again.
 
 ---
 
-## Better Approach
+### Better Approach
 
 Separate responsibilities.
 
@@ -137,7 +137,7 @@ Now each class has a single responsibility.
 
 ---
 
-## Real-World Example
+### Real-World Example
 
 Think about a restaurant.
 
@@ -151,9 +151,9 @@ The same applies to software.
 
 ---
 
-# O — Open/Closed Principle (OCP)
+## O — Open/Closed Principle (OCP)
 
-## Definition
+### Definition
 
 Software entities should be:
 
@@ -164,7 +164,7 @@ This means we should be able to add new functionality without changing existing 
 
 ---
 
-## Bad Example
+### Bad Example
 
 ```typescript
 class PaymentService {
@@ -190,7 +190,7 @@ You'll keep modifying this class forever.
 
 ---
 
-## Better Approach
+### Better Approach
 
 ```typescript
 interface PaymentMethod {
@@ -220,7 +220,7 @@ Adding a new payment method now requires creating a new class instead of changin
 
 ---
 
-## Real-World Example
+### Real-World Example
 
 A smartphone charger port follows OCP.
 
@@ -228,15 +228,15 @@ You can connect new accessories without redesigning the phone every time.
 
 ---
 
-## Try It Yourself
+### Try It Yourself
 
 Add your own discount, without changing `checkout`.
 
 <TryIt snippet="open-closed.ts" />
 
-# L — Liskov Substitution Principle (LSP)
+## L — Liskov Substitution Principle (LSP)
 
-## Definition
+### Definition
 
 Objects of a subclass should be replaceable with objects of the parent class without breaking the application.
 
@@ -246,7 +246,7 @@ Simply put:
 
 ---
 
-## Bad Example
+### Bad Example
 
 ```typescript
 class Bird {
@@ -268,7 +268,7 @@ A penguin is not a valid replacement for a flying bird.
 
 ---
 
-## Better Approach
+### Better Approach
 
 ```typescript
 class Bird {}
@@ -288,7 +288,7 @@ Now the hierarchy reflects reality.
 
 ---
 
-## Real-World Example
+### Real-World Example
 
 Imagine renting a car.
 
@@ -296,9 +296,9 @@ If a customer receives a bicycle instead, the contract is broken because the sub
 
 ---
 
-# I — Interface Segregation Principle (ISP)
+## I — Interface Segregation Principle (ISP)
 
-## Definition
+### Definition
 
 Clients should not be forced to depend on interfaces they do not use.
 
@@ -308,7 +308,7 @@ In simple words:
 
 ---
 
-## Bad Example
+### Bad Example
 
 ```typescript
 interface Worker {
@@ -336,7 +336,7 @@ This design is incorrect.
 
 ---
 
-## Better Approach
+### Better Approach
 
 ```typescript
 interface Workable {
@@ -366,7 +366,7 @@ Each class implements only what it needs.
 
 ---
 
-## Real-World Example
+### Real-World Example
 
 When applying for a driver's license, you're only required to learn driving-related skills.
 
@@ -374,9 +374,9 @@ You aren't forced to learn airplane navigation.
 
 ---
 
-# D — Dependency Inversion Principle (DIP)
+## D — Dependency Inversion Principle (DIP)
 
-## Definition
+### Definition
 
 High-level modules should not depend on low-level modules.
 
@@ -384,7 +384,7 @@ Both should depend on abstractions.
 
 ---
 
-## Bad Example
+### Bad Example
 
 ```typescript
 class MySQLDatabase {
@@ -408,7 +408,7 @@ If we switch to PostgreSQL or MongoDB, we must change UserService.
 
 ---
 
-## Better Approach
+### Better Approach
 
 ```typescript
 interface Database {
@@ -442,7 +442,7 @@ Now UserService depends on an abstraction rather than a specific database.
 
 ---
 
-## Real-World Example
+### Real-World Example
 
 Consider a wall socket.
 
@@ -454,7 +454,7 @@ The socket acts as the abstraction.
 
 ---
 
-# How SOLID Helps in Real Projects
+## How SOLID Helps in Real Projects
 
 Following SOLID principles leads to:
 
@@ -478,7 +478,7 @@ These principles are heavily used in:
 
 ---
 
-# SOLID Cheat Sheet
+## SOLID Cheat Sheet
 
 | Principle | Smell it fixes | Quick test | JS/TS tip |
 | --- | --- | --- | --- |
@@ -488,13 +488,15 @@ These principles are heavily used in:
 | **I**nterface Segregation | Interfaces with unused methods | Does every implementer use every method? | Several small `interface` types |
 | **D**ependency Inversion | Classes that `new` their own dependencies | Can you swap a dependency in a test? | Pass dependencies as constructor or function arguments |
 
-## SOLID in JavaScript, Python and Other Languages
+### SOLID in JavaScript, Python and Other Languages
 
-The examples above use TypeScript, but the ideas are language-agnostic. In JavaScript, use modules and factory functions instead of interfaces. In Python, use abstract base classes or protocols. Related reading: [7 design patterns every developer should know](/blog/7-design-patterns-every-developer-should-know) and our [Kafka event-driven architecture guide](/blog/event-driven-architecture-with-kafka), where these principles show up in service design.
+The examples above use TypeScript, but the ideas are language-agnostic. In JavaScript, use modules and factory functions instead of interfaces. In Python, use abstract base classes (`abc`) or structural `Protocol` types.
+
+Want to put Open/Closed and Dependency Inversion into practice right away? Try the interactive [Build an Event Bus (Observer Pattern)](/challenges/event-bus-observer) challenge, or continue with [7 design patterns every developer should know](/blog/7-design-patterns-every-developer-should-know) and our [Kafka event-driven architecture guide](/blog/event-driven-architecture-with-kafka).
 
 ---
 
-# Common Mistake Developers Make
+## Common Mistake Developers Make
 
 Many developers try to apply SOLID everywhere.
 
@@ -510,7 +512,7 @@ Focus on understanding the problem first, then apply the appropriate principle.
 
 ---
 
-# Final Thoughts
+## Final Thoughts
 
 SOLID principles are not about writing more code. They're about writing code that can evolve without becoming a nightmare to maintain.
 

@@ -1,7 +1,7 @@
 ---
 title: "Anthropic Claude 5.6 Models: Opus 5.6 & Sonnet 5.6 Guide"
 seoTitle: "Claude 5.6: Opus & Sonnet Guide"
-description: "Anthropic released Claude Opus 5.6 and Sonnet 5.6 with 1M context on Sonnet, Claude 3D Builds, and unchanged pricing. Learn capabilities, pricing, and routing."
+description: "Anthropic released Claude Opus 5.6 and Sonnet 5.6 with 1M context on Sonnet, Claude 3D Builds, and unchanged pricing across API and Bedrock."
 excerpt: "Claude Opus 5.6 and Sonnet 5.6 bring stronger coding, spatial 3D builds, and 1M context on Sonnet while keeping 5.5-generation pricing."
 date: "2026-12-24"
 category: "AI News"

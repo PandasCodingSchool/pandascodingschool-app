@@ -2,7 +2,7 @@
 title: "Kafka Event-Driven Architecture: Guide with Examples (2026)"
 date: "2026-06-10"
 updated: "2026-12-06"
-excerpt: "Kafka event-driven architecture explained with diagrams and Node.js code: topics, partitions, consumer groups, Kafka as an event bus, event sourcing, topic design best practices and production deployment."
+excerpt: "Learn Kafka event-driven architecture with Node.js examples: topics, partitions, consumer groups, topic design, dead-letter queues, and lag handling."
 author: "Panda Coding School"
 category: "Architecture"
 tags:
@@ -48,7 +48,7 @@ In this article, I'll walk you through **Event-Driven Architecture (EDA)** and s
 
 ---
 
-# What is Event-Driven Architecture (EDA)?
+## What is Event-Driven Architecture (EDA)?
 
 In a traditional request-response system, Service A directly calls Service B and waits for a response.
 
@@ -86,7 +86,7 @@ This is the fundamental idea.
 
 ---
 
-# Why Kafka?
+## Why Kafka?
 
 There are plenty of message brokers out there: RabbitMQ, AWS SQS, Google Pub/Sub. But Kafka has some unique properties that make it the preferred choice for high-throughput, large-scale systems:
 
@@ -102,7 +102,7 @@ Kafka was originally built by LinkedIn to handle **billions of events per day**.
 
 ---
 
-# Kafka as an Event Bus vs a Message Queue
+## Kafka as an Event Bus vs a Message Queue
 
 A common question is: **is Kafka an event bus?** Yes, you can use it as one. But it behaves differently from a traditional message queue.
 
@@ -117,11 +117,11 @@ If you want to see the underlying idea in plain code, the [Event Bus (Observer P
 
 ---
 
-# Core Concepts of Apache Kafka
+## Core Concepts of Apache Kafka
 
 Before jumping into code, let's understand the building blocks.
 
-## Topics
+### Topics
 
 A **Topic** is like a category or a folder for your events. Think of it as a named stream of related messages.
 
@@ -141,7 +141,7 @@ Topics:
   └─────────────────────┘
 ```
 
-## Producers
+### Producers
 
 A **Producer** is any service that **publishes messages** to a Kafka topic.
 
@@ -151,7 +151,7 @@ Producer:
   [Order Service]  ──publishes──►  Topic: "orders"
 ```
 
-## Consumers
+### Consumers
 
 A **Consumer** is any service that **reads messages** from a Kafka topic.
 
@@ -162,7 +162,7 @@ Consumer:
   Topic: "orders"  ──reads──►  [Inventory Service]
 ```
 
-## Consumer Groups
+### Consumer Groups
 
 Multiple consumers can be grouped into a **Consumer Group**. Kafka distributes messages across the group so each message is processed by **exactly one consumer** in the group.
 
@@ -181,7 +181,7 @@ Consumer Group: "payment-processors"
   Workers can scale independently.
 ```
 
-## Partitions
+### Partitions
 
 A Topic is split into **Partitions**. This is Kafka's secret weapon for scalability.
 
@@ -202,13 +202,13 @@ More partitions = more parallelism = higher throughput.
 
 ---
 
-## Try It: How Keys Choose a Partition
+### Try It: How Keys Choose a Partition
 
 This simplified partitioner shows the idea. Kafka itself uses a different hash.
 
 <TryIt snippet="partitioner.js" />
 
-# The Full Architecture
+## The Full Architecture
 
 Now let's zoom out and see how everything fits together in a real system.
 
@@ -239,11 +239,11 @@ Each producer is completely **decoupled** from each consumer. Adding a new consu
 
 ---
 
-# Real-World Example: E-Commerce Order Flow with Kafka
+## Real-World Example: E-Commerce Order Flow with Kafka
 
 Let's walk through a concrete example. We'll use an e-commerce platform processing an order.
 
-## Without Kafka (Tightly Coupled)
+### Without Kafka (Tightly Coupled)
 
 ```text
 User places order
@@ -266,7 +266,7 @@ Problems:
 - Total latency = sum of all service latencies
 - Hard to add new services (you have to modify Order Service)
 
-## With Kafka (Decoupled)
+### With Kafka (Decoupled)
 
 ```text
 User places order
@@ -294,17 +294,17 @@ Benefits:
 
 ---
 
-# Kafka Code Example: Producer and Consumer in Node.js
+## Kafka Code Example: Producer and Consumer in Node.js
 
 Let's write a simple Kafka producer and consumer using **Node.js** with the `kafkajs` library.
 
-## Setup
+### Setup
 
 ```bash
 npm install kafkajs
 ```
 
-## Kafka Connection
+### Kafka Connection
 
 ```typescript
 // kafka.ts
@@ -316,7 +316,7 @@ export const kafka = new Kafka({
 });
 ```
 
-## Producer: Publishing an Order Event
+### Producer: Publishing an Order Event
 
 ```typescript
 // order-producer.ts
@@ -357,7 +357,7 @@ publishOrderCreated({
 });
 ```
 
-## Consumer: Payment Service Reacting to Order Events
+### Consumer: Payment Service Reacting to Order Events
 
 ```typescript
 // payment-consumer.ts
@@ -407,7 +407,7 @@ async function processPayment(orderId: string, amount: number) {
 startPaymentConsumer();
 ```
 
-## Consumer: Notification Service
+### Consumer: Notification Service
 
 ```typescript
 // notification-consumer.ts
@@ -449,7 +449,7 @@ Notice how `NotificationService` and `PaymentService` are **completely independe
 
 ---
 
-# Event Sourcing with Kafka: Taking It Further
+## Event Sourcing with Kafka: Taking It Further
 
 One of the most powerful patterns enabled by Kafka is **Event Sourcing**.
 
@@ -488,9 +488,9 @@ This gives you:
 
 ---
 
-# Common Apache Kafka Patterns
+## Common Apache Kafka Patterns
 
-## Pattern 1: Fan-Out
+### Pattern 1: Fan-Out
 
 One producer, multiple independent consumers.
 
@@ -505,7 +505,7 @@ One producer, multiple independent consumers.
 
 ---
 
-## Pattern 2: Event Pipeline (Chain)
+### Pattern 2: Event Pipeline (Chain)
 
 Events flow through a series of processing stages.
 
@@ -517,7 +517,7 @@ Events flow through a series of processing stages.
 
 ---
 
-## Pattern 3: CQRS (Command Query Responsibility Segregation)
+### Pattern 3: CQRS (Command Query Responsibility Segregation)
 
 Separate the write model (commands) from the read model (queries).
 
@@ -536,9 +536,9 @@ User Action
 
 ---
 
-# When to Use (and Not Use) Apache Kafka
+## When to Use (and Not Use) Apache Kafka
 
-## Use Kafka When:
+### Use Kafka When:
 
 - You have **multiple services** that need to react to the same events
 - You need **high throughput** (millions of messages/second)
@@ -546,7 +546,7 @@ User Action
 - You need **decoupling** between services
 - You're building **microservices** that should evolve independently
 
-## Don't Use Kafka When:
+### Don't Use Kafka When:
 
 - You have a **simple monolith**, it's overkill
 - You need **immediate synchronous responses** (use REST/gRPC instead)
@@ -557,11 +557,11 @@ User Action
 
 ---
 
-# Apache Kafka in Production: Key Things to Get Right
+## Apache Kafka in Production: Key Things to Get Right
 
 Running Kafka in production is not trivial. Here are the things I've learned the hard way:
 
-## 1. Message Schema Management
+### 1. Message Schema Management
 
 Always use a schema for your messages. Without it, a producer change will silently break all consumers.
 
@@ -579,7 +579,7 @@ interface OrderCreatedEvent {
 
 Use **Apache Avro** or **JSON Schema** with a Schema Registry for larger teams.
 
-## 2. Idempotent Consumers
+### 2. Idempotent Consumers
 
 Networks fail. Kafka may deliver a message **more than once**. Your consumers must handle duplicate events gracefully.
 
@@ -598,7 +598,7 @@ async function processPayment(orderId: string, amount: number) {
 }
 ```
 
-## 3. Dead Letter Queue (DLQ)
+### 3. Dead Letter Queue (DLQ)
 
 When a message fails to process repeatedly, don't lose it. Route it to a Dead Letter Topic for investigation.
 
@@ -614,9 +614,9 @@ Failure Flow:
                                                         manual review]
 ```
 
-## 4. Monitor Consumer Lag
+### 4. Monitor Consumer Lag, Retries, and Backoff
 
-Consumer lag is the number of unprocessed messages in a topic. If it keeps growing, your consumers can't keep up.
+Consumer lag is the number of unprocessed messages sitting between the latest produced offset and a consumer group's committed offset. Rising lag means producers are outpacing consumers or a worker is stalled on slow downstream calls.
 
 ```bash
 # Check consumer group lag
@@ -624,24 +624,39 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 \
   --describe --group payment-service
 ```
 
+Pair lag monitoring with a clear **retry vs. DLQ policy** so transient network glitches do not block an entire partition forever:
+
+- **Immediate in-memory retries** (e.g., 2–3 quick attempts with jitter) for brief timeouts.
+- **Delayed retry topics** (`orders.retry.30s`, `orders.retry.5m`) if you need backoff without stalling healthy messages behind a slow one.
+- **Dead-letter topic (`orders.dlq`)** for malformed payloads or non-retryable validation bugs, with schema and idempotency keys preserved so replaying after a fix stays safe.
+
 ---
 
-# Kafka Topic Design Best Practices
+## Kafka Topic Design Best Practices
 
 Good topic design saves you painful migrations later.
 
 - **Name topics after business events, not services.** Use `order.created`, `payment.completed`, not `order-service-output`. Consumers should not need to know who produced the event.
-- **One event type (or one closely related family) per topic.** Mixing unrelated events makes schemas, retention and access control hard to manage.
 - **Choose the key carefully.** Events with the same key land in the same partition and stay ordered. Use `orderId` or `userId`, whatever must be processed in order. A skewed key (one hot customer) creates a hot partition.
 - **Plan partition count up front.** Partitions cap consumer parallelism. You can add partitions later, but doing so changes which partition a key maps to and breaks ordering guarantees for existing keys.
 - **Set retention per topic.** Audit and event-sourcing topics may keep data for months; ephemeral notification topics only hours.
-- **Version your event schemas.** Add fields instead of renaming them, and use a schema registry (Avro, Protobuf or JSON Schema).
+- **Version your event schemas.** Add fields instead of renaming them, and use a schema registry (Avro, Protobuf or JSON Schema). See the official [Apache Kafka documentation](https://kafka.apache.org/documentation/) for topic configuration keys (`retention.ms`, `cleanup.policy`).
 
-Pair this with idempotent consumers (below). Kafka can deliver an event more than once, so try the [idempotent consumer challenge](/challenges/idempotent-consumer) to practice.
+### Preventing Unnecessary Topic Proliferation
+
+A common mistake in microservice architectures is creating a separate topic for every single event variant or every downstream consumer (`orders.created.for-email`, `orders.created.for-analytics`). Too many topics increase metadata overhead on brokers, fragment monitoring, and scatter consumer offsets.
+
+Keep topic count intentional:
+
+- **Group related domain lifecycle events by aggregate or entity** (for example `orders.events` carrying `order.created`, `order.paid`, and `order.cancelled` with shared `orderId` partitioning) when consumers need strict ordering across transitions of the same entity.
+- **Split topics only when operational boundaries differ**—such as vastly different retention windows, high-throughput telemetry vs. low-volume financial events, or isolated access-control policies.
+- **Never duplicate topics per consumer.** Let multiple independent consumer groups read the same topic with different `group.id` offsets.
+
+Pair this with [partition assignment practice](/challenges/kafka-consumer-assignment), our [idempotent consumer challenge](/challenges/idempotent-consumer), and our [Kafka vs RabbitMQ comparison](/blog/kafka-vs-rabbitmq) if you are still deciding between a log broker and a task queue.
 
 ---
 
-# Kafka Deployment Architecture: What a Production Setup Looks Like
+## Kafka Deployment Architecture: What a Production Setup Looks Like
 
 A production Kafka deployment is a **cluster**, not a single broker.
 
@@ -669,7 +684,7 @@ For design principles that keep the services around Kafka clean, see [SOLID prin
 
 ---
 
-# Summary: Event-Driven Architecture with Kafka
+## Summary: Event-Driven Architecture with Kafka
 
 Let's recap what we covered:
 
@@ -685,7 +700,7 @@ Let's recap what we covered:
 
 ---
 
-# Final Thoughts
+## Final Thoughts
 
 Event-Driven Architecture with Kafka is not about adding complexity. It's about **removing the wrong kind of complexity**.
 

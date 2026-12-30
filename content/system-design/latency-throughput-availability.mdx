@@ -1,0 +1,136 @@
+---
+title: "Latency, Throughput, Availability & Back-of-the-Envelope Estimation"
+seoTitle: "Latency, Throughput & Uptime"
+description: "Learn latency vs throughput, why p95 and p99 percentiles beat averages, availability nines downtime math, and fast back-of-the-envelope estimation."
+excerpt: "99.9% uptime still means nearly 9 hours of downtime a year. Learn latency percentiles, throughput, availability nines, and estimation math."
+date: "2026-12-30"
+publishDate: "2026-12-30"
+updated: "2026-12-30"
+author: "Panda Coding School"
+difficulty: "Beginner"
+category: "System Design"
+tags:
+  [
+    "system-design",
+    "latency",
+    "throughput",
+    "availability",
+    "estimation",
+    "fundamentals",
+  ]
+image: "/images/system-design/latency-throughput-availability.svg"
+imageAlt: "Diagram comparing latency vs throughput, p50/p95/p99 latency percentiles, availability nines downtime per year, and requests-per-second estimation math."
+faqs:
+  - question: "What is the difference between latency and throughput?"
+    answer: "Latency is how long a single request takes from start to response, measured in milliseconds. Throughput is how many requests or bytes the system completes per second (RPS or QPS). A system can have low latency for one user yet still fail under high throughput if servers or databases saturate."
+  - question: "Why should I measure p95 and p99 instead of average latency?"
+    answer: "An arithmetic average hides outliers. If 99 requests finish in 20ms and 1 request stalls for 5 seconds, the mean looks calm (~70ms) while real users hit timeouts. Measuring p95 and p99 shows the worst experience for the slowest 5% and 1% of requests."
+  - question: "How much downtime does 99.9% availability allow per year?"
+    answer: "99.9% availability (three nines) allows 0.1% downtime—about 8.77 hours per year, or roughly 43 minutes per month. 99.99% (four nines) cuts that budget to about 52.6 minutes per year."
+  - question: "How do I estimate requests per second (RPS) quickly in an interview?"
+    answer: "Divide daily requests by 86,400 seconds—or round 86,400 to 100,000 (10^5) for fast mental math. For example, 10 million daily requests equals roughly 115 RPS on average, with peak traffic typically 2x to 5x higher."
+  - question: "How many reads of storage do I estimate for a photo app per year?"
+    answer: "Multiply daily active users by photos uploaded per user per day, times average photo size, times 365 days. For example, 1 million daily uploads at 500 KB each requires 500 GB per day, or roughly 182.5 TB per year before replication."
+draft: false
+---
+
+<Callout type="info">
+  <strong>In short:</strong> You cannot design fast or reliable software without measuring it first. <strong>Latency</strong> is speed per request, <strong>throughput</strong> is volume per second, <strong>p95/p99</strong> expose hidden slow requests, and <strong>availability nines</strong> turn vague uptime promises into an exact downtime budget.
+</Callout>
+
+## Why Performance Numbers Decide Your Architecture
+
+Before picking databases or adding servers, you need to answer three concrete questions:
+
+1. **How fast must one request feel?** (**Latency**)
+2. **How many requests per second hit the system?** (**Throughput**)
+3. **How many minutes of outage per year are acceptable?** (**Availability**)
+
+Without these numbers, every system design decision is guesswork.
+
+![Diagram comparing latency vs throughput, p50/p95/p99 latency percentiles, availability nines downtime per year, and requests-per-second estimation math](/images/system-design/latency-throughput-availability.svg)
+
+---
+
+## Latency vs. Throughput
+
+Think of a highway:
+
+- **Latency** is how long **one car** takes to drive from entry to exit (`45 ms`).
+- **Throughput** is **how many cars per hour** pass the tollgate (`5,000 requests/second`).
+
+They interact closely, especially under heavy load:
+
+| Situation | What Happens | Fix |
+| --- | --- | --- |
+| High latency, low throughput | Slow database query or distant server | Add indexes, caching, or a [CDN](/system-design/what-is-a-cdn) |
+| Low latency for 1 user, crashes at peak | Too few worker processes or DB connections | Horizontal scaling + [Load Balancer](/system-design/what-is-a-load-balancer) |
+| High throughput with creeping latency | Requests piling up in queues | Shed load, rate limit, or scale horizontally |
+
+---
+
+## Why the Average Lies: Percentiles (`p50`, `p95`, `p99`)
+
+Suppose 99 API requests complete in `20 ms`, and 1 slow request hits a database lock for `5,000 ms`:
+
+- **Average (mean):** `(99 × 20 + 5,000) / 100 ≈ 70 ms` — looks totally healthy!
+- **Reality:** Every 100th page load freezes for 5 seconds, and on a page making 20 API calls, roughly **18% of page loads** feel that stall.
+
+That is why production teams track **percentiles**:
+
+- **`p50` (Median):** 50% of requests finish faster than this number. This is your "typical" request.
+- **`p95`:** 95% finish faster; 5% are slower. Catches recurring slow paths.
+- **`p99`:** 99% finish faster; the slowest 1% of traffic. Reveals lock contention, cold caches, and garbage-collection pauses.
+
+---
+
+## Availability and "The Nines"
+
+**Availability** is the percentage of time a system responds successfully over a period (usually one year):
+
+```text
+Availability = Uptime / (Uptime + Downtime)
+```
+
+Engineers summarize availability by counting **the nines**:
+
+| Availability | Downtime per Year | Downtime per Month | Typical System |
+| --- | --- | --- | --- |
+| **99%** ("two 9s") | `~3.65 days` | `~7.3 hours` | Internal staging tools |
+| **99.9%** ("three 9s") | `~8.77 hours` | `~43.8 minutes` | Standard consumer web apps |
+| **99.95%** | `~4.38 hours` | `~21.9 minutes` | B2B SaaS dashboards |
+| **99.99%** ("four 9s") | `~52.6 minutes` | `~4.38 minutes` | E-commerce checkout, messaging |
+| **99.999%** ("five 9s") | `~5.26 minutes` | `~26.3 seconds` | Payments, emergency infra |
+
+> **Warning:** Going from three 9s (`99.9%`) to four 9s (`99.99%`) is never free—it demands multi-zone failover, automated health checks, zero-downtime deploys, and replicated databases.
+
+---
+
+## Back-of-the-Envelope Estimation (Photo App Example)
+
+You do **not** need exact calculator precision in system design—you only need the right **order of magnitude** (`10 KB` vs `10 MB` vs `10 TB`).
+
+Memorize two numbers:
+
+- `1 day = 86,400 seconds ≈ 100,000 (10⁵)` for instant division
+- `1 year = 365 days`
+
+### Example: Estimate Storage & RPS for a Photo App
+
+Suppose our beginner photo app grows to **5 million daily active users (DAU)**:
+
+1. **Daily Uploads (Writes):** If 20% of DAU upload 1 photo/day → `1,000,000 photos/day`.
+2. **Average Write Throughput:** `1,000,000 ÷ 86,400 ≈ 11.6 writes/sec` (or `~10/sec` dividing by `100,000`). **Peak traffic (3×–5×):** `~35–60 writes/sec`.
+3. **Read Throughput:** Suppose each user views 20 photos/day → `100M reads/day ÷ 86,400 ≈ 1,157 RPS` average, **peak `~3,500–5,000 RPS`**.
+4. **Daily Storage:** If each compressed image averages `500 KB`:
+   `1,000,000 × 500 KB = 500,000,000 KB ≈ 500 GB/day`.
+5. **1-Year Storage:**
+   `500 GB/day × 365 ≈ 182.5 TB/year` (before thumbnails or multi-region backups).
+
+From five lines of math, the architecture is already obvious: **one VM disk cannot hold `182.5 TB/year`**, and **`5,000` peak read RPS will overwhelm an uncached database**—which leads straight into object storage, [CDNs](/system-design/what-is-a-cdn), and horizontal scaling.
+
+---
+
+## 30-Second Interview Answer
+
+> *"Latency measures how fast a single request completes, while throughput measures total requests per second. We optimize for p95 and p99 tail latency rather than averages because averages hide slow outliers that degrade user experience. Availability targets—measured in nines like 99.9% (nearly 9 hours downtime/year) vs 99.99% (52 minutes/year)—dictate how much redundancy we build. Finally, quick back-of-the-envelope math converting daily active users into average and peak RPS plus annual storage immediately reveals whether caching, object storage, or sharding is needed."*

@@ -96,6 +96,7 @@ export function getBlogPost(slug: string): BlogPost | null {
 
   const fileContent = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(fileContent);
+  if (data.draft) return null;
   const stats = readingTime(content);
 
   return {
@@ -377,6 +378,7 @@ export function getNewsPost(slug: string): NewsPost | null {
 
   const fileContent = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(fileContent);
+  if (data.draft) return null;
   const stats = readingTime(content);
 
   return {

@@ -82,9 +82,9 @@ export function ArchitectureCatalog({
   return (
     <div className="bg-background text-foreground transition-colors">
       {/* Hero */}
-      <section className="border-b border-border bg-gradient-to-b from-[#EAF2FA] to-[#F5F8FC] dark:from-[#111D30] dark:to-[#0B1220]">
+      <section className="paper-surface border-b border-border">
         <div className="mx-auto max-w-[1260px] px-6 py-16 sm:px-8 lg:py-20">
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1 font-mono text-xs font-semibold text-primary">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E7B43E]/40 bg-[#FFC94F]/15 px-3.5 py-1 font-mono text-xs font-semibold text-[#8A5A00] dark:text-[#FFC94F]">
             <Compass className="h-3.5 w-3.5" />
             PANDA ARCHITECTURE EXPLORER
           </div>
@@ -100,7 +100,7 @@ export function ArchitectureCatalog({
           </p>
 
           {/* Search & Filters */}
-          <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_4px_20px_var(--shadow-soft)] sm:p-5 dark:bg-[#17243A]/85">
+          <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[0_4px_20px_var(--shadow-soft)] sm:p-5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
@@ -109,7 +109,7 @@ export function ArchitectureCatalog({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search architectures (e.g. Kubernetes, etcd, Ingress, Docker)..."
                 aria-label="Search architectures"
-                className="w-full rounded-xl border border-input bg-background py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-[var(--text-muted)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:bg-[#0B1220]"
+                className="w-full rounded-xl border border-input bg-background py-2.5 pl-10 pr-4 text-sm text-foreground placeholder:text-[var(--text-muted)] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -123,7 +123,7 @@ export function ArchitectureCatalog({
                     className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                       category === c
                         ? "bg-primary font-semibold text-primary-foreground"
-                        : "border border-border bg-secondary/70 text-muted-foreground hover:border-primary/40 hover:text-foreground dark:bg-[#111D30]"
+                        : "border border-border bg-secondary/70 text-muted-foreground hover:border-primary/40 hover:text-foreground"
                     }`}
                   >
                     {c}
@@ -140,7 +140,7 @@ export function ArchitectureCatalog({
                     className={`rounded-full px-3 py-1 font-mono text-xs transition ${
                       difficulty === d
                         ? "border border-primary bg-primary/15 font-semibold text-primary"
-                        : "border border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground dark:bg-[#111D30]"
+                        : "border border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
                     }`}
                   >
                     {d}
@@ -175,7 +175,7 @@ export function ArchitectureCatalog({
               <Link
                 key={arch.slug}
                 href={`/devops/architecture-explorer/${arch.slug}`}
-                className="group flex flex-col justify-between rounded-2xl border border-primary/25 bg-card p-7 shadow-[0_4px_20px_var(--shadow-soft)] transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-[0_14px_36px_var(--glow-primary)] dark:bg-[#17243A]"
+                className="group flex flex-col justify-between rounded-2xl border border-primary/25 bg-card p-7 shadow-[0_4px_20px_var(--shadow-soft)] transition-all duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-[0_14px_36px_var(--glow-primary)]"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -200,7 +200,7 @@ export function ArchitectureCatalog({
                     {arch.tags.map((t) => (
                       <span
                         key={t}
-                        className="rounded-md border border-border bg-secondary/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-[#0B1220]"
+                        className="rounded-md border border-border bg-secondary/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
                       >
                         {t}
                       </span>
@@ -219,7 +219,7 @@ export function ArchitectureCatalog({
       </section>
 
       {/* Recently Added & Roadmap Templates */}
-      <section className="border-t border-border bg-white transition-colors dark:bg-[#111D30]">
+      <section className="border-t border-border bg-secondary/20 transition-colors">
         <div className="mx-auto max-w-[1260px] px-6 py-16 sm:px-8">
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
             Recently Added & Upcoming Blueprints
@@ -232,12 +232,12 @@ export function ArchitectureCatalog({
             {filteredPlanned.map((item) => (
               <div
                 key={item.slug}
-                className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-[0_2px_10px_var(--shadow-soft)] dark:bg-[#17243A]"
+                className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-[0_2px_10px_var(--shadow-soft)]"
               >
                 <div>
                   <div className="flex items-center justify-between font-mono text-[11px]">
                     <span className="text-muted-foreground">{item.category}</span>
-                    <span className="rounded border border-border bg-secondary px-2 py-0.5 text-muted-foreground dark:bg-[#0B1220]">
+                    <span className="rounded border border-border bg-secondary px-2 py-0.5 text-muted-foreground">
                       Roadmap • {item.difficulty}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ export function ArchitectureCatalog({
       </section>
 
       {/* Learning Paths */}
-      <section className="border-t border-border bg-[#F5F8FC] transition-colors dark:bg-[#0B1220]">
+      <section className="paper-surface border-t border-border transition-colors">
         <div className="mx-auto max-w-[1260px] px-6 py-16 sm:px-8">
           <div className="mb-8 flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary" />
@@ -269,7 +269,7 @@ export function ArchitectureCatalog({
               <Link
                 key={lp.title}
                 href={lp.href}
-                className="group rounded-2xl border border-border bg-card p-6 shadow-[0_2px_10px_var(--shadow-soft)] transition hover:border-primary/50 hover:bg-accent/50 dark:bg-[#17243A]"
+                className="group rounded-2xl border border-border bg-card p-6 shadow-[0_2px_10px_var(--shadow-soft)] transition hover:border-primary/50 hover:bg-accent/50"
               >
                 <h3 className="font-semibold text-foreground group-hover:text-primary">
                   {lp.title}

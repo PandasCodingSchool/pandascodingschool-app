@@ -1,11 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import {
+  ArchitectureSeoGuide,
+  ArchitectureSeoHeader,
+} from "@/components/explorer/architecture-seo-guide";
 import { WorkspaceClientLoader } from "@/components/explorer/workspace-loader";
 import {
   getAllArchitectures,
   getArchitectureBySlug,
 } from "@/lib/architectures";
 import { siteConfig } from "@/lib/config";
+import {
+  getArchitectureExplorerJsonLd,
+  getBreadcrumbJsonLd,
+  getFAQJsonLd,
+} from "@/lib/json-ld";
 import {
   buildPageTitle,
   fitMetaDescription,
@@ -64,5 +73,38 @@ export default async function ArchitectureWorkspacePage({
   const arch = getArchitectureBySlug(slug);
   if (!arch) notFound();
 
-  return <WorkspaceClientLoader architecture={arch} />;
+  const breadcrumbJsonLd = getBreadcrumbJsonLd([
+    { name: "Home", url: "/" },
+    { name: "Architecture Explorer", url: "/devops/architecture-explorer" },
+    { name: arch.title, url: `/devops/architecture-explorer/${arch.slug}` },
+  ]);
+  const learningResourceJsonLd = getArchitectureExplorerJsonLd(arch);
+  const faqJsonLd =
+    arch.interviewQuestions.length > 0
+      ? getFAQJsonLd(arch.interviewQuestions)
+      : null;
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(learningResourceJsonLd),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
+      <ArchitectureSeoHeader architecture={arch} />
+      <WorkspaceClientLoader architecture={arch} />
+      <ArchitectureSeoGuide architecture={arch} />
+    </>
+  );
 }

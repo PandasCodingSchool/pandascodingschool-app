@@ -1,6 +1,6 @@
 ---
 title: "Claude Managed Agents on Bedrock: Preview Guide for Builders"
-description: "AWS previewed Claude Managed Agents on Bedrock with no extra service fee, keeping tools in your account under IAM roles. See architecture, limits, and setup."
+description: "AWS previewed Claude Managed Agents on Bedrock with no extra orchestrator fee, keeping tools in your account under IAM roles. Architecture & setup."
 excerpt: "Hand the Claude agent loop to AWS while keeping tool execution, IAM permissions, and audit trails in your own account."
 date: "2026-12-01"
 updated: "2026-12-12"

@@ -105,10 +105,11 @@ LangGraph itself is free and open source. You pay for the LLM calls you make. La
 
 ## Pros and Cons in Practice
 
-LangGraph rewards you when your workflow has loops, retries or human approval. The cost is a steeper learning curve than a plain prompt chain, and debugging a large graph is easier with tracing turned on. If your task is a single LLM call, skip it.
+LangGraph rewards you when your workflow needs loops, retries, checkpointed state, or human approval. The tradeoff is a steeper learning curve than a plain prompt chain, plus additional orchestration boilerplate when debugging large graphs. If your task is a single linear prompt-and-response call, skip the graph machinery and use a direct model SDK instead.
 
-## Learn More
+## Official Docs & Learn More
 
+- Official documentation: [LangGraph Docs](https://langchain-ai.github.io/langgraph/)
 - Hands-on walkthrough: [LangGraph tutorial: build a stateful AI agent](/blog/langgraph-tutorial-build-stateful-ai-agent)
 - Designing agents for real traffic: [Production AI agent architecture](/blog/production-ai-agent-architecture)
 - Practice the building blocks: [Chunk text for RAG](/challenges/chunk-text-for-rag), [Parse LLM JSON](/challenges/parse-llm-json) and [Trim chat history](/challenges/trim-chat-history)

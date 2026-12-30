@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-labelledby="title">
+  <title id="title">Latency vs Throughput, p50/p95/p99 Percentiles, and Availability Nines Downtime Comparison</title>
+  <rect width="1120" height="420" rx="22" fill="#F5F4EF" stroke="#DEDBD2" stroke-width="2"/>
+  <rect width="1120" height="8" rx="4" fill="#FFC94F"/>
+  <text x="560" y="48" text-anchor="middle" fill="#1A1916" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="800">Performance Math: Latency, Percentiles &amp; Availability Nines</text>
+
+  <!-- Left Panel: Latency vs Throughput + Tail Percentiles -->
+  <rect x="34" y="76" width="516" height="310" rx="18" fill="#FFFFFF" stroke="#DEDBD2" stroke-width="2"/>
+  <rect x="54" y="96" width="186" height="28" rx="8" fill="#FFC94F" stroke="#E7B43E" stroke-width="1.5"/>
+  <text x="147" y="115" text-anchor="middle" fill="#17150E" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800">01 · LATENCY &amp; TAIL</text>
+
+  <text x="54" y="150" fill="#1A1916" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="700">Latency = time for 1 request · Throughput = requests/sec</text>
+
+  <!-- Percentile Bar Chart -->
+  <text x="54" y="188" fill="#44423C" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">p50 (median)</text>
+  <rect x="178" y="172" width="120" height="22" rx="6" fill="#DCFCE7" stroke="#047857" stroke-width="1.5"/>
+  <text x="310" y="188" fill="#047857" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">45 ms (typical user)</text>
+
+  <text x="54" y="228" fill="#44423C" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">p95</text>
+  <rect x="178" y="212" width="210" height="22" rx="6" fill="#FFF3D2" stroke="#E7B43E" stroke-width="1.5"/>
+  <text x="398" y="228" fill="#8A5A00" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">190 ms</text>
+
+  <text x="54" y="268" fill="#44423C" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">p99 (slowest 1%)</text>
+  <rect x="178" y="252" width="318" height="22" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5"/>
+  <text x="54" y="294" fill="#B91C1C" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">850 ms+ (GC pause / DB lock / cold cache — hidden by mean!)</text>
+
+  <rect x="54" y="314" width="476" height="52" rx="12" fill="#131317"/>
+  <text x="292" y="345" text-anchor="middle" fill="#FFC94F" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">Average lies: track p95 &amp; p99 to catch bad user experience</text>
+
+  <!-- Right Panel: Availability Nines & Estimation -->
+  <rect x="570" y="76" width="516" height="310" rx="18" fill="#FFFFFF" stroke="#DEDBD2" stroke-width="2"/>
+  <rect x="590" y="96" width="214" height="28" rx="8" fill="#17150E"/>
+  <text x="697" y="115" text-anchor="middle" fill="#FFC94F" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800">02 · AVAILABILITY NINES</text>
+
+  <!-- Availability Rows -->
+  <rect x="590" y="142" width="476" height="40" rx="10" fill="#ECEAE3"/>
+  <text x="608" y="167" fill="#1A1916" font-family="JetBrains Mono, monospace" font-size="14" font-weight="800">99% (two 9s)</text>
+  <text x="1048" y="167" text-anchor="end" fill="#B91C1C" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">~3.65 days/yr down</text>
+
+  <rect x="590" y="192" width="476" height="40" rx="10" fill="#FFF3D2" stroke="#E7B43E" stroke-width="1.5"/>
+  <text x="608" y="217" fill="#17150E" font-family="JetBrains Mono, monospace" font-size="14" font-weight="800">99.9% (three 9s)</text>
+  <text x="1048" y="217" text-anchor="end" fill="#8A5A00" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">~8.77 hours/yr down</text>
+
+  <rect x="590" y="242" width="476" height="40" rx="10" fill="#DCFCE7" stroke="#047857" stroke-width="1.5"/>
+  <text x="608" y="267" fill="#1A1916" font-family="JetBrains Mono, monospace" font-size="14" font-weight="800">99.99% (four 9s)</text>
+  <text x="1048" y="267" text-anchor="end" fill="#047857" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">~52.6 mins/yr down</text>
+
+  <!-- Quick Estimation Card -->
+  <rect x="590" y="298" width="476" height="68" rx="12" fill="#131317"/>
+  <text x="608" y="324" fill="#ECEAE6" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">ESTIMATION SHORTCUT (1 day = 86,400 sec ≈ 10⁵ sec)</text>
+  <text x="608" y="349" fill="#FFC94F" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700">10M req/day ÷ 10⁵ ≈ 100 RPS avg · Peak ≈ 300–500 RPS</text>
+</svg>

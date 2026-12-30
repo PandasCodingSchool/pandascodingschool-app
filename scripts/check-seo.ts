@@ -168,6 +168,15 @@ function checkSitemapAndRobots(failures: { route: string; issues: string[] }[]):
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     const offHost = locs.filter((l) => !l.startsWith(`${SITE_URL}/`) && l !== SITE_URL);
     if (offHost.length) issues.push(`sitemap has ${offHost.length} <loc> not on ${SITE_URL}: ${offHost[0]}`);
+    for (const requiredExplorerPath of [
+      "/devops/architecture-explorer",
+      "/devops/architecture-explorer/kubernetes-cluster",
+      "/devops/architecture-explorer/docker-engine",
+    ]) {
+      if (!locs.includes(`${SITE_URL}${requiredExplorerPath}`)) {
+        issues.push(`sitemap missing published Architecture Explorer route: ${requiredExplorerPath}`);
+      }
+    }
     if (issues.length) failures.push({ route: "/sitemap.xml", issues });
   } else {
     failures.push({ route: "/sitemap.xml", issues: ["sitemap.xml.body not found in build output"] });
@@ -252,6 +261,8 @@ function main(): void {
     .sort();
 
   const failures: { route: string; issues: string[] }[] = [];
+  const seenTitles = new Map<string, string>();
+  const seenDescs = new Map<string, string>();
 
   for (const file of htmlFiles) {
     const rel = path.relative(APP_OUT, file);
@@ -264,6 +275,8 @@ function main(): void {
     const ogImage = getMeta(html, "property", "og:image");
     const hasKeywords = /<meta\s+name="keywords"/i.test(html);
     const robotsMatches = html.match(/<meta\s+name="(?:robots|googlebot)"/gi) || [];
+    const robotsContent = getMeta(html, "name", "robots") ?? "";
+    const isNoindex = /noindex/i.test(robotsContent);
 
     const issues: string[] = [];
     if (!title) {
@@ -271,12 +284,38 @@ function main(): void {
     } else {
       if (title.length > 60) issues.push(`title too long (${title.length} > 60): "${title}"`);
       if (title.endsWith("...")) issues.push(`title is truncated with "...": "${title}"`);
+      if (!isNoindex) {
+        const prev = seenTitles.get(title);
+        if (prev) issues.push(`duplicate <title> shared with ${prev}: "${title}"`);
+        else seenTitles.set(title, route);
+      }
     }
 
     if (!desc) {
       issues.push("missing meta description");
-    } else if (desc.length < 120 || desc.length > 160) {
-      issues.push(`description length ${desc.length} outside 120..160`);
+    } else {
+      if (desc.endsWith("...")) issues.push(`description is truncated with "...": "${desc}"`);
+      if (desc.length < 120 || desc.length > 160) {
+        issues.push(`description length ${desc.length} outside 120..160`);
+      }
+      if (!isNoindex) {
+        const prev = seenDescs.get(desc);
+        if (prev) issues.push(`duplicate description shared with ${prev}`);
+        else seenDescs.set(desc, route);
+      }
+    }
+
+    const h1Count = (html.match(/<h1[\s>]/gi) || []).length;
+    if (h1Count !== 1 && !isNoindex) {
+      issues.push(`expected exactly 1 <h1> on indexable page (found ${h1Count})`);
+    }
+
+    for (const block of getJsonLdBlocks(html)) {
+      if (block.error) {
+        issues.push(`invalid JSON-LD block: ${block.error}`);
+      } else if (block.raw.includes('"AggregateRating"')) {
+        issues.push("synthetic AggregateRating JSON-LD found (use single Review/Rating)");
+      }
     }
 
     if (!canonical) {

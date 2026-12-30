@@ -22,6 +22,9 @@ export async function generateMetadata({
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await params;
+  const matches = getAllTools().filter(
+    (tool) => tool.category.toLowerCase().replace(/\s+/g, "-") === category
+  );
   const label = category.replace(/-/g, " ");
   const rawTitle = `${label.charAt(0).toUpperCase() + label.slice(1)} AI Tools`;
   const title = buildPageTitle(rawTitle);
@@ -34,6 +37,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    ...(matches.length < 2 ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: url },
     openGraph: {
       siteName: siteConfig.name,

@@ -10,9 +10,9 @@ function Callout({
   type?: "info" | "warning" | "tip";
 }) {
   const styles = {
-    info: "border-blue-500/30 bg-blue-500/5 text-blue-200",
-    warning: "border-yellow-500/30 bg-yellow-500/5 text-yellow-200",
-    tip: "border-green-500/30 bg-green-500/5 text-green-200",
+    info: "border-blue-600/30 bg-blue-500/10 text-blue-950 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-100",
+    warning: "border-amber-600/35 bg-amber-500/10 text-amber-950 dark:border-yellow-500/35 dark:bg-yellow-500/10 dark:text-yellow-100",
+    tip: "border-emerald-600/30 bg-emerald-500/10 text-emerald-950 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-100",
   };
 
   return (
@@ -147,8 +147,9 @@ export const mdxComponents: MDXComponents = {
     <img
       src={src}
       alt={alt || ""}
-      className="my-8 w-full rounded-xl border border-border shadow-md"
+      className="my-8 h-auto w-full rounded-xl border border-border shadow-md"
       loading="lazy"
+      decoding="async"
       {...props}
     />
   ),

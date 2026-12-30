@@ -1,7 +1,7 @@
 ---
 title: "7 Design Patterns Every Developer Should Know"
 date: "2026-06-02"
-excerpt: "Design patterns are proven solutions to common software design problems. Learn 7 essential patterns: Singleton, Factory, Builder, Facade, Adapter, Strategy, and Observer."
+excerpt: "Learn 7 essential software design patterns—Singleton, Factory, Builder, Facade, Adapter, Strategy, and Observer—with clear examples and use cases."
 author: "Panda Coding School"
 category: "Tutorials"
 tags:
@@ -40,24 +40,24 @@ Let's dive in.
 
 ---
 
-# 1. Singleton Pattern
+## 1. Singleton Pattern
 
-## What is it?
+### What is it?
 
 The Singleton Pattern ensures that a class has only one instance throughout the application and provides a global access point to it.
 
-## Real-World Example
+### Real-World Example
 
 Imagine a printer manager in an office. You don't want every employee creating their own printer controller. Instead, everyone should use the same printer manager instance.
 
-## When to Use
+### When to Use
 
 - Database connections
 - Logging services
 - Configuration managers
 - Cache managers
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 class Database {
@@ -84,7 +84,7 @@ const db2 = Database.getInstance();
 console.log(db1 === db2); // true
 ```
 
-## Benefits
+### Benefits
 
 - Prevents multiple instances
 
@@ -94,27 +94,27 @@ console.log(db1 === db2); // true
 
 ---
 
-# 2. Factory Pattern
+## 2. Factory Pattern
 
-## What is it?
+### What is it?
 
 The Factory Pattern creates objects without exposing the object creation logic to the client.
 
 Instead of using `new` everywhere, we delegate object creation to a factory.
 
-## Real-World Example
+### Real-World Example
 
 Think about ordering food from a restaurant.
 
 You simply ask for a pizza. The kitchen decides how to prepare it. You don't care about the cooking process.
 
-## When to Use
+### When to Use
 
 - Multiple object types
 - Complex object creation
 - Plugin systems
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 interface Notification {
@@ -153,7 +153,7 @@ const notification = NotificationFactory.create("email");
 notification.send("Welcome!");
 ```
 
-## Benefits
+### Benefits
 
 - Loose coupling
 
@@ -163,15 +163,15 @@ notification.send("Welcome!");
 
 ---
 
-# 3. Builder Pattern
+## 3. Builder Pattern
 
-## What is it?
+### What is it?
 
 The Builder Pattern helps create complex objects step by step.
 
 Instead of passing dozens of constructor parameters, we build the object gradually.
 
-## Real-World Example
+### Real-World Example
 
 Ordering a custom burger.
 
@@ -185,13 +185,13 @@ You choose:
 
 The burger is built piece by piece.
 
-## When to Use
+### When to Use
 
 - Objects with many optional fields
 - Complex configurations
 - Fluent APIs
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 class User {
@@ -233,7 +233,7 @@ const user = new UserBuilder()
   .build();
 ```
 
-## Benefits
+### Benefits
 
 - Readable code
 
@@ -243,15 +243,15 @@ const user = new UserBuilder()
 
 ---
 
-# 4. Facade Pattern
+## 4. Facade Pattern
 
-## What is it?
+### What is it?
 
 The Facade Pattern provides a simple interface to a complex subsystem.
 
 It hides complexity and exposes only what the client needs.
 
-## Real-World Example
+### Real-World Example
 
 A car dashboard.
 
@@ -263,7 +263,7 @@ You start a car with a single button, but behind the scenes:
 
 The dashboard acts as a facade.
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 class CPU {
@@ -300,7 +300,7 @@ const computer = new ComputerFacade();
 computer.startComputer();
 ```
 
-## Benefits
+### Benefits
 
 - Simplifies APIs
 
@@ -310,27 +310,27 @@ computer.startComputer();
 
 ---
 
-# 5. Adapter Pattern
+## 5. Adapter Pattern
 
-## What is it?
+### What is it?
 
 The Adapter Pattern allows incompatible interfaces to work together.
 
 It acts as a translator between two systems.
 
-## Real-World Example
+### Real-World Example
 
 A travel adapter.
 
 Your charger may have a different plug type, but the adapter lets it work in another country's socket.
 
-## When to Use
+### When to Use
 
 - Third-party integrations
 - Legacy system migration
 - API compatibility
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 class OldPaymentGateway {
@@ -356,7 +356,7 @@ const processor = new PaymentAdapter(new OldPaymentGateway());
 processor.pay(1000);
 ```
 
-## Benefits
+### Benefits
 
 - Reuse existing code
 
@@ -366,15 +366,15 @@ processor.pay(1000);
 
 ---
 
-# 6. Strategy Pattern
+## 6. Strategy Pattern
 
-## What is it?
+### What is it?
 
 The Strategy Pattern allows us to define multiple algorithms and switch between them dynamically.
 
 Instead of writing large conditional statements, we encapsulate each behavior separately.
 
-## Real-World Example
+### Real-World Example
 
 Google Maps.
 
@@ -386,7 +386,7 @@ You can choose:
 
 The destination remains the same, but the route calculation strategy changes.
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 interface PaymentStrategy {
@@ -418,7 +418,7 @@ const payment = new PaymentContext(new UpiPayment());
 payment.process(500);
 ```
 
-## Benefits
+### Benefits
 
 - Eliminates large if-else chains
 
@@ -428,28 +428,28 @@ payment.process(500);
 
 ---
 
-# 7. Observer Pattern
+## 7. Observer Pattern
 
-## What is it?
+### What is it?
 
 The Observer Pattern defines a one-to-many relationship between objects.
 
 When one object changes state, all dependent objects are automatically notified.
 
-## Real-World Example
+### Real-World Example
 
 YouTube subscriptions.
 
 When a creator uploads a new video, all subscribers receive notifications automatically.
 
-## When to Use
+### When to Use
 
 - Event systems
 - Notifications
 - Real-time updates
 - State management
 
-## Example (TypeScript)
+### Example (TypeScript)
 
 ```typescript
 interface Observer {
@@ -485,13 +485,13 @@ channel.subscribe(new Subscriber("Bob"));
 channel.notify("New Design Pattern Video Uploaded!");
 ```
 
-## Try It Yourself
+### Try It Yourself
 
 Edit the code and press Run.
 
 <TryIt snippet="observer.ts" />
 
-## Benefits
+### Benefits
 
 - Loose coupling
 
@@ -501,7 +501,7 @@ Edit the code and press Run.
 
 ---
 
-# Final Thoughts
+## Final Thoughts
 
 Design patterns are not magic solutions, and they shouldn't be applied everywhere. However, understanding them will help you recognize common design problems and solve them in a structured way.
 
@@ -519,6 +519,6 @@ If you're just starting your software engineering journey, focus on understandin
 
 You'll encounter these patterns in frameworks like Angular, React, Spring Boot, NestJS, Django, and many enterprise applications.
 
-The best way to learn design patterns is not by memorizing definitions, but by implementing them in real projects. Start identifying repetitive problems in your codebase and see where these patterns can simplify your design.
+The best way to learn design patterns is not by memorizing definitions, but by implementing them in real projects. Put the Observer pattern into practice right away in our [Build an Event Bus (Observer Pattern) challenge](/challenges/event-bus-observer), then continue with [SOLID principles explained](/blog/solid-principles-explained) to see how these patterns stay maintainable at scale.
 
 Happy Coding! 🚀

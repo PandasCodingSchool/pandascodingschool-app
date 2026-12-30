@@ -3,7 +3,7 @@ title: "Kafka vs RabbitMQ: Which Should You Choose? (With Code Examples)"
 seoTitle: "Kafka vs RabbitMQ: Which to Choose?"
 date: "2026-12-06"
 updated: "2026-12-06"
-excerpt: "Kafka vs RabbitMQ explained in plain English: how each works, where each shines, side-by-side Node.js code, and a simple decision guide for event-driven microservices."
+excerpt: "Kafka vs RabbitMQ explained in plain English: architecture differences, message replay vs routing, Node.js examples, and when to choose each broker."
 author: "Panda Coding School"
 category: "Architecture"
 tags:
@@ -42,7 +42,7 @@ If you're new to the Kafka side, our [Kafka event-driven architecture guide](/bl
 
 ---
 
-# The Short Answer
+## The Short Answer
 
 | If you need... | Reach for |
 | --- | --- |
@@ -57,7 +57,7 @@ Now let's understand *why*.
 
 ---
 
-# The Core Difference: A Mailbox vs a Logbook
+## The Core Difference: A Mailbox vs a Logbook
 
 Here's the mental model I use.
 
@@ -79,9 +79,9 @@ That single difference explains almost everything else.
 
 ---
 
-# How Each One Works
+## How Each One Works
 
-## RabbitMQ in a nutshell
+### RabbitMQ in a nutshell
 
 - **Producers** publish to an **exchange**.
 - The exchange routes messages to **queues** using rules: *direct* (exact key match), *topic* (pattern match like `orders.*`), *fanout* (copy to all queues), or *headers*.
@@ -89,7 +89,7 @@ That single difference explains almost everything else.
 - Messages are **acknowledged**. If a consumer crashes before acking, the message goes back for redelivery.
 - It has handy built-ins: per-message TTL, priorities, dead-letter exchanges and request/reply patterns.
 
-## Kafka in a nutshell
+### Kafka in a nutshell
 
 - Producers write **events** to a **topic**, which is split into **partitions**.
 - The **key** of an event decides its partition, and order is guaranteed *within* a partition.
@@ -99,11 +99,11 @@ That single difference explains almost everything else.
 
 ---
 
-# Side by Side: The Same Scenario in Code
+## Side by Side: The Same Scenario in Code
 
 Imagine an `order.created` event that a payment service needs to handle. Here it is in both tools, using Node.js.
 
-## RabbitMQ with `amqplib`
+### RabbitMQ with `amqplib`
 
 ```bash
 npm install amqplib
@@ -147,7 +147,7 @@ channel.consume("order.created", async (msg) => {
 
 Notice the **`ack`**. Until you call it, RabbitMQ keeps the message and will redeliver it if your worker dies. Add more consumers on the same queue and RabbitMQ shares the work between them, which is why it's so good for job queues.
 
-## Kafka with `kafkajs`
+### Kafka with `kafkajs`
 
 ```bash
 npm install kafkajs
@@ -197,7 +197,7 @@ That's the logbook versus mailbox idea in action.
 
 ---
 
-# Comparison Table
+## Comparison Table
 
 | | RabbitMQ | Kafka |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ Treat throughput claims with care. Real numbers depend on message size, durabili
 
 ---
 
-# When RabbitMQ Is the Better Choice
+## When RabbitMQ Is the Better Choice
 
 - **Background jobs.** Sending emails, resizing images, generating PDFs. Work is handed out, done, and forgotten.
 - **Complex routing.** You want "send `orders.eu.*` here and everything tagged `urgent` there" without writing code. Exchanges are great at this.
@@ -225,7 +225,7 @@ Treat throughput claims with care. Real numbers depend on message size, durabili
 - **Request/reply patterns** between services.
 - **A small team** that wants something simpler to operate.
 
-# When Kafka Is the Better Choice
+## When Kafka Is the Better Choice
 
 - **Event streaming at scale.** Clickstreams, IoT data, logs, metrics.
 - **Replay and reprocessing.** Fix a bug in a consumer, rewind the offset, process again.
@@ -237,7 +237,7 @@ To see how these ideas play out in a full design, read our [event-driven archite
 
 ---
 
-# Can You Use Both?
+## Can You Use Both?
 
 Yes, and plenty of mature systems do. A common split:
 
@@ -248,7 +248,7 @@ Don't add a second system just to follow a trend, though. Every broker you run i
 
 ---
 
-# The Mistakes People Actually Make
+## The Mistakes People Actually Make
 
 **1. Choosing Kafka because it's famous.** If your need is "run this job in the background", Kafka is a lot of machinery for a simple task.
 
@@ -264,7 +264,7 @@ Don't add a second system just to follow a trend, though. Every broker you run i
 
 ---
 
-# A Simple Decision Guide
+## A Simple Decision Guide
 
 Ask these questions in order:
 
@@ -277,7 +277,7 @@ Ask these questions in order:
 
 ---
 
-# Final Thoughts
+## Final Thoughts
 
 Kafka and RabbitMQ aren't rivals so much as different answers to different questions. RabbitMQ asks, "How do I get this message to the right worker?" Kafka asks, "How do I keep a durable history of what happened, and let anyone read it?"
 

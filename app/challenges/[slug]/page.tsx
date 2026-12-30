@@ -42,10 +42,16 @@ export async function generateMetadata({
   const rawTitle = `${challenge.title} - Coding Challenge`;
   const title = buildPageTitle(rawTitle);
   const fullTitle = getRenderedTitle(rawTitle);
-  const description = fitMetaDescription(
-    challenge.excerpt,
-    `Practice this ${challenge.difficulty} ${LANGUAGES[challenge.language]} coding challenge in your browser with automated tests, hints, and a full solution.`
-  );
+  const baseExcerpt = challenge.excerpt.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+  const langName = LANGUAGES[challenge.language];
+  const descCandidates = [
+    `${baseExcerpt}. Practice this ${challenge.difficulty} ${langName} challenge in your browser with tests and hints.`,
+    `${baseExcerpt}. Solve this ${langName} challenge in your browser with tests.`,
+    `${baseExcerpt}. Interactive browser coding challenge with tests.`,
+  ];
+  const description =
+    descCandidates.find((c) => c.length >= 120 && c.length <= 155) ??
+    fitMetaDescription(challenge.excerpt, `Solve this ${langName} challenge in-browser with tests.`);
   const ogImage = `${siteConfig.url}/challenges/${challenge.slug}/opengraph-image`;
 
   return {

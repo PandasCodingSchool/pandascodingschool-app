@@ -102,7 +102,9 @@ Then capture a custom event anywhere: `posthog.capture("signup_clicked", { plan:
 
 ## What PostHog Is Not
 
-PostHog is a product analytics suite, not a search-traffic tool. To see how people find your site, pair it with Google Search Console. Our [guide to the best AI tools in 2026](/blog/best-ai-coding-tools-2026) covers more tools worth adding to your stack.
+PostHog is a product analytics suite, not a search-traffic SEO console. To analyze organic queries, impressions, and crawl coverage, pair it with Google Search Console. Also note that client-side event scripts can be blocked by browser ad blockers unless you configure a reverse proxy route (`/ingest`), and high session-replay volume can run past the free tier if you record every session indiscriminately.
+
+For hands-on integration, follow our [PostHog Next.js App Router setup guide](/blog/posthog-nextjs-setup-guide), read the [official PostHog documentation](https://posthog.com/docs), or browse more developer tools in our [best AI coding tools in 2026 guide](/blog/best-ai-coding-tools-2026).
 
 ## PostHog FAQ
 

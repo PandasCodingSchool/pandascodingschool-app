@@ -2,7 +2,7 @@
   "slug": "docker-engine",
   "title": "Docker Engine & Container Architecture",
   "subtitle": "Docker CLI, dockerd, BuildKit, containerd, runc, OverlayFS Layers & Bridge Networking",
-  "description": "Explore how Docker builds layered OCI images, spawns isolated Linux containers through containerd and runc, manages copy-on-write filesystems, and routes container-to-container traffic.",
+  "description": "Explore Docker architecture interactively: layered OCI images, Docker daemon, containerd, runc, overlay filesystems, and bridge networking flows.",
   "category": "Containers",
   "difficulty": "Beginner",
   "estimatedMinutes": 20,
