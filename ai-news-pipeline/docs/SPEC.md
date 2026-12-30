@@ -98,6 +98,7 @@ For each run, create `output/YYYY-MM-DD/`:
 - `posts/<slug>.md`: one filled template per kept story.
 - `work/<slug>.json`: the structured record and the full extracted text.
 - `social/<slug>/` (when `social.enabled: true`): `slides.json`, `caption.txt`, `carousel.html` (rendered from `templates/social/carousel.html.j2` with Jinja2 autoescape and `StrictUndefined`), and optional `slide-1..3.png` via Playwright. Failures in social generation log an error and never drop the markdown post.
+- **Visual Theme Alignment (`config/settings.yaml` & `carousel.html.j2`):** Matches the Panda Coding School website theme — warm stationery light slides (`#F5F4EF` with subtle dot matrix, `#FFFFFF` cards, `#DEDBD2` hairline borders, `#1A1916` espresso ink, `#8A5A00` kicker text), night-shift dark cover/closing slides (`#131317`, `#ECEAE6` text), and golden bamboo primary accents (`#FFC94F` fill with `#17150E` text). Vertical reels built by `ainews.reel` inherit these exact tokens.
 - `run.log`: sources fetched, errors, timings.
 
 ### FR10 CLI

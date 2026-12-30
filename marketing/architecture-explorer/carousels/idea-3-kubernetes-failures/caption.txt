@@ -1,0 +1,11 @@
+Understanding Kubernetes clicks fast once you can pause packet flows and break Worker Nodes on demand.
+
+In the Kubernetes Architecture Explorer:
+1. Click Control Plane vs Worker Node 1 / 2 to isolate each boundary
+2. Step through Client -> Load Balancer -> Ingress -> Service -> Pod
+3. Simulate Node 2 failure, CPU HPA scaling & OOMKilled (Exit 137)
+4. Practice real `kubectl` checks and system design interview questions
+
+Comment K8S and try the interactive cluster right in your browser.
+
+#Kubernetes #K8s #DevOps #CloudNative #SRE #SystemDesign #PandaCodingSchool

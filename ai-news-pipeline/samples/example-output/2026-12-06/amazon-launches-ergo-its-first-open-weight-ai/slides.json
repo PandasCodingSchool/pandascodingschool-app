@@ -12,6 +12,12 @@
     },
     "date": "Dec 6, 2026"
   },
+  "shock": {
+    "title": "The Headline Number",
+    "label": "PER MILLION INPUT TOKENS",
+    "value": "$1",
+    "subtitle": "Amazon introduced Ergo, an open-weights reasoning model for coding and agents."
+  },
   "facts": {
     "subject": "Amazon launches Ergo, its first open-weight AI model",
     "rows": [
@@ -70,6 +76,52 @@
           }
         ],
         "value": "more than 400 output tokens per second"
+      }
+    ]
+  },
+  "contrast": {
+    "title": "Previous Approach vs. Amazon launches Ergo, its first…",
+    "old": {
+      "kicker": "LEGACY WORKFLOW",
+      "heading": "Manual & Fragmented",
+      "bullets": [
+        "Glue code: Custom wrappers maintained per provider",
+        "Slow iteration: Polling loops and manual checks",
+        "Unclear limits: Quotas discovered only in production"
+      ]
+    },
+    "new": {
+      "kicker": "WHAT CHANGED",
+      "heading": "Amazon introduced Ergo, an open-weights…",
+      "bullets": [
+        "Size: 1.1T parameters",
+        "Context window: 1M tokens",
+        "Pricing: $1 per million input tokens"
+      ]
+    }
+  },
+  "playbook": {
+    "title": "Builder Playbook: 4 Key Checks",
+    "cards": [
+      {
+        "kicker": "01 // OPEN-WEIGHTS",
+        "title": "Open Weights",
+        "desc": "Open weights: you can download it and run it yourself."
+      },
+      {
+        "kicker": "02 // AWS",
+        "title": "Aws",
+        "desc": "Useful if you build or deploy on AWS."
+      },
+      {
+        "kicker": "03 // SIZE",
+        "title": "1.1T",
+        "desc": "parameters"
+      },
+      {
+        "kicker": "04 // CONTEXT WINDOW",
+        "title": "1M",
+        "desc": "tokens"
       }
     ]
   },

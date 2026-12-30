@@ -272,6 +272,11 @@ def _score_and_flag(
             score += aud.developer_lead_bonus
         elif any(_contains(t, f"{title_f} {lead_f}") for t in aud.consumer_terms):
             score -= aud.consumer_penalty
+        if settings.scoring.trending_bonus and (
+            any(i.kind == "trends" for i in story.items)
+            or any(_contains(t, f"{title_f} {lead_f}") for t in settings.scoring.trending_tags)
+        ):
+            score += settings.scoring.trending_bonus
     if story.breaking:
         score += settings.breaking.bonus
     if story.launch:

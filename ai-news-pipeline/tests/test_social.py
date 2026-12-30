@@ -343,15 +343,15 @@ def test_check_caption_limits():
     assert any("30" in p for p in tag_probs)
 
 
-def test_html_escapes_script_and_has_exactly_three_slides(settings):
+def test_html_escapes_script_and_renders_six_editorial_slides(settings):
     rec = sample_record(title="Alert <script>alert('xss')</script> launch")
     slides = build_slides(rec, settings)
     html = render_carousel_html(slides, settings)
 
     assert "<script>alert" not in html
     assert "&lt;script&gt;" in html
-    assert html.count('<section class="slide"') == 3
-    for idx in (1, 2, 3):
+    assert html.count('<section class="slide') == 6
+    for idx in range(1, 7):
         assert f'id="slide-{idx}"' in html
 
 
@@ -374,12 +374,13 @@ def test_theme_values_base64_logo_cropped_watermark_and_bad_logo_ignored(setting
     assert "data:image/png;base64," in html
     assert 'class="watermark-wrap"' in html
     assert 'class="watermark-logo"' in html
-    assert "PANDA" not in html
+    assert "PANDA CODING SCHOOL // NEW RELEASE" in html
+    assert "PANDA" not in html.replace("PANDA CODING SCHOOL // NEW RELEASE", "")
 
     settings.social.logo_path = "does-not-exist.png"
     html_missing = render_carousel_html(slides, settings, root=tmp_path)
     assert "data:image/png;base64," not in html_missing
-    assert settings.social.brand_name in html_missing
+    assert settings.social.brand_name.upper() in html_missing
 
 
 def test_write_edit_slides_json_and_rerender_via_cli(settings, tmp_path, capsys):
@@ -417,7 +418,7 @@ def test_png_render_when_playwright_is_installed(settings, tmp_path):
     pytest.importorskip("playwright")
     social_dir = tmp_path / "social" / "amazon-launches-ergo"
     pngs = write_social_bundle(sample_record(), settings, social_dir, images=True)
-    assert len(pngs) == 3
+    assert len(pngs) == 6
     for png in pngs:
         raw = png.read_bytes()
         assert raw[:8] == b"\x89PNG\r\n\x1a\n"
@@ -425,7 +426,7 @@ def test_png_render_when_playwright_is_installed(settings, tmp_path):
         assert (width, height) == (settings.social.width, settings.social.height)
 
 
-def test_pipeline_writes_social_for_kept_posts_and_respects_disabled_flag(
+def test_pipeline_writes_coupled_topic_folder_and_respects_disabled_flag(
     settings, sources, routes, tmp_path, monkeypatch
 ):
     fetcher = make_fetcher(settings, routes)
@@ -439,10 +440,12 @@ def test_pipeline_writes_social_for_kept_posts_and_respects_disabled_flag(
     )
     assert len(result.posts) == 1
     slug = result.posts[0].record["slug"]
-    sdir = result.out_dir / "social" / slug
-    assert (sdir / "slides.json").is_file()
-    assert (sdir / "caption.txt").is_file()
-    assert (sdir / "carousel.html").is_file()
+    topic_dir = result.out_dir / slug
+    assert (topic_dir / "post.md").is_file()
+    assert (topic_dir / "work.json").is_file()
+    assert (topic_dir / "slides.json").is_file()
+    assert (topic_dir / "caption.txt").is_file()
+    assert (topic_dir / "carousel.html").is_file()
 
     def broken_bundle(*args, **kwargs):
         raise RuntimeError("disk quota")
@@ -457,7 +460,7 @@ def test_pipeline_writes_social_for_kept_posts_and_respects_disabled_flag(
         run_date=date(2026, 12, 6),
         output_root=out2,
     )
-    assert (res2.out_dir / "posts" / f"{slug}.md").is_file()
+    assert (res2.out_dir / slug / "post.md").is_file()
     assert any("social" in err for err in res2.errors)
 
     settings.social.enabled = False
@@ -470,4 +473,5 @@ def test_pipeline_writes_social_for_kept_posts_and_respects_disabled_flag(
         run_date=date(2026, 12, 6),
         output_root=out3,
     )
-    assert not (res3.out_dir / "social").exists()
+    assert (res3.out_dir / slug / "post.md").is_file()
+    assert not (res3.out_dir / slug / "carousel.html").exists()

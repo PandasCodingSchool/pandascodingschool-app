@@ -1,0 +1,11 @@
+Static DevOps diagrams only show where the boxes sit. They never show what breaks at 2 AM.
+
+We built the Panda Architecture Explorer for Kubernetes & Docker so you can:
+1. Isolate Control Plane, Worker Nodes, Engine & Storage with one click
+2. Step through Request Traffic and `docker run` flows live
+3. Break memory caps in the Simulator to trigger real `OOMKilled (Exit 137)` events
+4. Copy real YAML, Dockerfiles, CLI debug commands, and interview answers
+
+Comment LAB and I'll send the direct link to try both workspaces free.
+
+#DevOps #Kubernetes #Docker #CloudEngineering #SoftwareEngineering #SystemDesign #PandaCodingSchool

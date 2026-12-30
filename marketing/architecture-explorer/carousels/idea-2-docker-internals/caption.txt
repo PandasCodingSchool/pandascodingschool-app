@@ -1,0 +1,11 @@
+Every engineer runs `docker build` and `docker run`—almost nobody visualizes what sits underneath `dockerd`.
+
+Inside our interactive Docker Explorer you can trace:
+- `docker CLI` -> `dockerd` -> `BuildKit` DAG cache
+- `containerd` -> `runc` (Linux namespaces + cgroups) -> `containerd-shim`
+- Immutable SHA256 layers vs thin R/W OverlayFS vs Named Volumes
+- Container-to-container discovery via Embedded DNS (`127.0.0.11`)
+
+Comment DOCKER to explore all 19 components interactively.
+
+#Docker #Containers #DevOps #Linux #BackendEngineering #SoftwareDeveloper #PandaCodingSchool

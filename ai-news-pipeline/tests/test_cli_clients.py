@@ -43,7 +43,7 @@ def test_cli_run_then_validate(cfg, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "1 kept" in out and "digest.md" in out
     day = tmp_path / "out" / "2026-12-06"
-    assert (day / "digest.md").is_file() and list((day / "posts").glob("*.md"))
+    assert (day / "digest.md").is_file() and list(day.glob("*/post.md"))
 
     assert cli.main(["validate", str(day)]) == 0                     # warnings only
     assert cli.main(["validate", str(day), "--strict"]) == 1         # TODOs fail in strict mode

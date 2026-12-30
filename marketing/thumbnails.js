@@ -11,7 +11,7 @@ const sharp = require("sharp");
 const root = path.resolve(__dirname, "..");
 const out = path.join(root, "public/assets");
 
-const C = { ink: "#2f3437", green: "#6a9480", mint: "#b8d8c8", deep: "#55746b", tan: "#d8bb86", slate: "#5a7a84", line: "#6a9480", bg: "#f6f5ee" };
+const C = { ink: "#1A1916", green: "#8A5A00", mint: "#FFC94F", deep: "#8A5A00", tan: "#FFE49E", slate: "#44423C", line: "#E7B43E", bg: "#F5F4EF", card: "#FFFFFF", dot: "rgba(26,25,22,0.09)" };
 
 const node = (x, y, w, h, label, fill = "#fff", color = C.ink) =>
   `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${fill}" stroke="${C.line}" stroke-width="3"/>
@@ -107,8 +107,8 @@ const posts = [
 
 const html = (p, panda) => `<!doctype html><meta charset="utf-8"><style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1200px;height:675px;overflow:hidden;background:${C.bg};font-family:Inter,system-ui,sans-serif;position:relative}
-.pill{position:absolute;left:66px;top:62px;background:${C.mint};color:${C.ink};font-weight:800;font-size:22px;letter-spacing:1.5px;padding:14px 26px;border-radius:99px}
+body{width:1200px;height:675px;overflow:hidden;background:${C.bg};background-image:radial-gradient(${C.dot} 1.5px,transparent 1.5px);background-size:24px 24px;border-top:10px solid ${C.mint};font-family:Inter,system-ui,sans-serif;position:relative}
+.pill{position:absolute;left:66px;top:62px;background:${C.mint};border:2px solid ${C.line};color:#17150E;font-weight:800;font-size:22px;letter-spacing:1.5px;padding:14px 26px;border-radius:99px}
 h1{position:absolute;z-index:2;left:66px;top:140px;font-size:var(--fs);line-height:1.02;font-weight:900;letter-spacing:-2px;color:${C.ink}}
 h1 span{display:block;color:${C.green}}
 .sub{position:absolute;z-index:2;white-space:nowrap;left:68px;top:395px;font-size:28px;color:${C.ink};font-weight:500;max-width:520px}

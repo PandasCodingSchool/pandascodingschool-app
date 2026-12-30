@@ -14,43 +14,43 @@ const H = 1350;
 
 const css = (avatar) => `
 * { margin:0; padding:0; box-sizing:border-box; }
-body { width:${W}px; height:${H}px; overflow:hidden; color:#2f3437; font-family:Inter,"Ubuntu",system-ui,sans-serif;
-  background:radial-gradient(900px 650px at 100% 0%,rgba(168,213,200,.65),transparent 70%),
-             radial-gradient(900px 700px at 0% 100%,rgba(168,213,200,.45),transparent 70%),#f4f8f5; }
-.page { height:100%; display:flex; flex-direction:column; padding:60px 72px; }
+body { width:${W}px; height:${H}px; overflow:hidden; color:#1A1916; font-family:Inter,"Ubuntu",system-ui,sans-serif;
+  background:radial-gradient(900px 650px at 100% 0%,rgba(255,201,79,.28),transparent 70%),
+             radial-gradient(900px 700px at 0% 100%,rgba(255,201,79,.16),transparent 70%),#F5F4EF; }
+.page { height:100%; display:flex; flex-direction:column; padding:60px 72px; border-top:12px solid #FFC94F; }
 header { display:flex; align-items:center; gap:22px; }
-.avatar { width:104px; height:104px; border-radius:50%; border:4px solid #6a9480; background:#fff url(${avatar}) center/cover no-repeat; }
+.avatar { width:104px; height:104px; border-radius:50%; border:4px solid #E7B43E; background:#FFC94F url(${avatar}) center/cover no-repeat; }
 .brand { font-size:31px; font-weight:800; }
-.brand small { display:block; font-size:22px; font-weight:600; color:#4f7d66; margin-top:4px; }
-.step { margin-left:auto; font-size:24px; font-weight:600; color:#4f7d66; background:#fff; border:2px solid #cfe2d9; border-radius:99px; padding:10px 22px; }
+.brand small { display:block; font-size:22px; font-weight:700; color:#8A5A00; margin-top:4px; }
+.step { margin-left:auto; font-size:24px; font-weight:700; color:#17150E; background:#FFC94F; border:2px solid #E7B43E; border-radius:99px; padding:10px 22px; }
 main { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:30px; padding:30px 0; }
-.kicker { font-size:28px; font-weight:800; letter-spacing:5px; text-transform:uppercase; color:#4f7d66; }
+.kicker { font-size:28px; font-weight:800; letter-spacing:5px; text-transform:uppercase; color:#8A5A00; }
 h1 { font-size:80px; line-height:1.08; letter-spacing:-2px; }
-h1 em { font-style:normal; color:#55866e; }
-.sub { font-size:32px; line-height:1.4; color:#4b5358; }
-.card { flex:none; background:#fff; border:2px solid #d5e6dd; border-radius:28px; overflow:hidden; box-shadow:0 14px 34px rgba(60,100,80,.10); }
-.card.code { background:#2b3033; border-color:#2b3033; color:#eef5f1; }
-.bar { display:flex; align-items:center; gap:12px; padding:17px 30px; border-bottom:2px solid #e3eee8; font-size:23px; color:#667379; }
-.code .bar { border-color:#42494d; color:#b4c4bc; }
-.dot { width:16px; height:16px; border-radius:50%; background:#a8d5c8; }
+h1 em { font-style:normal; color:#8A5A00; text-decoration:underline; text-decoration-color:#FFC94F; text-decoration-thickness:8px; }
+.sub { font-size:32px; line-height:1.4; color:#44423C; }
+.card { flex:none; background:#FFFFFF; border:2px solid #DEDBD2; border-radius:28px; overflow:hidden; box-shadow:0 14px 34px rgba(26,25,22,.10); }
+.card.code { background:#131317; border-color:#34333C; color:#ECEAE6; }
+.bar { display:flex; align-items:center; gap:12px; padding:17px 30px; border-bottom:2px solid #ECEAE3; font-size:23px; color:#6B685F; }
+.code .bar { border-color:#34333C; color:#B3B0AC; }
+.dot { width:16px; height:16px; border-radius:50%; background:#FFC94F; }
 .bar span { margin-left:12px; }
 pre { padding:24px 36px; font:26px/1.55 "JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",monospace; }
-.k { color:#a8d5c8; font-weight:700; } .f { color:#7fd1ae; } .c { color:#93a29b; } .n { color:#f2d58a; }
+.k { color:#FFC94F; font-weight:700; } .f { color:#34D399; } .c { color:#8E8A96; } .n { color:#FFD87A; }
 .chips { display:flex; flex-wrap:wrap; gap:18px; }
-.chip { font-size:28px; font-weight:700; padding:12px 28px; border-radius:99px; background:#4f7d66; color:#fff; border:2px solid #4f7d66; }
-.chip.p { background:#fff; color:#3f6954; border-color:#8fbca8; }
-.row { display:flex; align-items:center; gap:22px; padding:17px 32px; border-bottom:2px solid #eaf2ee; font-size:28px; }
+.chip { font-size:28px; font-weight:700; padding:12px 28px; border-radius:99px; background:#FFC94F; color:#17150E; border:2px solid #E7B43E; }
+.chip.p { background:#FFFFFF; color:#1A1916; border-color:#DEDBD2; }
+.row { display:flex; align-items:center; gap:22px; padding:17px 32px; border-bottom:2px solid #ECEAE3; font-size:28px; }
 .row:last-child { border-bottom:0; }
 .mark { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-size:26px; font-weight:800; flex:none; }
-.ok { background:#dcefe5; color:#2f7a55; } .no { background:#fbe3e1; color:#c0453b; }
-.row small { display:block; font:22px/1.6 "Ubuntu Mono","DejaVu Sans Mono",monospace; color:#667379; margin-top:6px; }
+.ok { background:#DCFCE7; color:#047857; } .no { background:#FEE2E2; color:#B91C1C; }
+.row small { display:block; font:22px/1.6 "JetBrains Mono","Ubuntu Mono","DejaVu Sans Mono",monospace; color:#6B685F; margin-top:6px; }
 .tiles { display:grid; grid-template-columns:1fr; gap:24px; }
 .tile { display:flex; gap:30px; align-items:center; padding:36px; }
-.icon { width:96px; height:96px; border-radius:24px; display:grid; place-items:center; font-size:50px; flex:none; background:#dcefe5; }
+.icon { width:96px; height:96px; border-radius:24px; display:grid; place-items:center; font-size:50px; flex:none; background:#FFF3D2; border:2px solid #E7B43E; }
 .tile b { display:block; font-size:36px; }
-.tile p { font-size:27px; color:#667379; margin-top:8px; }
-footer { display:flex; justify-content:space-between; align-items:center; gap:24px; border-top:2px solid #cfe2d9; padding-top:28px; font-size:28px; color:#4b5358; }
-.url { font-weight:700; color:#fff; background:#2f3437; border-radius:16px; padding:18px 28px; white-space:nowrap; }
+.tile p { font-size:27px; color:#44423C; margin-top:8px; }
+footer { display:flex; justify-content:space-between; align-items:center; gap:24px; border-top:2px solid #DEDBD2; padding-top:28px; font-size:28px; color:#44423C; }
+.url { font-weight:800; color:#17150E; background:#FFC94F; border:2px solid #E7B43E; border-radius:16px; padding:18px 28px; white-space:nowrap; }
 `;
 
 const bar = (name) => `<div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>${name}</span></div>`;

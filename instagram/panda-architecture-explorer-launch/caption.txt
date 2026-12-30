@@ -1,0 +1,44 @@
+Stop memorizing Kubernetes boxes from static PDFs. Explore how production clusters actually think, route traffic, and heal.
+
+Introducing Panda Architecture Explorer — a free, browser-based interactive map built for developers, DevOps engineers, and CS students.
+
+Inside the Explorer you can:
+- Click individual components (API Server, etcd, Scheduler, kubelet, Ingress, Service, Pods) to inspect responsibilities and real `kubectl` commands
+- Trace live request paths: Client -> Load Balancer -> Ingress -> Service -> Pod
+- Simulate what-if changes like scaling from 3 to 6 replicas, CPU spikes, and Worker Node failures
+
+Try it free right now:
+https://pandascodingschool.com/devops/architecture-explorer
+
+Save this post for your next system design or DevOps prep session, and share it with a teammate learning Kubernetes.
+
+---
+HASHTAGS:
+#Kubernetes #K8s #DevOps #CloudEngineering #SystemDesign #PlatformEngineering #Docker #CloudNative #SRE #SoftwareEngineering #BackendEngineering #Terraform #ArgoCD #PandaCodingSchool #LearnToCode
+
+---
+SUGGESTED ALT-TEXT PER SLIDE:
+
+Slide 1 (slide-01-hook.png):
+Dark charcoal engineering slide reading "Introducing Panda Architecture Explorer. Stop memorizing. Start exploring. Kubernetes architecture, explained interactively." Above a glowing lime-green Kubernetes cluster diagram connecting Ingress, Service, kube-proxy, API Server, Scheduler, etcd, kubelet, and Pods.
+
+Slide 2 (slide-02-problem.png):
+Dark slide titled "Kubernetes shouldn't be learned from static diagrams alone." showing a tangled grey static diagram with 12 overlapping components and four bullet points highlighting too many components, connections, unclear request flows, and hidden internals.
+
+Slide 3 (slide-03-solution.png):
+Interactive component card grid asking "What if every component was clickable?" featuring four distinct cards for API Server (selected in lime green), Scheduler, Worker Node, and Pod with short role descriptions.
+
+Slide 4 (slide-04-components.png):
+Live product screenshot inside a browser frame titled "Click. Explore. Understand." displaying the real Kubernetes Cluster Architecture workspace with kube-apiserver selected in the interactive Inspector panel and CLI terminal commands kubectl get pods -A and kubectl describe pod my-pod below.
+
+Slide 5 (slide-05-request-flow.png):
+Sequential 5-step Kubernetes traffic diagram titled "See how traffic travels through Kubernetes." showing glowing lime-green arrows connecting 01 Client, 02 Load Balancer, 03 Ingress, 04 Service, and 05 Pod.
+
+Slide 6 (slide-06-simulation.png):
+Before-and-after architecture simulation slide titled "What happens when your architecture changes?" comparing 3 baseline replicas against 6 scaled replicas across two Worker Nodes with simulation controls for Replicas, CPU Utilization (78% HPA), and Worker Nodes.
+
+Slide 7 (slide-07-ecosystem.png):
+Production engineering slide titled "Don't just learn Kubernetes. Think like a production engineer." pairing tags for Docker Engine (Live), Kubernetes, Terraform, Argo CD, and Cloud Infrastructure with a live screenshot of the 19-node Docker Engine & Container Architecture Explorer.
+
+Slide 8 (slide-08-cta.png):
+Launch call-to-action slide reading "Explore. Understand. Build. Your infrastructure learning journey starts here." with a horizontal cluster preview, a lime-green button reading "Try Panda Architecture Explorer", and the website pandascodingschool.com.

@@ -19,6 +19,7 @@ from .digest import weak_day_warning
 from .fetch import FetchError, Fetcher
 from .llm import LLMError, build_client
 from .pipeline import add_url, run as run_pipeline
+from .reel import ReelError, run_reel, run_reel_join
 from .render import RenderError, render_record
 from .score import rank_stories
 from .social import check_caption, render_from_slides_dir
@@ -62,6 +63,53 @@ def cmd_collect(args: argparse.Namespace) -> int:
     print(f"\n{len(items)} items from {len([s for s in sources if s.enabled])} sources.")
     for err in errors:
         print(f"  error: {err}", file=sys.stderr)
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -118,6 +166,53 @@ def cmd_rank(args: argparse.Namespace) -> int:
     )
     for err in errors:
         print(f"  error: {err}", file=sys.stderr)
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -184,6 +279,53 @@ def cmd_explain(args: argparse.Namespace) -> int:
     if not matches:
         print(f"No stories matching {args.text!r}.")
         return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
     for story in matches:
         anchor = story.items[0]
         item_type = classify_type(anchor.title, anchor.summary, settings.classification, lane=story.lane)
@@ -239,6 +381,53 @@ def cmd_explain(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
 def cmd_clusters(args: argparse.Namespace) -> int:
     settings, sources, _ = _context(args)
     now = datetime.now(timezone.utc)
@@ -283,6 +472,53 @@ def cmd_clusters(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     settings, sources, config_dir = _context(args)
     day = date.fromisoformat(args.date) if args.date else None
@@ -321,7 +557,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if warn:
         print(f"warning: {warn}", file=sys.stderr)
     if result.out_dir:
-        print(f"\nOutput: {result.out_dir}\nStart with digest.md, then edit the files in posts/.")
+        print(f"\nOutput: {result.out_dir}\nStart with digest.md, then review each <slug>/ folder (post.md + slide PNGs).")
     else:
         print("\nDry run: nothing was written.")
     for err in result.errors:
@@ -329,6 +565,53 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not result.ranked and result.errors:
         print("error: no items were collected and some sources failed; check your internet connection.", file=sys.stderr)
         return 1
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -362,7 +645,54 @@ def cmd_add(args: argparse.Namespace) -> int:
         fetcher.close()
 
     slug = post.record["slug"]
-    print(f"Added {post.record['item_type']} post: {out_dir / 'posts' / f'{slug}.md'}")
+    print(f"Added {post.record['item_type']} post: {out_dir / slug / 'post.md'}")
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -375,6 +705,53 @@ def cmd_render(args: argparse.Namespace) -> int:
         print(f"wrote {args.output}")
     else:
         sys.stdout.write(markdown)
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -423,6 +800,53 @@ def cmd_social(args: argparse.Namespace) -> int:
         if caption_path.is_file():
             for msg in check_caption(caption_path.read_text(encoding="utf-8")):
                 print(f"  warning ({social_dir.name}): {msg}")
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    clip_path = Path(args.clip) if args.clip else None
+    out_path = Path(args.out) if args.out else None
+    try:
+        target, total, over = run_reel(
+            Path(args.folder),
+            settings,
+            clip_path=clip_path,
+            out_path=out_path,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
+    return 0
+
+
+def cmd_reel_join(args: argparse.Namespace) -> int:
+    settings = load_settings(Path(args.config_dir) if args.config_dir else None)
+    try:
+        target, total, over = run_reel_join(
+            intro_path=Path(args.intro) if args.intro else None,
+            clip_path=Path(args.clip),
+            out_path=Path(args.out),
+            outro_path=Path(args.outro) if args.outro else None,
+            settings=settings,
+            tint_clip=args.tint_clip,
+            keep_frames=args.keep_frames,
+        )
+    except ReelError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if args.tint_clip:
+        print("Note: --tint-clip softens shadows only and does not recolour diagrams.")
+    print(f"Wrote reel: {target} ({total:.2f}s)")
+    if over:
+        print(f"warning: total duration ({total:.2f}s) exceeds {settings.reel.max_duration_warn:g}s", file=sys.stderr)
     return 0
 
 
@@ -484,6 +908,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("folder", help="a social/<slug> folder, social/ folder, or day folder")
     p.add_argument("--no-images", action="store_true", help="only render carousel.html, skip Playwright PNGs")
     p.set_defaults(func=cmd_social)
+
+    p = sub.add_parser("reel", parents=[common], help="build a 1080x1920 vertical reel from a topic folder")
+    p.add_argument("folder", help="topic folder containing slide PNGs")
+    p.add_argument("--clip", help="optional 1080x1920 architecture clip to embed between Hook and Outro")
+    p.add_argument("-o", "--out", help="output MP4 path (default: <folder>/reel.mp4)")
+    p.add_argument("--tint-clip", action="store_true", help="apply light colour softening to the embedded clip")
+    p.add_argument("--keep-frames", action="store_true", help="keep intermediate segment files")
+    p.set_defaults(func=cmd_reel)
+
+    p = sub.add_parser("reel-join", parents=[common], help="join intro, branded architecture clip, and outro")
+    p.add_argument("--intro", help="optional intro MP4 path")
+    p.add_argument("--clip", required=True, help="architecture clip MP4 path")
+    p.add_argument("--outro", help="optional outro MP4 path")
+    p.add_argument("-o", "--out", required=True, help="output MP4 path")
+    p.add_argument("--tint-clip", action="store_true", help="apply light colour softening to the embedded clip")
+    p.add_argument("--keep-frames", action="store_true", help="keep intermediate segment files")
+    p.set_defaults(func=cmd_reel_join)
     return parser
 
 
@@ -495,7 +936,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         return args.func(args)
-    except (ConfigError, FetchError, RenderError, ValueError, OSError) as exc:
+    except (ConfigError, FetchError, RenderError, ReelError, ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

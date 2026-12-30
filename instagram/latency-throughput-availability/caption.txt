@@ -1,0 +1,13 @@
+99.9% uptime does NOT mean your app is always up — it still allows ~8.77 hours of outage every year.
+
+Before picking a database or load balancer in System Design, start with 3 numbers:
+1. Latency vs Throughput: Latency = time for 1 request (ms). Throughput = requests per second (RPS).
+2. Percentiles (p50, p95, p99): Averages hide slow outliers. Always track the slowest 1–5% of requests.
+3. Back-of-the-envelope math: 1 day ≈ 100,000 seconds. For a 5M DAU photo app with 1M uploads/day at 500 KB each, you already need ~500 GB/day (~182.5 TB/year) and ~5,000 peak read RPS.
+
+Full interactive breakdown, availability nines table, SVG diagram, and 30-second interview answer on:
+https://pandascodingschool.com/system-design/latency-throughput-availability
+
+Save this carousel for your System Design interview prep!
+
+#systemdesign #softwareengineering #backendengineering #latency #scalability #techinterviews #pandacodingschool

@@ -214,3 +214,18 @@ sources:
     url: https://hn.algolia.com/api/v1/search   # VERIFY
     min_points: 150
     weight: 0.6
+
+  # --- Search & developer trends ---
+  - name: Google Trends (US)
+    type: trends
+    scope: general
+    url: https://trends.google.com/trending/rss?geo=US
+    weight: 0.65
+    max_items: 25
+
+  - name: GitHub Trending
+    type: trends
+    scope: focused
+    url: https://github.com/trending?since=daily
+    weight: 0.75
+    max_items: 25

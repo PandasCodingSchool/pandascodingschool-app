@@ -12,6 +12,7 @@ from .base import Collector, CollectorError
 from .hn import HackerNewsCollector
 from .reddit import RedditCollector
 from .rss import ArxivCollector, RssCollector
+from .trends import TrendsCollector
 
 log = logging.getLogger("ainews.collect")
 
@@ -20,6 +21,7 @@ COLLECTORS: dict[str, type[Collector]] = {
     "arxiv": ArxivCollector,
     "hn": HackerNewsCollector,
     "reddit": RedditCollector,
+    "trends": TrendsCollector,
 }
 
 
