@@ -1,3 +1,4 @@
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -194,6 +195,11 @@ export default async function NewsArticlePage({
       </header>
 
       <Separator className="mb-10" />
+      {post.thumbnail && (
+        <div className="mb-10 aspect-video overflow-hidden rounded-xl border">
+          <ArticleThumbnail {...post} variant="hero" priority />
+        </div>
+      )}
 
       {answerContent && (
         <section
