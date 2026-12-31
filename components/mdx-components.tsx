@@ -1,6 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import Link from "next/link";
 import { TryIt } from "@/components/try-it";
+import { ScalingCapacityLab } from "@/components/system-design/scaling-capacity-lab";
 
 function Callout({
   children,
@@ -155,4 +156,5 @@ export const mdxComponents: MDXComponents = {
   ),
   Callout,
   TryIt,
+  ScalingCapacityLab,
 };

@@ -183,28 +183,21 @@ export function HeroPandaSprite({
 }
 
 /**
- * Navbar 34x34 yellow rounded brand icon with crisp pixel panda face.
+ * Navbar 36x36 Golden Bamboo brand tile with the official Panda Coding School mascot mark.
  */
 export function PandaNavTile({ className = "" }: { className?: string }) {
   return (
     <span
-      className={`panda-nav-tile inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] border border-[#E7B43E] bg-[#FFC94F] shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] ${className}`}
+      className={`panda-nav-tile inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-[#E7B43E] bg-[#FFF9ED] p-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:border-[#3A3832] dark:bg-[#1D1C19] ${className}`}
     >
-      <svg viewBox="0 0 16 16" shapeRendering="crispEdges" className="h-5 w-5" aria-hidden="true">
-        <rect x="2" y="2" width="3" height="3" fill="#17150E" />
-        <rect x="11" y="2" width="3" height="3" fill="#17150E" />
-        <rect x="3" y="4" width="10" height="9" fill="#FFFFFF" />
-        <rect x="2" y="5" width="1" height="7" fill="#17150E" />
-        <rect x="13" y="5" width="1" height="7" fill="#17150E" />
-        <rect x="3" y="3" width="10" height="1" fill="#17150E" />
-        <rect x="3" y="13" width="10" height="1" fill="#17150E" />
-        <rect x="4" y="6" width="3" height="3" fill="#17150E" />
-        <rect x="9" y="6" width="3" height="3" fill="#17150E" />
-        <rect x="5" y="7" width="1" height="1" fill="#FFFFFF" />
-        <rect x="10" y="7" width="1" height="1" fill="#FFFFFF" />
-        <rect x="7" y="10" width="2" height="1" fill="#17150E" />
-        <rect x="6" y="11" width="4" height="1" fill="#44423C" />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo-mark.png"
+        alt="Panda Coding School logo"
+        width={34}
+        height={34}
+        className="h-full w-full object-contain"
+      />
     </span>
   );
 }

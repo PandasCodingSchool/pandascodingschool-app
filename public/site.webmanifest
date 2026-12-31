@@ -4,23 +4,23 @@
   "description": "Practical AI engineering, tools, experiments, and startup architectures. Learn to build with AI.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#22c55e",
+  "background_color": "#f5f4ef",
+  "theme_color": "#ffc94f",
   "orientation": "portrait-primary",
   "scope": "/",
   "lang": "en",
   "icons": [
     {
-      "src": "/logo.png",
-      "sizes": "192x192",
+      "src": "/favicon.png?v=2",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/logo.png",
-      "sizes": "512x512",
+      "src": "/logo.png?v=2",
+      "sizes": "1254x1254",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "categories": ["education", "developer", "technology"],

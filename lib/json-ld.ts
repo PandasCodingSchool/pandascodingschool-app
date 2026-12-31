@@ -23,12 +23,12 @@ export function getOrganizationJsonLd() {
     alternateName: siteConfig.alternateNames,
     description: siteConfig.description,
     url: SITE_URL,
-    // /public/logo.png is 759x759 (square, >= 112x112)
+    // /public/logo.png is 1254x1254 (square, >= 112x112)
     logo: {
       "@type": "ImageObject",
       url: `${SITE_URL}/logo.png`,
-      width: 759,
-      height: 759,
+      width: 1254,
+      height: 1254,
     },
     // TODO: add https://x.com/pandacodingschool here ONLY after confirming the
     // profile exists. It is intentionally omitted from sameAs until verified.

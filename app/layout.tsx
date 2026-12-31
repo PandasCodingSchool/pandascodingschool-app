@@ -40,9 +40,9 @@ export const metadata: Metadata = {
     follow: true,
   },
   icons: {
-    icon: [{ url: `${siteConfig.url}/favicon.png`, type: "image/png" }],
-    apple: [{ url: `${siteConfig.url}/logo.png`, type: "image/png" }],
-    shortcut: `${siteConfig.url}/favicon.png`,
+    icon: [{ url: `${siteConfig.url}/favicon.png?v=2`, type: "image/png" }],
+    apple: [{ url: `${siteConfig.url}/logo.png?v=2`, type: "image/png" }],
+    shortcut: `${siteConfig.url}/favicon.png?v=2`,
   },
   manifest: "/site.webmanifest",
   openGraph: {

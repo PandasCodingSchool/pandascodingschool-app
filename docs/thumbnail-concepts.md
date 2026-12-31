@@ -73,5 +73,6 @@ Output a single finished 16:9 illustration.
 | `what-is-system-design` | `public/images/thumbnails/system-design/what-is-system-design.webp` | Generated & integrated (`1200×675` WebP, `1600×900` master PNG) |
 | `how-a-request-travels` | `public/images/thumbnails/system-design/how-a-request-travels.webp` | Generated & integrated (`1200×675` WebP, `1600×900` master PNG) |
 | `latency-throughput-availability` | `public/images/thumbnails/system-design/latency-throughput-availability.webp` | Generated & integrated (`1200×675` WebP, `1600×900` master PNG) |
+| `vertical-vs-horizontal-scaling` | `public/images/thumbnails/system-design/vertical-vs-horizontal-scaling.webp` | Integrated (`1200×675` WebP, `1600×900` master PNG) |
 | `what-is-a-load-balancer` | `public/images/thumbnails/system-design/what-is-a-load-balancer.webp` | Generated & integrated (`1200×675` WebP, `1600×900` master PNG) |
 | `what-is-a-cdn` | `public/images/thumbnails/system-design/what-is-a-cdn.webp` | Generated & integrated (`1200×675` WebP, `1600×900` master PNG) |

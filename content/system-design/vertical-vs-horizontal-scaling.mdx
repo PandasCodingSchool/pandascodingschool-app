@@ -1,0 +1,208 @@
+---
+title: "Vertical vs Horizontal Scaling in System Design"
+seoTitle: "Vertical vs Horizontal Scaling Guide"
+description: "Learn when to scale up or scale out. Size a flash-sale API, test a server failure, and spot database limits with diagrams and worked examples."
+excerpt: "One bigger server or more small ones? Size PandaByte’s shop for 700 requests per second and find out what happens when a server fails."
+date: "2026-12-27"
+publishDate: "2026-12-27"
+updated: "2026-12-27"
+author: "Panda Coding School"
+difficulty: "Beginner"
+category: "System Design"
+tags:
+  [
+    "system-design",
+    "scaling",
+    "vertical-scaling",
+    "horizontal-scaling",
+    "databases",
+    "architecture",
+  ]
+image: "/system-design/scaling/pandabyte-scaling.png"
+imageAlt: "Illustration comparing vertical scaling with one taller server rack against horizontal scaling across three smaller servers."
+thumbnail: "/images/thumbnails/system-design/vertical-vs-horizontal-scaling.webp"
+thumbnailAlt: "Pixel-art panda engineer in a golden scarf holding a wrench between one tall vertically scaled server rack and three horizontally scaled server cubes"
+thumbnailWidth: 1200
+thumbnailHeight: 675
+faqs:
+  - question: "Does horizontal scaling make one request faster?"
+    answer: "It can reduce time spent waiting in a queue. A request that already starts immediately and spends most of its time in one slow database query may see little improvement. Measure queue time separately from execution time."
+  - question: "Can a database scale horizontally?"
+    answer: "Yes. Read replicas can handle suitable reads, though replication lag matters when a user expects to see a recent update. Sharding distributes data and work across partitions. Choosing a poor partition key can leave one shard overloaded, and transactions that span shards become harder to coordinate."
+  - question: "Is horizontal scaling always more reliable?"
+    answer: "Only if failures are isolated, routing avoids unhealthy instances and the survivors have enough capacity. Five Pods on one node can all disappear when that node fails."
+  - question: "How do I know when to stop adding servers?"
+    answer: "Plot successful throughput and p95 as you add instances while offering enough traffic to exercise them. If throughput flattens or p95 worsens, inspect shared services and how work is distributed before buying another instance."
+draft: false
+---
+
+At noon, PandaByte cuts the price of a mug from ₹500 to ₹300. Within a minute, the product page goes from **120 to 700 requests per second**. The price is correct. The problem is that shoppers are waiting so long to see it that some give up.
+
+A teammate says, “Give the server more CPU.” Another says, “Run four copies of the app.” Both ideas could work. Then someone asks the question that changes the design.
+
+**What happens if one of those servers goes down halfway through the sale?**
+
+## Vertical vs horizontal scaling at a glance
+
+**Vertical scaling** means giving an existing instance more resources, such as CPU or memory. Engineers call this *scaling up*. **Horizontal scaling** means running more instances and splitting work among them. That’s *scaling out*. An instance here means one running copy of the shop’s API.
+
+Imagine a café with a queue outside. A bigger espresso machine helps one barista make more coffee at once. Opening another counter lets two baristas take separate orders. If both baristas have to wait for the same slow payment terminal, you know where to look next.
+
+![Scale up to one 8-vCPU app instance or route traffic through a load balancer to four 2-vCPU instances. Both designs use one database.](/system-design/scaling/scale-up-vs-out.svg)
+
+*Figure 1. Both options total eight virtual CPUs. They differ in how they handle requests, failures and shared work. Equal CPU counts don’t guarantee equal throughput.*
+
+| Decision | Scale up | Scale out |
+| --- | --- | --- |
+| What changes? | Resources per instance | Number of instances |
+| What shrinks when demand falls? | Instance size, called scaling down | Replica count, called scaling in |
+| Good first candidate | One job needs more memory | Many independent requests are waiting |
+| Main constraint | Machine limits or code that can’t use extra cores | Coordination, uneven traffic or a shared dependency |
+| If one instance fails | A single-instance service stops | Healthy instances can take over if they have room |
+| What to measure | Runtime, memory pressure and cost per successful request | Throughput, tail latency, distribution and downstream load |
+
+## Diagnose the slowdown before adding capacity
+
+Start with the route customers actually use. A fast home page can hide a broken product page. For the rest of this lesson, focus on `GET /products/mug`. Assume the images are already served separately.
+
+PandaByte sets two targets for the sale. At 700 requests per second (RPS), the **95th percentile response time, or p95, should stay below 250 ms**, and fewer than **1% of requests should fail**. Measure latency and errors together. Dropping slow requests can make latency look better while more customers see errors.
+
+In a hypothetical test, one small instance meets both targets at 200 RPS. By 250 RPS, all its cores are busy, the queue grows and p95 reaches 410 ms. A trace shows the database still responds quickly. That makes application CPU a reasonable first suspect.
+
+Now change just one observation. Suppose CPU is at 30% and requests spend 300 ms waiting for a database connection. Adding cores to the API won’t remove that wait. Check how long each query holds its connection, whether requests leak connections and how busy the database is before changing the pool size.
+
+> All figures in this lesson are illustrative. The 200 RPS figure is a tested operating point in our example. You’ll need your own load test for real hardware, code and data.
+
+If percentiles are unfamiliar, revisit [latency, throughput and availability](/system-design/latency-throughput-availability) before doing the sizing exercise.
+
+## When a bigger server helps
+
+Suppose the shop runs on a machine with 2 virtual CPUs (vCPUs) and 4 GiB of memory. PandaByte tries 8 vCPUs and 16 GiB. The API can run multiple workers, so more requests can execute at the same time. The team reruns the same workload and measures **740 RPS** within the targets.
+
+That clears the 700 RPS peak by 40 RPS. It also leaves one machine responsible for every request. A reboot during the sale takes the API offline unless another instance is ready. Depending on the platform and resource, resizing may itself require a restart or replacement.
+
+Scaling up can be the simplest answer for a different job. Imagine the shop builds a nightly search index that needs 10 GiB of memory in one process. Three 4 GiB machines still leave that process with nowhere to run. One 16 GiB machine may fit it, provided the operating system and other processes have enough room. Splitting the index build into partitions is a separate engineering task.
+
+### Where vertical scaling stops helping
+
+- **One worker is saturated.** A single busy thread can occupy one core while the other seven sit idle. Inspect per-core usage and the worker model. More cores help only if the program can put them to work.
+- **The slow part is elsewhere.** If 180 ms of a 200 ms request is waiting on a remote service, even eliminating all 20 ms of local work leaves 180 ms. Meeting a 150 ms goal requires changing that remote path.
+- **The next machine size is unavailable or expensive.** Check quotas, supported sizes, restart requirements and the measured improvement per rupee. A larger bill doesn’t tell you how many successful requests you bought.
+
+## When more servers help
+
+The shop has many shoppers making independent requests. A [load balancer](/system-design/what-is-a-load-balancer) can send each request to a ready API instance. Four small copies can now work on four different shoppers at the same time, with each copy handling many requests concurrently.
+
+This works when any healthy instance can serve the next request. Try a simple test. Add a mug to the cart through instance A, take A offline and reload the cart through B.
+
+If the cart disappears, A was keeping important state in local memory. Store the cart in a shared, durable store keyed by a user or cart ID. A session cookie can identify the cart. Routing a returning shopper back to A, known as a sticky session, can hide the problem until A fails.
+
+The shared store now needs its own capacity and failure plan. Moving state changes which component has to keep the promise that a shopper’s cart will survive.
+
+## How many instances does the shop need?
+
+Assume the load balancer spreads requests evenly, each small instance can sustain 200 RPS, and the database can initially keep up. Round up because a fraction of an instance can’t accept traffic.
+
+```text
+Minimum healthy instances = round up(peak RPS ÷ RPS per instance)
+                          = round up(700 ÷ 200)
+                          = 4
+
+To tolerate one lost instance, start with 4 + 1 = 5.
+```
+
+![At 700 RPS, four healthy instances provide 800 RPS. Losing one leaves 600. Starting with five leaves 800 after one fails.](/system-design/scaling/capacity-after-failure.svg)
+
+*Figure 2. The dashed line marks demand. Starting with five lets the shop lose one instance and still stay above that line.*
+
+With all five healthy, each receives about **140 RPS**. After one fails, each survivor gets **175 RPS**. With only four to begin with, a failure pushes that figure to about **233 RPS**. That exceeds the operating point we tested.
+
+At 700 arrivals and 600 completions per second, the queue grows by about 100 requests every second. After ten seconds that’s roughly **1,000 extra requests waiting**, assuming none time out, retry or get rejected. An unlimited queue merely postpones the failure. Set bounded queues and deadlines, and shed optional work such as recommendations before checkout suffers.
+
+<ScalingCapacityLab />
+
+### What if a whole zone goes offline?
+
+Five instances cover the loss of one instance. If five run in two zones split three and two, losing the larger zone leaves only two instances, or 400 RPS. For this example, six instances split evenly across three zones leave four survivors after any one zone fails.
+
+That calculation covers the API only. The load balancer, database and network paths must also survive the same event. Test traffic redistribution and database failover under load before promising customers that a zone outage is covered.
+
+## When scaling out makes the problem worse
+
+Each copy of the API opens a pool of reusable database connections. Suppose the database team allocates **80 simultaneous connections** to the shop after setting aside capacity for administration and other applications. The old application configuration allows up to 20 connections per instance.
+
+![Five replicas with pools of 20 could open 100 connections in total. A budget of 80 allows up to 16 each with five live pools.](/system-design/scaling/database-budget.svg)
+
+*Figure 3. Pool limits describe the maximum possible demand. The application may open fewer connections during normal use.*
+
+The fifth instance solves the failure-capacity problem and introduces a new risk. Five pools can now ask for 100 connections. With a budget of 80, the starting ceiling is **16 per pool** if exactly five pools can be live.
+
+A rolling deployment can temporarily run a sixth copy. The ceiling becomes **13 per pool** because six times 13 is 78. If each copy runs two worker processes with independent pools, there are 12 pools and the ceiling drops to **six each**. Include old processes that are still draining.
+
+These numbers are upper bounds. The best pool size can be much smaller. Test smaller pools, measure the time requests spend waiting for a connection and watch database CPU, lock waits and query latency. More simultaneous queries can make an overloaded database slower. PostgreSQL also reserves some connection slots and allocates resources based on its configured limits.
+
+### Connections and throughput are different limits
+
+Imagine every page view now requires one database read, and the database can sustain 600 of those reads per second at the target latency. Five application instances can collectively handle 1,000 RPS, but the complete path can serve only about **600 RPS** under those assumptions.
+
+Adding a sixth API instance changes neither the query nor the database capacity. Inspect the query plan first. If the product description changes rarely, a cache can eliminate repeated reads. With an 80% hit rate, 700 requests per second would send about **140 reads per second** to the database, assuming exactly one read per miss and no extra refreshes.
+
+Prices need a freshness policy. Invalidate the cached price when it changes, decide how long stale values are acceptable and recheck the authoritative price at checkout. A cache that serves yesterday’s price quickly still gives the shopper the wrong answer.
+
+### Three other ways replicas can disappoint you
+
+1. **Uneven traffic.** One instance gets 260 RPS while the other four get 110 each. The average looks fine at 140. Inspect per-instance traffic and latency, long-lived connections and session affinity.
+2. **A hot inventory row.** Every checkout tries to reserve the last mug. If each transaction holds the same exclusive lock for 20 ms, that serialized section can admit roughly 50 reservations per second. Keep the transaction short and use an atomic stock check. Extra API replicas can increase contention.
+3. **Slow startup.** A spike that lasts 30 seconds can end before new instances finish a 60-second startup. For a scheduled sale, start capacity early and verify readiness before sending the promotion.
+
+## How this works in Kubernetes
+
+Increasing the CPU or memory assigned to a Pod is a vertical change. Increasing the number of Pods in a Deployment is a horizontal change. The Horizontal Pod Autoscaler (HPA) periodically evaluates metrics and adjusts the desired replica count.
+
+For a simple CPU example, suppose four ready Pods average 75% CPU utilization relative to their requested CPU, and the target is 60%. Here’s the basic calculation.
+
+```text
+desired replicas = round up(4 × 75 ÷ 60) = 5
+```
+
+The result can change with missing metrics, readiness, tolerance, stabilization rules and configured limits. For this CPU utilization metric, set appropriate CPU requests. If requests are missing for relevant containers, the autoscaler may be unable to compute utilization.
+
+Even a correct recommendation doesn’t guarantee ready capacity. A new Pod can stay Pending if the cluster lacks room. Check desired replicas, ready replicas, scheduling events and the time it takes to start serving. For a worker that waits on a queue, backlog per worker or the age of the oldest job may reveal pressure earlier than CPU.
+
+When scaling in, stop sending new work to the retiring instance and let active requests finish within a deadline. For jobs that might be delivered twice, make repeat processing safe. Nobody should be charged twice because a worker restarted.
+
+## Which design should PandaByte ship?
+
+For the noon sale, **start with five small instances** if the requirement is to survive one instance failure, distribution is reasonably even and the shared database passes the test. If the database can handle only 600 reads per second, fix that path before signing off. For the nightly index build, try one larger machine first.
+
+The two approaches can work together. Choose an instance size that fits one unit of work efficiently. Then choose enough instances to handle the expected peak and the failure you agreed to tolerate.
+
+Compare costs over the same traffic pattern and reliability target. Include the load balancer, spare capacity, database load and operational effort. A useful measure is total cost divided by successful requests that met the latency target. A cheap server that drops orders can be the expensive choice.
+
+## A load test you can run before launch
+
+Use a staging environment with representative data and simulated payments. Keep the software version, request mix and dataset constant across runs.
+
+1. **Find the baseline.** Start with one instance. Increase the arrival rate in steps, hold each step until results stabilize and record completed RPS, p95, errors, CPU, memory and pool wait time.
+2. **Change one variable.** Repeat on one larger instance. Then repeat with multiple small instances. Compare the same offered traffic, including the requests that failed.
+3. **Test the failure.** At 700 RPS, remove one of five small instances. Record the worst p95, errors and time to recover. Make sure carts survive and the remaining instances receive traffic evenly.
+4. **Test the release.** Roll out a new version under load. Count all live connection pools, including terminating copies. Repeat with a cold cache.
+5. **Decide.** Accept the design only if it meets your latency and error targets over the agreed measurement windows, including the failure window. Record the first resource that saturated and the next change you would test.
+
+## Interview answer in 30 seconds
+
+> Vertical scaling gives one instance more CPU or memory. Horizontal scaling spreads work across more instances. I’d scale up for a job that needs a larger memory space and scale out for independent API requests. At 700 requests per second, four instances rated at 200 each can handle the peak. I’d run five to survive one failure, then test whether the database and connection pools can handle the load.
+
+## Try it yourself
+
+Traffic rises to **950 RPS**. Each instance still handles 200 RPS. You must survive one failure. During a normal rolling update, one additional instance can be live. The database budget remains 80 connections, with one pool per instance.
+
+How many instances should you run, and what pool ceiling covers that rollout?
+
+**Answer.** Five healthy instances cover 950 RPS. Run six to tolerate losing one. A normal rollout can bring the pool count to seven, so cap each at 11 connections or fewer. Seven times 11 is 77. This checks the connection budget only. You still need to test query throughput and response times.
+
+## Technical references
+
+- [Microsoft Azure Architecture Center · Autoscaling guidance](https://learn.microsoft.com/en-us/azure/architecture/best-practices/auto-scaling) covers scaling signals, startup time and cooldowns.
+- [Kubernetes · Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) explains metric ratios, readiness and stabilization.
+- [PostgreSQL · Connection settings](https://www.postgresql.org/docs/current/runtime-config-connection.html) describes connection limits and reserved slots.
