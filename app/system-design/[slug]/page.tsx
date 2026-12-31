@@ -14,6 +14,7 @@ import { ArticleShare } from "@/components/article-share";
 import { AuthorBio } from "@/components/author-bio";
 import { Comments } from "@/components/comments";
 import { FaqAccordion } from "@/components/faq-accordion";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 import {
   getAllSystemDesignPosts,
   getBlogPostsByCategory,
@@ -58,7 +59,7 @@ export async function generateMetadata({
 
   const canonicalUrl = `${siteConfig.url}/system-design/${post.slug}`;
   const ogImage = resolveOgImage(
-    post.image,
+    post.ogImage || post.image,
     `/system-design/${post.slug}/opengraph-image`
   );
   const title = buildPageTitle(post.title, post.seoTitle);
@@ -238,6 +239,23 @@ export default async function SystemDesignPostPage({
         <div className="mt-5">
           <ArticleShare title={post.title} url={lessonUrl} />
         </div>
+
+        {post.thumbnail && (
+          <div className="mt-8 aspect-video w-full overflow-hidden rounded-[22px] border border-border bg-[#F5F4EF] shadow-md">
+            <ArticleThumbnail
+              slug={post.slug}
+              title={post.title}
+              category={post.category}
+              tags={post.tags}
+              thumbnail={post.thumbnail}
+              thumbnailAlt={post.thumbnailAlt}
+              thumbnailWidth={post.thumbnailWidth}
+              thumbnailHeight={post.thumbnailHeight}
+              variant="hero"
+              priority
+            />
+          </div>
+        )}
       </header>
 
       <Separator className="mb-10" />

@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import type { BlogPost } from "@/types";
-import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 
 interface FeaturedPostProps {
   post: BlogPost;
@@ -13,14 +13,23 @@ export function FeaturedPost({ post }: FeaturedPostProps) {
   return (
     <Link href={`/blog/${post.slug}`} className="group block">
       <article className="panda-card grid overflow-hidden rounded-[22px] lg:grid-cols-2">
-        {/* Animated featured cover */}
-        <div className="relative aspect-video w-full overflow-hidden border-b border-border bg-[#131317] lg:aspect-auto lg:h-full lg:min-h-[280px] lg:border-r lg:border-b-0">
-          <AnimatedBlogThumbnail
+        {/* Featured cover */}
+        <div
+          className={`relative aspect-video w-full overflow-hidden border-b border-border lg:aspect-auto lg:h-full lg:min-h-[280px] lg:border-r lg:border-b-0 ${
+            post.thumbnail ? "bg-[#F5F4EF]" : "bg-[#131317]"
+          }`}
+        >
+          <ArticleThumbnail
             slug={post.slug}
             title={post.title}
             category={post.category}
             tags={post.tags}
+            thumbnail={post.thumbnail}
+            thumbnailAlt={post.thumbnailAlt}
+            thumbnailWidth={post.thumbnailWidth}
+            thumbnailHeight={post.thumbnailHeight}
             variant="hero"
+            priority
             className="transition-transform duration-500 group-hover:scale-[1.02]"
           />
         </div>

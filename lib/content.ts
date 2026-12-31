@@ -37,6 +37,21 @@ export function countBodyWords(content: string): number {
   return plain ? plain.split(/\s+/).length : 0;
 }
 
+function readThumbnailMeta(data: Record<string, unknown>) {
+  return {
+    thumbnail: typeof data.thumbnail === "string" ? data.thumbnail : undefined,
+    thumbnailAlt:
+      typeof data.thumbnailAlt === "string" ? data.thumbnailAlt : undefined,
+    thumbnailWidth:
+      typeof data.thumbnailWidth === "number" ? data.thumbnailWidth : undefined,
+    thumbnailHeight:
+      typeof data.thumbnailHeight === "number"
+        ? data.thumbnailHeight
+        : undefined,
+    ogImage: typeof data.ogImage === "string" ? data.ogImage : undefined,
+  };
+}
+
 export function isPlaceholderBlogPost(
   data: { status?: string; draft?: boolean },
   content: string
@@ -74,6 +89,7 @@ export function getAllBlogPosts(): BlogPost[] {
         tags: data.tags || [],
         category: data.category || "Tutorials",
         image: data.image,
+        ...readThumbnailMeta(data),
         draft: data.draft || false,
         status: data.status,
         readingTime: stats.text,
@@ -110,6 +126,7 @@ export function getBlogPost(slug: string): BlogPost | null {
     tags: data.tags || [],
     category: data.category || "Tutorials",
     image: data.image,
+    ...readThumbnailMeta(data),
     draft: data.draft || false,
     status: data.status,
     readingTime: stats.text,
@@ -162,6 +179,7 @@ export function getAllTools(): Tool[] {
         slug,
         name: data.name || data.title || "Untitled",
         logo: data.logo,
+        ...readThumbnailMeta(data),
         description: data.description || "",
         excerpt: data.excerpt || "",
         pricing: data.pricing || "Unknown",
@@ -201,6 +219,7 @@ export function getTool(slug: string): Tool | null {
     slug,
     name: data.name || data.title || "Untitled",
     logo: data.logo,
+    ...readThumbnailMeta(data),
     description: data.description || "",
     excerpt: data.excerpt || "",
     pricing: data.pricing || "Unknown",
@@ -350,6 +369,7 @@ export function getAllNewsPosts(): NewsPost[] {
         sources: Array.isArray(data.sources) ? data.sources : [],
         canonicalUrl: data.canonicalUrl,
         faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
+        ...readThumbnailMeta(data),
         draft: data.draft || false,
         readingTime: stats.text,
         content,
@@ -401,6 +421,7 @@ export function getNewsPost(slug: string): NewsPost | null {
     sources: Array.isArray(data.sources) ? data.sources : [],
     canonicalUrl: data.canonicalUrl,
     faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
+    ...readThumbnailMeta(data),
     draft: data.draft || false,
     readingTime: stats.text,
     content,
@@ -455,6 +476,7 @@ export function getAllSystemDesignPosts(): SystemDesignPost[] {
         tags: Array.isArray(data.tags) ? data.tags : [],
         image: data.image,
         imageAlt: data.imageAlt,
+        ...readThumbnailMeta(data),
         draft: data.draft || false,
         readingTime: stats.text,
         faqs: Array.isArray(data.faqs) ? data.faqs : undefined,
@@ -500,6 +522,7 @@ export function getSystemDesignPost(slug: string): SystemDesignPost | null {
     tags: Array.isArray(data.tags) ? data.tags : [],
     image: data.image,
     imageAlt: data.imageAlt,
+    ...readThumbnailMeta(data),
     draft: data.draft || false,
     readingTime: stats.text,
     faqs: Array.isArray(data.faqs) ? data.faqs : undefined,

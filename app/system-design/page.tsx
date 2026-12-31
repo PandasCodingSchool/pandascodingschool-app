@@ -12,6 +12,7 @@ import {
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 import {
   getBlogPostsByCategory,
   getSystemDesignCourse,
@@ -230,7 +231,22 @@ export default function SystemDesignPage() {
                       href={`/system-design/${lesson.slug}`}
                       className="group"
                     >
-                      <Card className="flex h-full flex-col border-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/5">
+                      <Card className="flex h-full flex-col overflow-hidden border-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/5">
+                        {lesson.post.thumbnail && (
+                          <div className="aspect-video w-full overflow-hidden border-b border-border bg-[#F5F4EF]">
+                            <ArticleThumbnail
+                              slug={lesson.slug}
+                              title={lesson.title}
+                              category={lesson.post.category}
+                              tags={lesson.post.tags}
+                              thumbnail={lesson.post.thumbnail}
+                              thumbnailAlt={lesson.post.thumbnailAlt}
+                              thumbnailWidth={lesson.post.thumbnailWidth}
+                              thumbnailHeight={lesson.post.thumbnailHeight}
+                              className="transition-transform duration-500 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                        )}
                         <CardContent className="flex flex-1 flex-col p-5">
                           <div className="mb-3 flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-semibold text-muted-foreground">
@@ -346,7 +362,22 @@ export default function SystemDesignPage() {
                 href={`/blog/${post.slug}`}
                 className="group"
               >
-                <Card className="h-full transition-colors hover:border-primary/50">
+                <Card className="flex h-full flex-col overflow-hidden transition-colors hover:border-primary/50">
+                  {post.thumbnail && (
+                    <div className="aspect-video w-full overflow-hidden border-b border-border bg-[#F5F4EF]">
+                      <ArticleThumbnail
+                        slug={post.slug}
+                        title={post.title}
+                        category={post.category}
+                        tags={post.tags}
+                        thumbnail={post.thumbnail}
+                        thumbnailAlt={post.thumbnailAlt}
+                        thumbnailWidth={post.thumbnailWidth}
+                        thumbnailHeight={post.thumbnailHeight}
+                        className="transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  )}
                   <CardContent className="flex h-full flex-col p-5">
                     <div className="mb-3 flex items-center gap-2">
                       <Badge variant="secondary" className="text-xs">

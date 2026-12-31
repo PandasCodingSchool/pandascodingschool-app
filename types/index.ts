@@ -14,6 +14,11 @@ export interface BlogPost {
   tags: string[];
   category: string;
   image?: string;
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  thumbnailWidth?: number;
+  thumbnailHeight?: number;
+  ogImage?: string;
   draft?: boolean;
   status?: string;
   readingTime: string;
@@ -25,6 +30,11 @@ export interface Tool {
   slug: string;
   name: string;
   logo?: string;
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  thumbnailWidth?: number;
+  thumbnailHeight?: number;
+  ogImage?: string;
   description: string;
   excerpt: string;
   pricing: string;
@@ -117,6 +127,11 @@ export interface NewsPost {
   sources: NewsSource[];
   canonicalUrl?: string;
   faqs?: FAQItem[];
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  thumbnailWidth?: number;
+  thumbnailHeight?: number;
+  ogImage?: string;
   draft?: boolean;
   readingTime: string;
   content: string;
@@ -137,6 +152,11 @@ export interface SystemDesignPost {
   tags: string[];
   image?: string;
   imageAlt?: string;
+  thumbnail?: string;
+  thumbnailAlt?: string;
+  thumbnailWidth?: number;
+  thumbnailHeight?: number;
+  ogImage?: string;
   draft?: boolean;
   readingTime: string;
   faqs?: FAQItem[];

@@ -9,6 +9,8 @@
     "lint": "eslint",
     "seo:check": "npx tsc --rootDir . --outDir .next/seo-check --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/check-seo.ts && node .next/seo-check/scripts/check-seo.js",
     "test:seo": "npx tsc --rootDir . --outDir .next/test-seo --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-seo-regressions.ts && node .next/test-seo/scripts/test-seo-regressions.js",
+    "thumbnails:check": "npx tsc --rootDir . --outDir .next/thumbnails-check --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/validate-thumbnails.ts && node .next/thumbnails-check/scripts/validate-thumbnails.js",
+    "thumbnails:optimize": "npx tsc --rootDir . --outDir .next/thumbnails-opt --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/optimize-thumbnail.ts && node .next/thumbnails-opt/scripts/optimize-thumbnail.js",
     "test:redirects": "npx tsc --rootDir . --outDir .next/test-redirects --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-www-redirect.ts && node .next/test-redirects/scripts/test-www-redirect.js",
     "test:news": "npx tsc --outDir .next/test-news --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck scripts/test-news-order.ts && node .next/test-news/test-news-order.js"
   },

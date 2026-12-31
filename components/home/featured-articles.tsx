@@ -2,7 +2,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { ArrowRight } from "lucide-react";
 import type { BlogPost } from "@/types";
-import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 
 export function FeaturedArticles({ posts }: { posts: BlogPost[] }) {
   if (posts.length === 0) return null;
@@ -50,12 +50,20 @@ export function FeaturedArticles({ posts }: { posts: BlogPost[] }) {
             data-reveal=""
             className="group flex flex-col overflow-hidden rounded-[22px] border border-[#34333C] bg-[#1B1B21] transition-all duration-300 hover:-translate-y-1 hover:border-[#FFC94F] lg:col-span-7"
           >
-            <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#34333C] bg-[#131317]">
-              <AnimatedBlogThumbnail
+            <div
+              className={`relative aspect-[16/9] w-full overflow-hidden border-b border-[#34333C] ${
+                lead.thumbnail ? "bg-[#F5F4EF]" : "bg-[#131317]"
+              }`}
+            >
+              <ArticleThumbnail
                 slug={lead.slug}
                 title={lead.title}
                 category={lead.category}
                 tags={lead.tags}
+                thumbnail={lead.thumbnail}
+                thumbnailAlt={lead.thumbnailAlt}
+                thumbnailWidth={lead.thumbnailWidth}
+                thumbnailHeight={lead.thumbnailHeight}
                 variant="hero"
                 surface="dark"
                 className="transition-transform duration-500 group-hover:scale-[1.02]"
@@ -98,12 +106,22 @@ export function FeaturedArticles({ posts }: { posts: BlogPost[] }) {
                 style={{ "--rd": `${(idx + 1) * 80}ms` } as React.CSSProperties}
                 className="group flex flex-1 flex-col justify-between overflow-hidden rounded-[22px] border border-[#34333C] bg-[#1B1B21] transition-all duration-300 hover:-translate-y-1 hover:border-[#FFC94F]"
               >
-                <div className="relative h-[156px] w-full overflow-hidden border-b border-[#34333C] bg-[#131317]">
-                  <AnimatedBlogThumbnail
+                <div
+                  className={`relative w-full overflow-hidden border-b border-[#34333C] ${
+                    post.thumbnail
+                      ? "aspect-video bg-[#F5F4EF]"
+                      : "h-[156px] bg-[#131317]"
+                  }`}
+                >
+                  <ArticleThumbnail
                     slug={post.slug}
                     title={post.title}
                     category={post.category}
                     tags={post.tags}
+                    thumbnail={post.thumbnail}
+                    thumbnailAlt={post.thumbnailAlt}
+                    thumbnailWidth={post.thumbnailWidth}
+                    thumbnailHeight={post.thumbnailHeight}
                     compact
                     surface="dark"
                     className="transition-transform duration-500 group-hover:scale-[1.02]"

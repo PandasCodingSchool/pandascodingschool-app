@@ -14,7 +14,7 @@ import { AuthorBio } from "@/components/author-bio";
 import { ArticleChallenges } from "@/components/article-challenges";
 import { Comments } from "@/components/comments";
 import { FaqAccordion } from "@/components/faq-accordion";
-import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 import {
   getBlogPost,
   getAllBlogPosts,
@@ -55,7 +55,10 @@ export async function generateMetadata({
   const post = getBlogPost(slug);
   if (!post) return {};
 
-  const ogImage = resolveOgImage(post.image, `/blog/${post.slug}/opengraph-image`);
+  const ogImage = resolveOgImage(
+    post.ogImage || post.image,
+    `/blog/${post.slug}/opengraph-image`
+  );
   const canonicalUrl = `${siteConfig.url}/blog/${post.slug}`;
   const title = buildPageTitle(post.title, post.seoTitle);
   const fullTitle = getRenderedTitle(post.title, post.seoTitle);
@@ -217,13 +220,22 @@ export default async function BlogPostPage({
           <ArticleShare title={post.title} url={articleUrl} />
         </div>
 
-        <div className="mt-8 aspect-[16/7] min-h-[210px] w-full overflow-hidden rounded-[22px] border border-border shadow-md">
-          <AnimatedBlogThumbnail
+        <div
+          className={`mt-8 w-full overflow-hidden rounded-[22px] border border-border shadow-md ${
+            post.thumbnail ? "aspect-video bg-[#F5F4EF]" : "aspect-[16/7] min-h-[210px]"
+          }`}
+        >
+          <ArticleThumbnail
             slug={post.slug}
             title={post.title}
             category={post.category}
             tags={post.tags}
+            thumbnail={post.thumbnail}
+            thumbnailAlt={post.thumbnailAlt}
+            thumbnailWidth={post.thumbnailWidth}
+            thumbnailHeight={post.thumbnailHeight}
             variant="hero"
+            priority
           />
         </div>
       </header>
@@ -301,7 +313,22 @@ export default async function BlogPostPage({
           <div className="grid gap-4 sm:grid-cols-3">
             {relatedPosts.map((related) => (
               <Link key={related.slug} href={`/blog/${related.slug}`}>
-                <Card className="group h-full transition-colors hover:border-primary/50">
+                <Card className="group h-full overflow-hidden transition-colors hover:border-primary/50">
+                  {related.thumbnail && (
+                    <div className="aspect-video w-full overflow-hidden border-b border-border bg-[#F5F4EF]">
+                      <ArticleThumbnail
+                        slug={related.slug}
+                        title={related.title}
+                        category={related.category}
+                        tags={related.tags}
+                        thumbnail={related.thumbnail}
+                        thumbnailAlt={related.thumbnailAlt}
+                        thumbnailWidth={related.thumbnailWidth}
+                        thumbnailHeight={related.thumbnailHeight}
+                        className="transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  )}
                   <CardContent className="p-4">
                     <Badge variant="secondary" className="mb-2 text-xs">
                       {related.category}

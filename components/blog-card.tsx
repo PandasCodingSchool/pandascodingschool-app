@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import type { BlogPost } from "@/types";
-import { AnimatedBlogThumbnail } from "@/components/animated-blog-thumbnail";
+import { ArticleThumbnail } from "@/components/article-thumbnail";
 
 interface BlogCardProps {
   post: BlogPost;
@@ -13,13 +13,21 @@ export function BlogCard({ post, showDate = false }: BlogCardProps) {
   return (
     <Link href={`/blog/${post.slug}`} className="group block h-full">
       <article className="panda-card flex h-full flex-col overflow-hidden rounded-[20px]">
-        {/* Animated thumbnail stage */}
-        <div className="relative aspect-video w-full overflow-hidden border-b border-border bg-[#131317]">
-          <AnimatedBlogThumbnail
+        {/* Thumbnail stage */}
+        <div
+          className={`relative aspect-video w-full overflow-hidden border-b border-border ${
+            post.thumbnail ? "bg-[#F5F4EF]" : "bg-[#131317]"
+          }`}
+        >
+          <ArticleThumbnail
             slug={post.slug}
             title={post.title}
             category={post.category}
             tags={post.tags}
+            thumbnail={post.thumbnail}
+            thumbnailAlt={post.thumbnailAlt}
+            thumbnailWidth={post.thumbnailWidth}
+            thumbnailHeight={post.thumbnailHeight}
             className="transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </div>

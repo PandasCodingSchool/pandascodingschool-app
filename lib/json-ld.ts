@@ -75,7 +75,7 @@ export function getArticleJsonLd(
   };
 
   const imageUrl = resolveOgImage(
-    post.image,
+    post.ogImage || post.image || post.thumbnail,
     `${basePath}/${post.slug}/opengraph-image`
   );
   jsonLd.image = {
